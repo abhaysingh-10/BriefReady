@@ -1,0 +1,422 @@
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
+
+export const MAX_INPUT_CHARS = 5000;
+export const MIN_INPUT_CHARS = 15;
+
+export const EXAMPLE_REQUEST =
+  "Hi, we need a modern, clean website for our dental clinic with about 5 pages and a contact form. Maybe an appointment booking option too, no blog needed. Can you launch it by Friday or asap? Budget is around ₹25,000. I'll send all photos and clinic text.";
+
+const PRESET_EXAMPLES: { title: string; summary: string; text: string }[] = [
+  {
+    title: "Vague clinic request",
+    summary: "Mix of confirmed scope, hedged features, and relative dates",
+    text: EXAMPLE_REQUEST,
+  },
+  {
+    title: "Hedged budget and revisions",
+    summary: "Budget range, subjective design terms, and unclear sign-off",
+    text: "Looking for a sleek, minimal portfolio website with maybe 6 pages and a gallery. Budget is Rs. 15,000 - 20,000, launch next week. Revisions until I am happy.",
+  },
+  {
+    title: "Detailed e-commerce brief",
+    summary: "Explicit stack, hosting, absolute date, budget, and exclusions",
+    text: "We need an e-commerce store with 10 screens, checkout, cart, and search. Built in Next.js and hosted on Vercel, no blog needed. Budget is ₹45,000, deadline 2027-01-20. I'll send all photos and copy. 2 revisions included.",
+  },
+];
+
+const CHECKED_CATEGORIES = [
+  "Deliverable",
+  "Size and scope",
+  "Features",
+  "Deadline",
+  "Budget",
+  "Content owner",
+  "Design direction",
+  "Technology",
+  "Hosting and domain",
+  "Revisions",
+  "Definition of done",
+  "Exclusions",
+];
+
+type InputViewProps = {
+  text: string;
+  onTextChange: (next: string) => void;
+  onSubmitReview: () => void;
+  hasUnsavedEdits: boolean;
+  wasTruncated: boolean;
+  onTruncatedChange: (truncated: boolean) => void;
+};
+
+export function InputView({
+  text,
+  onTextChange,
+  onSubmitReview,
+  hasUnsavedEdits,
+  wasTruncated,
+  onTruncatedChange,
+}: InputViewProps) {
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [confirmOverwrite, setConfirmOverwrite] = useState(false);
+
+  const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
+    const raw = e.target.value;
+    setValidationError(null);
+    setConfirmOverwrite(false);
+
+    if (raw.length > MAX_INPUT_CHARS) {
+      onTextChange(raw.slice(0, MAX_INPUT_CHARS));
+      onTruncatedChange(true);
+    } else {
+      onTextChange(raw);
+      onTruncatedChange(false);
+    }
+  };
+
+  const applyPreset = (presetText: string) => {
+    setValidationError(null);
+    setConfirmOverwrite(false);
+    onTruncatedChange(false);
+    onTextChange(presetText);
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmedLen = text.trim().length;
+    if (trimmedLen < MIN_INPUT_CHARS) {
+      setValidationError(
+        `Please paste a longer client request (at least ${MIN_INPUT_CHARS} characters) so there is enough context to review.`
+      );
+      return;
+    }
+
+    if (hasUnsavedEdits && !confirmOverwrite) {
+      setConfirmOverwrite(true);
+      return;
+    }
+
+    setConfirmOverwrite(false);
+    onSubmitReview();
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216]">
+      <header className="border-b border-[#DDAEAD]/60 bg-[#FFFFFF]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
+          <a
+            href="#analyzer"
+            className="font-display text-xl font-bold tracking-tight text-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
+          >
+            BriefReady
+          </a>
+
+          <nav aria-label="Primary navigation" className="flex items-center gap-6">
+            <a
+              href="#how-it-works"
+              className="text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
+            >
+              How it works
+            </a>
+            <a
+              href="#labels"
+              className="text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
+            >
+              Classification
+            </a>
+            <a
+              href="#guard"
+              className="text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
+            >
+              Evidence Guard
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        <section id="analyzer" className="mx-auto max-w-6xl px-5 pt-8 pb-10 sm:px-8 sm:pt-10">
+          <div className="max-w-4xl space-y-3">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">
+              Client Brief Verification
+            </p>
+            <h1 className="font-display text-5xl sm:text-6xl lg:text-[64px] font-bold tracking-[-0.03em] text-[#221216] leading-[1.05]">
+              Turn vague requests into{" "}
+              <span className="text-[#713B4B] underline decoration-[#DDAEAD] decoration-4 underline-offset-8">
+                clear briefs
+              </span>
+              .
+            </h1>
+
+            <TextGenerateEffect
+              words="Paste raw WhatsApp, email, or Slack messages. BriefReady isolates what the client explicitly confirmed, highlights vague wording, lists missing scope decisions, and drafts clear follow-up questions."
+              className="max-w-3xl text-base leading-relaxed text-[#5A3E46] pt-1"
+            />
+          </div>
+
+          <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch">
+            {/* Primary Input Card */}
+            <form
+              onSubmit={handleSubmit}
+              className="lg:col-span-7 rounded-2xl border border-[#DDAEAD] bg-white p-5 sm:p-6 flex flex-col justify-between space-y-4"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <label
+                    htmlFor="client-request-input"
+                    className="text-sm font-semibold text-[#221216]"
+                  >
+                    Client message
+                  </label>
+                  <span className="font-mono text-xs font-medium text-[#713B4B]">
+                    {text.length.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()}
+                  </span>
+                </div>
+
+                <textarea
+                  id="client-request-input"
+                  value={text}
+                  onChange={handleChange}
+                  rows={8}
+                  placeholder="Paste an email, WhatsApp, or Slack message here..."
+                  className="w-full rounded-xl border border-[#DDAEAD] bg-[#F7EEE5]/35 px-4 py-3.5 text-sm leading-relaxed text-[#221216] placeholder:text-[#8E7078] focus:border-[#713B4B] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20 transition-colors"
+                />
+
+                {wasTruncated && (
+                  <p
+                    role="status"
+                    className="rounded-xl border border-[#E0BE90] bg-[#FBF0E1] px-4 py-2.5 text-xs font-medium text-[#6B4214]"
+                  >
+                    Your pasted message exceeded {MAX_INPUT_CHARS.toLocaleString()} characters and was trimmed to fit the limit.
+                  </p>
+                )}
+
+                {validationError && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-[#A65F70] bg-[#F7EEE5] px-4 py-2.5 text-xs font-medium text-[#713B4B]"
+                  >
+                    {validationError}
+                  </p>
+                )}
+
+                {confirmOverwrite && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E0BE90] bg-[#FBF0E1] px-4 py-2.5 text-xs text-[#6B4214]"
+                  >
+                    <span className="font-semibold">Re-running will replace your edits.</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmOverwrite(false)}
+                        className="rounded-lg border border-[#DDAEAD] bg-white px-3 py-1 font-medium text-[#5A3E46] hover:text-[#221216] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmOverwrite(false);
+                          onSubmitReview();
+                        }}
+                        className="rounded-lg bg-[#713B4B] px-3 py-1 font-semibold text-[#FAF8F6] hover:bg-[#5B2D3B] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                      >
+                        Confirm re-run
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3 pt-1">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-[#713B4B] hover:bg-[#5B2D3B] text-white px-7 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                  >
+                    Review
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => applyPreset(EXAMPLE_REQUEST)}
+                    className="rounded-lg border border-[#A65F70] bg-white hover:bg-[#F7EEE5] text-[#713B4B] px-5 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                  >
+                    Try an example
+                  </button>
+
+                  {text.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onTextChange("");
+                        onTruncatedChange(false);
+                        setValidationError(null);
+                        setConfirmOverwrite(false);
+                      }}
+                      className="ml-auto text-xs font-semibold text-[#713B4B] hover:underline px-2 py-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                <p className="border-t border-[#DDAEAD]/50 pt-3 text-xs text-[#5A3E46]">
+                  Processed strictly inside your browser. Zero server uploads, zero cookies, zero local storage.
+                </p>
+              </div>
+            </form>
+
+            {/* Quick Presets & Scope Coverage Panel */}
+            <aside className="lg:col-span-5 rounded-2xl border border-[#DDAEAD] bg-[#F7EEE5] p-5 sm:p-6 flex flex-col justify-between space-y-5">
+              <div className="space-y-3">
+                <h2 className="font-display text-lg font-bold text-[#713B4B]">
+                  Sample client requests
+                </h2>
+                <div className="space-y-2">
+                  {PRESET_EXAMPLES.map((preset) => (
+                    <button
+                      key={preset.title}
+                      type="button"
+                      onClick={() => applyPreset(preset.text)}
+                      className="w-full text-left rounded-xl border border-[#DDAEAD] bg-white/90 hover:bg-white hover:border-[#713B4B] px-3.5 py-2.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                    >
+                      <p className="text-xs font-semibold text-[#221216]">
+                        {preset.title}
+                      </p>
+                      <p className="text-[11px] text-[#5A3E46] mt-0.5">
+                        {preset.summary}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-[#DDAEAD] pt-4 space-y-2.5">
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#713B4B]">
+                  12 Brief Decisions Checked
+                </h3>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-[#221216]">
+                  {CHECKED_CATEGORIES.map((cat) => (
+                    <span key={cat} className="truncate font-medium">
+                      {cat}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        {/* Substantive Product Breakdown */}
+        <section id="how-it-works" className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
+          <div className="border-t border-[#DDAEAD]/80 pt-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-6">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#221216]">
+                How BriefReady reviews a request
+              </h2>
+              <span className="font-mono text-xs font-medium text-[#713B4B]">
+                Consistent, rule-based review
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div className="rounded-xl border border-[#DDAEAD] bg-white p-5 space-y-2">
+                <p className="font-mono text-xs font-semibold text-[#A65F70]">Step 01</p>
+                <h3 className="font-display text-lg font-bold text-[#221216]">
+                  Reads the original message
+                </h3>
+                <p className="text-xs text-[#5A3E46] leading-relaxed">
+                  Breaks down raw emails, WhatsApp threads, and Slack notes without rewriting or altering what your client wrote. Every extracted detail stays tied to its exact source quote.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#DDAEAD] bg-white p-5 space-y-2">
+                <p className="font-mono text-xs font-semibold text-[#A65F70]">Step 02</p>
+                <h3 className="font-display text-lg font-bold text-[#221216]">
+                  Separates facts from guesses
+                </h3>
+                <p className="text-xs text-[#5A3E46] leading-relaxed">
+                  Flags hedged phrases such as about or maybe, vague adjectives, and relative deadlines like by Friday as Unclear. Explicit exclusions such as no blog are recorded clearly.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#DDAEAD] bg-white p-5 space-y-2">
+                <p className="font-mono text-xs font-semibold text-[#A65F70]">Step 03</p>
+                <h3 className="font-display text-lg font-bold text-[#221216]">
+                  Builds your brief and follow-ups
+                </h3>
+                <p className="text-xs text-[#5A3E46] leading-relaxed">
+                  Only confirmed statements enter the 12-field draft brief. Unresolved items remain To be confirmed and generate one polite, priority-ranked client question per topic.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="labels" className="mx-auto max-w-6xl px-5 pb-10 sm:px-8">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="rounded-xl border border-[#A7CBB2] bg-white p-5 border-l-4 border-l-[#3B6B4A] space-y-1.5">
+              <p className="text-sm font-bold text-[#1D472B]">Confirmed</p>
+              <p className="text-xs text-[#221216] leading-relaxed">
+                Explicitly stated by the client with concrete numbers, dates, deliverables, or exclusions, backed by an exact quote.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#E0BE90] bg-white p-5 border-l-4 border-l-[#A86D28] space-y-1.5">
+              <p className="text-sm font-bold text-[#6B4214]">Unclear</p>
+              <p className="text-xs text-[#221216] leading-relaxed">
+                Subjective adjectives, budget ranges, hedged phrases, or relative timeframes whose exact meaning must be verified.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#DDAEAD] bg-white p-5 border-l-4 border-l-[#713B4B] space-y-1.5">
+              <p className="text-sm font-bold text-[#713B4B]">Missing</p>
+              <p className="text-xs text-[#221216] leading-relaxed">
+                Required project decisions absent from the message, surfaced immediately as To be confirmed so nothing slips into a silent assumption.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section id="guard" className="mx-auto max-w-6xl px-5 pb-12 sm:px-8">
+          <div className="rounded-2xl bg-[#713B4B] text-white p-6 sm:p-8 grid gap-6 md:grid-cols-12 md:items-center">
+            <div className="md:col-span-7 space-y-2.5">
+              <p className="font-mono text-xs uppercase tracking-wider text-[#DDAEAD]">
+                Zero-Assumption Guarantee
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                Every confirmed detail is backed by an exact client quote.
+              </h2>
+              <p className="text-sm text-[#F7EEE5] leading-relaxed">
+                Before anything enters your draft brief, the Evidence Guard verifies that the statement matches the client&apos;s original message word for word. Anything implied, guessed, or unverified is withheld so you never commit to unstated scope.
+              </p>
+            </div>
+
+            <div className="md:col-span-5 rounded-xl bg-[#5B2D3B] border border-[#A65F70]/50 p-5 space-y-3.5">
+              <div>
+                <p className="text-xs font-semibold text-white">Verbatim source proof</p>
+                <p className="text-xs text-[#F7EEE5]/85 mt-0.5">
+                  Confirmed items trace directly to the client&apos;s exact words.
+                </p>
+              </div>
+              <div className="border-t border-[#A65F70]/35 pt-3">
+                <p className="text-xs font-semibold text-white">No hidden assumptions</p>
+                <p className="text-xs text-[#F7EEE5]/85 mt-0.5">
+                  Ambiguous or missing terms stay To be confirmed until approved.
+                </p>
+              </div>
+              <div className="border-t border-[#A65F70]/35 pt-3">
+                <p className="text-xs font-semibold text-white">Private by design</p>
+                <p className="text-xs text-[#F7EEE5]/85 mt-0.5">
+                  All checks run locally in your browser with nothing stored or sent.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

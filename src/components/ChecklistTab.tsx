@@ -1,0 +1,113 @@
+import { useState, type FormEvent } from "react";
+import { formatChecklistForCopy } from "@/engine/generators";
+import type { ChecklistItem } from "@/engine/types";
+import { cn } from "@/lib/utils";
+import { CopyButton } from "./CopyButton";
+
+type ChecklistTabProps = {
+  items: ChecklistItem[];
+  onToggleItem: (id: string) => void;
+  onUpdateItemText: (id: string, text: string) => void;
+  onAddItem: (text: string) => void;
+  onDeleteItem: (id: string) => void;
+};
+
+export function ChecklistTab({
+  items,
+  onToggleItem,
+  onUpdateItemText,
+  onAddItem,
+  onDeleteItem,
+}: ChecklistTabProps) {
+  const [newItemText, setNewItemText] = useState("");
+
+  const handleAdd = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = newItemText.trim();
+    if (!trimmed) return;
+    onAddItem(trimmed);
+    setNewItemText("");
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-[#5A3E46]">
+          Confirmed deliverables and pending decisions. Tick, edit, add, or remove items.
+        </p>
+        <CopyButton
+          label="Copy checklist"
+          disabled={items.length === 0}
+          getText={() => formatChecklistForCopy(items)}
+        />
+      </div>
+
+      <div className="divide-y divide-[#DDAEAD]/55 rounded-xl border border-[#DDAEAD] bg-white">
+        {items.length === 0 ? (
+          <p className="px-4 py-8 text-center text-xs text-[#5A3E46]">
+            No checklist items yet. Add one below.
+          </p>
+        ) : (
+          items.map((item) => (
+            <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
+              <input
+                type="checkbox"
+                id={`chk-${item.id}`}
+                checked={item.checked}
+                onChange={() => onToggleItem(item.id)}
+                aria-label={`Mark "${item.text}" complete`}
+                className="h-4 w-4 shrink-0 rounded border-[#A65F70] accent-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+              />
+
+              <input
+                type="text"
+                value={item.text}
+                aria-label="Checklist item text"
+                onChange={(e) => onUpdateItemText(item.id, e.target.value)}
+                className={cn(
+                  "flex-1 rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 text-sm transition-colors",
+                  "hover:bg-[#F7EEE5]/45 hover:border-[#DDAEAD] focus:bg-white focus:border-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20",
+                  item.checked
+                    ? "line-through text-[#8E7078]"
+                    : item.isConfirmed
+                      ? "text-[#221216] font-semibold"
+                      : "text-[#5A3E46]"
+                )}
+              />
+
+              <button
+                type="button"
+                onClick={() => onDeleteItem(item.id)}
+                aria-label={`Remove "${item.text}"`}
+                className="rounded px-2 py-1 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+              >
+                Remove
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+
+      <form onSubmit={handleAdd} className="flex items-center gap-2.5">
+        <label htmlFor="add-checklist-item" className="sr-only">
+          Add checklist item
+        </label>
+        <input
+          id="add-checklist-item"
+          type="text"
+          value={newItemText}
+          onChange={(e) => setNewItemText(e.target.value)}
+          placeholder="Add a deliverable or follow-up item..."
+          className="flex-1 rounded-lg border border-[#DDAEAD] bg-white px-3.5 py-2.5 text-sm text-[#221216] placeholder:text-[#8E7078] focus:border-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20"
+        />
+        <button
+          type="submit"
+          disabled={!newItemText.trim()}
+          className="rounded-lg bg-[#713B4B] px-5 py-2.5 text-xs font-semibold text-[#FAF8F6] hover:bg-[#5B2D3B] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+        >
+          Add
+        </button>
+      </form>
+    </div>
+  );
+}

@@ -1,0 +1,756 @@
+import { NUMBER_WORDS, VAGUE_LEXICON, findLikeBrandMatches } from "./lexicons";
+import type { Category } from "./types";
+
+export type RawCandidate = {
+  label: "confirmed" | "unclear";
+  category: Category;
+  start: number;
+  end: number;
+  value?: string;
+  note: string;
+  excludesCategory?: Category;
+};
+
+const NUMBER_WORD_ALT = Object.keys(NUMBER_WORDS).join("|");
+
+const PRIMARY_WEB_DELIVERABLE_RE =
+  /\b(?:website|landing\s+page|web\s+app(?:lication)?|e-?commerce\s+(?:store|shop)|ecommerce\s+(?:store|shop)|online\s+(?:store|shop)|portfolio)\b/i;
+
+function parseCountToken(token: string): number | null {
+  const lower = token.toLowerCase();
+  if (/^\d+$/.test(lower)) return Number(lower);
+  return NUMBER_WORDS[lower] ?? null;
+}
+
+function normalizeUnit(unit: string, count: number): string {
+  const lower = unit.toLowerCase().replace(/\s+/g, " ");
+  if (/^pgs?$/.test(lower) || /^pages?$/.test(lower)) {
+    return count === 1 ? "page" : "pages";
+  }
+  if (/^screens?$/.test(lower)) return count === 1 ? "screen" : "screens";
+  if (/^views?$/.test(lower)) return count === 1 ? "view" : "views";
+  if (/^sections?$/.test(lower)) return count === 1 ? "section" : "sections";
+  if (/^videos?$/.test(lower)) return count === 1 ? "video" : "videos";
+  if (/^posters?$/.test(lower)) return count === 1 ? "poster" : "posters";
+  if (/^brochures?$/.test(lower)) return count === 1 ? "brochure" : "brochures";
+  if (/^posts?$/.test(lower)) return count === 1 ? "post" : "posts";
+  if (/^logo\s+concepts?$/.test(lower)) {
+    return count === 1 ? "logo concept" : "logo concepts";
+  }
+  if (/^concepts?$/.test(lower)) return count === 1 ? "concept" : "concepts";
+  if (/^items?$/.test(lower)) return count === 1 ? "item" : "items";
+  if (/^products?$/.test(lower)) return count === 1 ? "product" : "products";
+  if (/^modules?$/.test(lower)) return count === 1 ? "module" : "modules";
+  return lower;
+}
+
+function collectMatches(
+  text: string,
+  pattern: RegExp,
+  build: (match: RegExpExecArray) => Omit<RawCandidate, "start" | "end"> | null
+): RawCandidate[] {
+  const out: RawCandidate[] = [];
+  pattern.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = pattern.exec(text)) !== null) {
+    const built = build(m);
+    if (built) {
+      out.push({
+        ...built,
+        start: m.index,
+        end: m.index + m[0].length,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Extracts explicit deliverable nouns.
+ * DECISION: "blog" and "newsletter" are treated as features when paired with another
+ * web deliverable (e.g., "website with a blog") or preceded by "with/add/include",
+ * and as standalone deliverables otherwise.
+ */
+export function extractDeliverables(text: string): RawCandidate[] {
+  const hasPrimaryWeb = PRIMARY_WEB_DELIVERABLE_RE.test(text);
+
+  const specs: { re: RegExp; value: string; featureWhenSecondary?: boolean }[] = [
+    // e.g., "e-commerce store", "online shop"
+    {
+      re: /\b(?:e-?commerce|ecommerce|online)\s+(?:store|shop)\b/gi,
+      value: "E-commerce store",
+    },
+    // e.g., "landing page"
+    { re: /\blanding\s+page\b/gi, value: "Landing page" },
+    // e.g., "web app"
+    { re: /\bweb\s+app(?:lication)?\b/gi, value: "Web app" },
+    // e.g., "mobile app"
+    { re: /\bmobile\s+app(?:lication)?\b/gi, value: "Mobile app" },
+    // e.g., "brand identity"
+    { re: /\bbrand\s+identity\b/gi, value: "Brand identity" },
+    // e.g., "social media posts"
+    { re: /\bsocial\s+media\s+posts?\b/gi, value: "Social media posts" },
+    // e.g., "website"
+    { re: /\bwebsite\b/gi, value: "Website" },
+    // e.g., "dashboard"
+    { re: /\bdashboard\b/gi, value: "Dashboard" },
+    // e.g., "portfolio"
+    { re: /\bportfolio\b/gi, value: "Portfolio" },
+    // e.g., "brochure"
+    { re: /\bbrochure\b/gi, value: "Brochure" },
+    // e.g., "poster"
+    { re: /\bposter\b/gi, value: "Poster" },
+    // e.g., "video"
+    { re: /\bvideos?\b/gi, value: "Video" },
+    // e.g., "logo"
+    { re: /\blogo\b/gi, value: "Logo" },
+    // e.g., "app"
+    { re: /\bapp\b/gi, value: "App" },
+    // e.g., "blog"
+    { re: /\bblog\b/gi, value: "Blog", featureWhenSecondary: true },
+    // e.g., "newsletter"
+    { re: /\bnewsletter\b/gi, value: "Newsletter", featureWhenSecondary: true },
+  ];
+
+  const out: RawCandidate[] = [];
+  for (const spec of specs) {
+    out.push(
+      ...collectMatches(text, spec.re, (m) => {
+        if (spec.featureWhenSecondary) {
+          const prefix = text.slice(Math.max(0, m.index - 20), m.index).toLowerCase();
+          const isAdditive = /\b(?:with|add|include|plus|have)\s+(?:a\s+|an\s+|the\s+)?$/.test(prefix);
+          if (hasPrimaryWeb || isAdditive) {
+            return {
+              label: "confirmed",
+              category: "feature",
+              value: spec.value,
+              note: `Requested feature: ${spec.value}`,
+            };
+          }
+        }
+        return {
+          label: "confirmed",
+          category: "deliverable",
+          value: spec.value,
+          note: `Requested deliverable: ${spec.value}`,
+        };
+      })
+    );
+  }
+  return out;
+}
+
+/**
+ * Extracts explicit scope quantities (Confirmed) and quantity ranges (Unclear).
+ */
+export function extractScope(text: string): RawCandidate[] {
+  const unitAlt =
+    "pages?|pgs?|screens?|views?|sections?|videos?|posters?|brochures?|social\\s+media\\s+posts?|posts?|logo\\s+concepts?|concepts?|items?|products?|modules?";
+  const countAlt = `\\d+|${NUMBER_WORD_ALT}`;
+
+  // e.g., "5-7 pages", "5 to 7 pages" -> Unclear
+  const rangeRe = new RegExp(
+    `\\b(${countAlt})\\s*(?:-|to|or)\\s*(${countAlt})\\s+(${unitAlt})\\b`,
+    "gi"
+  );
+  const ranges = collectMatches(text, rangeRe, () => ({
+    label: "unclear",
+    category: "scope",
+    note: "Scope range given; exact count is unclear",
+  }));
+
+  // e.g., "5 pages", "five pages", "5-page", "5 pgs", "3 logo concepts", "10 screens", "2 videos"
+  const exactRe = new RegExp(
+    `\\b(${countAlt})(?:\\s*-|\\s+)(${unitAlt})\\b`,
+    "gi"
+  );
+  const exacts = collectMatches(text, exactRe, (m) => {
+    const count = parseCountToken(m[1]);
+    if (count === null || count <= 0) return null;
+    const unit = normalizeUnit(m[2], count);
+    return {
+      label: "confirmed",
+      category: "scope",
+      value: `${count} ${unit}`,
+      note: `Explicit scope quantity: ${count} ${unit}`,
+    };
+  });
+
+  return [...ranges, ...exacts];
+}
+
+const MONTHS_RE_ALT =
+  "January|Jan|February|Feb|March|Mar|April|Apr|May|June|Jun|July|Jul|August|Aug|September|Sept|Sep|October|Oct|November|Nov|December|Dec";
+
+/**
+ * Extracts absolute dates (Confirmed) and relative dates (Unclear).
+ */
+export function extractDeadlines(text: string): RawCandidate[] {
+  const out: RawCandidate[] = [];
+
+  // e.g., "by 20 January", "before 15th March", "on 5 Feb", "20 January 2027"
+  const dayMonthRe = new RegExp(
+    `(?:\\b(?:by|before|on|until|due(?:\\s+by)?)\\s+)?\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTHS_RE_ALT})(?:[,\\s]+(\\d{4}))?\\b`,
+    "gi"
+  );
+  out.push(
+    ...collectMatches(text, dayMonthRe, (m) => {
+      const day = Number(m[1]);
+      if (day < 1 || day > 31) return null;
+      const yearPart = m[3] ? ` ${m[3]}` : "";
+      return {
+        label: "confirmed",
+        category: "deadline",
+        value: `${day} ${m[2]}${yearPart}`,
+        note: "Absolute deadline date stated",
+      };
+    })
+  );
+
+  // e.g., "by January 20", "Jan 20, 2027"
+  const monthDayRe = new RegExp(
+    `(?:\\b(?:by|before|on|until|due(?:\\s+by)?)\\s+)?\\b(${MONTHS_RE_ALT})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:[,\\s]+(\\d{4}))?\\b`,
+    "gi"
+  );
+  out.push(
+    ...collectMatches(text, monthDayRe, (m) => {
+      const day = Number(m[2]);
+      if (day < 1 || day > 31) return null;
+      const yearPart = m[3] ? `, ${m[3]}` : "";
+      return {
+        label: "confirmed",
+        category: "deadline",
+        value: `${m[1]} ${day}${yearPart}`,
+        note: "Absolute deadline date stated",
+      };
+    })
+  );
+
+  // e.g., "2027-01-20"
+  const isoRe = /(?:\b(?:by|before|on|until|due(?:\s+by)?)\s+)?\b(\d{4})-(\d{2})-(\d{2})\b/gi;
+  out.push(
+    ...collectMatches(text, isoRe, (m) => {
+      const month = Number(m[2]);
+      const day = Number(m[3]);
+      if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+      return {
+        label: "confirmed",
+        category: "deadline",
+        value: `${m[1]}-${m[2]}-${m[3]}`,
+        note: "Absolute ISO deadline date stated",
+      };
+    })
+  );
+
+  // e.g., "20/01/2027" or "20-01-2027"
+  const slashDateRe =
+    /(?:\b(?:by|before|on|until|due(?:\s+by)?)\s+)?\b(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})\b/gi;
+  out.push(
+    ...collectMatches(text, slashDateRe, (m) => {
+      const a = Number(m[1]);
+      const b = Number(m[2]);
+      if (a < 1 || a > 31 || b < 1 || b > 31 || (a > 12 && b > 12)) return null;
+      return {
+        label: "confirmed",
+        category: "deadline",
+        value: `${m[1]}/${m[2]}/${m[3]}`,
+        note: "Absolute calendar deadline stated",
+      };
+    })
+  );
+
+  // Relative dates -> always Unclear (unknown reference date)
+  // e.g., "by Friday", "on Mon", "next Monday"
+  const weekdayFullRe =
+    /(?:\b(?:by|before|on|this|next|until)\s+)?\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi;
+  const weekdayShortRe =
+    /\b(?:by|before|on|this|next|until)\s+(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b/gi;
+  // e.g., "next week", "in 2 weeks", "within 3 days", "tomorrow", "end of month"
+  const relativePhraseRe =
+    /\b(?:(?:next|this)\s+(?:week|month|weekend|year)|(?:in|within)\s+(?:a\s+couple\s+of\s+|a\s+few\s+|a\s+|\d+\s+|one\s+|two\s+|three\s+|four\s+|five\s+|six\s+|seven\s+|ten\s+)(?:days?|weeks?|months?)|tomorrow|tonight|end\s+of\s+(?:the\s+)?(?:day|week|month|year)|eod|eow|eom)\b/gi;
+  // e.g., "no rush", "not urgent"
+  const noRushRe = /\b(?:no\s+rush|not\s+urgent|no\s+hurry)\b/gi;
+
+  for (const re of [weekdayFullRe, weekdayShortRe, relativePhraseRe]) {
+    out.push(
+      ...collectMatches(text, re, () => ({
+        label: "unclear",
+        category: "deadline",
+        note: "Relative timeframe; reference date is unknown",
+      }))
+    );
+  }
+
+  out.push(
+    ...collectMatches(text, noRushRe, () => ({
+      label: "unclear",
+      category: "deadline",
+      note: "No specific deadline date stated",
+    }))
+  );
+
+  return out;
+}
+
+/**
+ * Extracts budget mentions: single explicit figures (Confirmed) and ranges (Unclear).
+ */
+export function extractBudget(text: string): RawCandidate[] {
+  const out: RawCandidate[] = [];
+  const cur = "(?:₹|rs\\.?\\s*|inr\\s*|\\$|€|£)";
+  const amt = "\\d[\\d,]*(?:\\.\\d+)?k?";
+
+  // e.g., "₹15k-20k", "$500 to $800", "15k-20k rupees", "between $500 and $800"
+  const rangeWithCurrencyRe = new RegExp(
+    `(?:\\bbetween\\s+${cur}\\s*${amt}\\s+and\\s+${cur}?\\s*${amt}\\b|${cur}\\s*${amt}\\s*(?:-|to|–)\\s*${cur}?\\s*${amt}\\b|\\b\\d+(?:\\.\\d+)?k\\s*(?:-|to|–)\\s*\\d+(?:\\.\\d+)?k(?:\\s*(?:rupees|inr|usd|dollars|euros|pounds))?\\b)`,
+    "gi"
+  );
+  out.push(
+    ...collectMatches(text, rangeWithCurrencyRe, () => ({
+      label: "unclear",
+      category: "budget",
+      note: "Budget range given; exact figure is unclear",
+    }))
+  );
+
+  // e.g., "₹15000", "Rs. 15,000", "INR 15000", "$500", "€1,200"
+  const symbolBudgetRe = /(?:₹\s*|rs\.?\s+|inr\s+|\$\s*|€\s*|£\s*)\d[\d,]*(?:\.\d+)?k?\b/gi;
+  out.push(
+    ...collectMatches(text, symbolBudgetRe, (m) => ({
+      label: "confirmed",
+      category: "budget",
+      value: m[0].replace(/\s+/g, " ").trim(),
+      note: "Explicit budget stated",
+    }))
+  );
+
+  // e.g., "20k rupees", "15000 INR", "500 dollars"
+  const unitBudgetRe = /\b\d[\d,]*(?:\.\d+)?k?\s*(?:rupees|inr|usd|dollars|euros|pounds)\b/gi;
+  out.push(
+    ...collectMatches(text, unitBudgetRe, (m) => ({
+      label: "confirmed",
+      category: "budget",
+      value: m[0].replace(/\s+/g, " ").trim(),
+      note: "Explicit budget stated",
+    }))
+  );
+
+  // e.g., "budget is 20k", "budget of 15000", "budget is 20k rupees"
+  const keywordBudgetRe =
+    /\bbudget\s+(?:is|of|:)\s*(?:₹|rs\.?\s*|inr\s*|\$|€|£)?\s*\d[\d,]*(?:\.\d+)?k?(?:\s*(?:rupees|inr|usd|dollars|euros|pounds))?\b/gi;
+  out.push(
+    ...collectMatches(text, keywordBudgetRe, (m) => {
+      const cleaned = m[0].replace(/^budget\s+(?:is|of|:)\s*/i, "").trim();
+      return {
+        label: "confirmed",
+        category: "budget",
+        value: cleaned,
+        note: "Explicit budget stated",
+      };
+    })
+  );
+
+  return out;
+}
+
+/**
+ * Extracts explicit content ownership statements.
+ */
+export function extractContentResponsibilities(text: string): RawCandidate[] {
+  const assets =
+    "(?:photos?|images?|pictures?|pics|logo|text|content|copy|assets?|videos?|branding|materials?)";
+  const assetList = `(?:all\\s+)?(?:the\\s+)?${assets}(?:\\s*(?:,|and|&)\\s*(?:the\\s+)?${assets})*`;
+
+  const out: RawCandidate[] = [];
+
+  // e.g., "I'll send the photos and text", "we will provide content"
+  const clientSuppliesRe = new RegExp(
+    `\\b(?:i'll|i will|we'll|we will|i can|we can|client will)\\s+(?:send|provide|share|give|supply|upload|email|write)\\s+${assetList}`,
+    "gi"
+  );
+  out.push(
+    ...collectMatches(text, clientSuppliesRe, (m) => ({
+      label: "confirmed",
+      category: "content",
+      value: `Client (${m[0].replace(/\s+/g, " ").trim()})`,
+      note: "Client responsible for supplying content",
+    }))
+  );
+
+  // e.g., "we already have the photos and copy"
+  const clientHasRe = new RegExp(
+    `\\b(?:we|i)\\s+(?:already\\s+)?have\\s+${assetList}`,
+    "gi"
+  );
+  out.push(
+    ...collectMatches(text, clientHasRe, (m) => ({
+      label: "confirmed",
+      category: "content",
+      value: `Client (${m[0].replace(/\s+/g, " ").trim()})`,
+      note: "Client already has content",
+    }))
+  );
+
+  // e.g., "content is ready"
+  const readyRe = /\b(?:content|copy|photos?|images?)\s+(?:is|are)\s+ready\b/gi;
+  out.push(
+    ...collectMatches(text, readyRe, (m) => ({
+      label: "confirmed",
+      category: "content",
+      value: `Client (${m[0].trim()})`,
+      note: "Client confirmed content is ready",
+    }))
+  );
+
+  // e.g., "you will write the content"
+  const freelancerSuppliesRe = new RegExp(
+    `\\b(?:you'll|you will|you can|need you to|please)\\s+(?:write|create|provide|source|supply)\\s+${assetList}`,
+    "gi"
+  );
+  out.push(
+    ...collectMatches(text, freelancerSuppliesRe, (m) => ({
+      label: "confirmed",
+      category: "content",
+      value: `Freelancer (${m[0].replace(/\s+/g, " ").trim()})`,
+      note: "Freelancer responsible for content",
+    }))
+  );
+
+  return out;
+}
+
+/**
+ * Extracts explicit feature requests.
+ */
+export function extractFeatures(text: string): RawCandidate[] {
+  const specs: { re: RegExp; value: string }[] = [
+    { re: /\bcontact\s+form\b/gi, value: "Contact form" },
+    { re: /\bappointment(?:\s+(?:booking|scheduling))?\b/gi, value: "Appointment booking" },
+    { re: /\bbooking(?:\s+(?:system|form|feature))?\b/gi, value: "Booking" },
+    { re: /\bpayment(?:\s+(?:gateway|integration))?\b/gi, value: "Payment" },
+    { re: /\bcheckout\b/gi, value: "Checkout" },
+    { re: /\bshopping\s+cart\b/gi, value: "Cart" },
+    { re: /\bcart\b/gi, value: "Cart" },
+    { re: /\blogin\b/gi, value: "Login" },
+    { re: /\bsign[\s-]?up\b/gi, value: "Sign up" },
+    { re: /\bregistration\b/gi, value: "Sign up" },
+    { re: /\badmin\s+(?:panel|dashboard)\b/gi, value: "Admin panel" },
+    { re: /\b(?:photo\s+)?gallery\b/gi, value: "Gallery" },
+    { re: /\bsearch\b/gi, value: "Search" },
+    { re: /\b(?:live\s+)?chat\b/gi, value: "Chat" },
+    { re: /\bwhatsapp(?:\s+button)?\b/gi, value: "WhatsApp button" },
+    { re: /\b(?:google\s+)?maps?\b/gi, value: "Map" },
+    { re: /\bmulti[-\s]?language\b|\bmultilingual\b/gi, value: "Multi-language" },
+    { re: /\bdark\s+mode\b/gi, value: "Dark mode" },
+    { re: /\b(?:online\s+)?ordering\b/gi, value: "Ordering" },
+    { re: /\breviews\b/gi, value: "Reviews" },
+  ];
+
+  const out: RawCandidate[] = [];
+  for (const spec of specs) {
+    out.push(
+      ...collectMatches(text, spec.re, () => ({
+        label: "confirmed",
+        category: "feature",
+        value: spec.value,
+        note: `Requested feature: ${spec.value}`,
+      }))
+    );
+  }
+  return out;
+}
+
+/**
+ * Extracts technology stack and hosting/domain mentions.
+ */
+export function extractTechAndHosting(text: string): RawCandidate[] {
+  const out: RawCandidate[] = [];
+
+  const techList: [RegExp, string][] = [
+    [/\bReact\s+Native\b/gi, "React Native"],
+    [/\bNext\.?js\b/gi, "Next.js"],
+    [/\bNode\.?js\b/gi, "Node.js"],
+    [/\bReact\b/gi, "React"],
+    [/\bWordPress\b/gi, "WordPress"],
+    [/\bShopify\b/gi, "Shopify"],
+    [/\bWix\b/gi, "Wix"],
+    [/\bWebflow\b/gi, "Webflow"],
+    [/\bSquarespace\b/gi, "Squarespace"],
+    [/\bFlutter\b/gi, "Flutter"],
+    [/\bDjango\b/gi, "Django"],
+    [/\bNode\b/gi, "Node.js"],
+    [/\bFigma\b/gi, "Figma"],
+    [/\bVue\b/gi, "Vue"],
+    [/\bAngular\b/gi, "Angular"],
+    [/\bLaravel\b/gi, "Laravel"],
+  ];
+
+  for (const [re, label] of techList) {
+    out.push(
+      ...collectMatches(text, re, () => ({
+        label: "confirmed",
+        category: "technology",
+        value: label,
+        note: `Requested technology: ${label}`,
+      }))
+    );
+  }
+
+  const hostingProviders: [RegExp, string][] = [
+    [/\bGitHub\s+Pages\b/gi, "GitHub Pages"],
+    [/\bVercel\b/gi, "Vercel"],
+    [/\bNetlify\b/gi, "Netlify"],
+    [/\bGoDaddy\b/gi, "GoDaddy"],
+    [/\bNamecheap\b/gi, "Namecheap"],
+    [/\bCloudflare\b/gi, "Cloudflare"],
+    [/\bAWS\b/gi, "AWS"],
+    [/\bFirebase\b/gi, "Firebase"],
+    [/\bHostinger\b/gi, "Hostinger"],
+    [/\bBluehost\b/gi, "Bluehost"],
+    [/\bSiteGround\b/gi, "SiteGround"],
+    [/\bDigitalOcean\b/gi, "DigitalOcean"],
+  ];
+
+  for (const [re, provider] of hostingProviders) {
+    out.push(
+      ...collectMatches(text, re, () => ({
+        label: "confirmed",
+        category: "hosting",
+        value: provider,
+        note: `Hosting/domain provider: ${provider}`,
+      }))
+    );
+  }
+
+  // e.g., "we already have a domain"
+  out.push(
+    ...collectMatches(
+      text,
+      /\b(?:already\s+have|own|bought|have\s+a)\s+(?:custom\s+)?domain(?:\s+name)?\b/gi,
+      () => ({
+        label: "confirmed",
+        category: "hosting",
+        value: "Client has domain",
+        note: "Client stated domain ownership",
+      })
+    )
+  );
+
+  // DECISION: bare mentions of "hosting" or "domain" without provider/ownership
+  // are Unclear so we never assume who pays for or manages hosting.
+  out.push(
+    ...collectMatches(text, /\b(?:hosting|domain(?:\s+name)?)\b/gi, () => ({
+      label: "unclear",
+      category: "hosting",
+      note: "Hosting/domain mentioned without provider or ownership details",
+    }))
+  );
+
+  return out;
+}
+
+/**
+ * Extracts revision limits and vague revision statements.
+ */
+export function extractRevisions(text: string): RawCandidate[] {
+  const out: RawCandidate[] = [];
+  const countAlt = `\\d+|${NUMBER_WORD_ALT}`;
+
+  // e.g., "2 revisions", "one round of changes"
+  const confirmedRe = new RegExp(
+    `\\b(${countAlt})\\s+(?:rounds?\\s+of\\s+)?(?:revisions?|changes?|edits?|iterations?)\\b`,
+    "gi"
+  );
+  out.push(
+    ...collectMatches(text, confirmedRe, (m) => {
+      const count = parseCountToken(m[1]);
+      if (count === null || count <= 0) return null;
+      return {
+        label: "confirmed",
+        category: "revisions",
+        value: `${count} ${count === 1 ? "revision" : "revisions"}`,
+        note: `Explicit revision limit: ${count}`,
+      };
+    })
+  );
+
+  // e.g., "unlimited revisions"
+  out.push(
+    ...collectMatches(text, /\bunlimited\s+(?:revisions?|changes?|edits?)\b/gi, () => ({
+      label: "confirmed",
+      category: "revisions",
+      value: "Unlimited revisions",
+      note: "Client requested unlimited revisions",
+    }))
+  );
+
+  // e.g., "a few revisions", "some changes" -> Unclear
+  out.push(
+    ...collectMatches(
+      text,
+      /\b(?:a\s+few|some|several|couple\s+of)\s+(?:rounds?\s+of\s+)?(?:revisions?|changes?|edits?)\b/gi,
+      () => ({
+        label: "unclear",
+        category: "revisions",
+        note: "Vague revision allowance; exact count needed",
+      })
+    )
+  );
+
+  return out;
+}
+
+/**
+ * Extracts definition-of-done / acceptance criteria mentions.
+ * Mentions without concrete objective criteria are Unclear.
+ */
+export function extractDefinitionOfDone(text: string): RawCandidate[] {
+  const out: RawCandidate[] = [];
+
+  // Subjective or bare acceptance phrases -> Unclear
+  const unclearPatterns: [RegExp, string][] = [
+    [/\buntil\s+i(?:'m|\s+am)\s+happy\b/gi, "Subjective acceptance criteria"],
+    [/\bwhen\s+it\s+looks\s+good\b/gi, "Subjective acceptance criteria"],
+    [/\bapproved\s+by\s+me\b/gi, "Subjective sign-off without criteria"],
+    [/\bsign[\s-]?off\b/gi, "Sign-off mentioned without criteria"],
+    [/\bacceptance\b/gi, "Acceptance mentioned without criteria"],
+  ];
+
+  for (const [re, note] of unclearPatterns) {
+    out.push(
+      ...collectMatches(text, re, () => ({
+        label: "unclear",
+        category: "definition_of_done",
+        note,
+      }))
+    );
+  }
+
+  // e.g., "must pass Lighthouse", "approved by the board"
+  const concreteRe = /\b(?:must\s+pass|approved\s+by)\s+([a-z0-9][a-z0-9\s-]{2,30})(?=[.,;!\n]|$)/gi;
+  out.push(
+    ...collectMatches(text, concreteRe, (m) => {
+      const target = m[1].trim();
+      if (/^(?:me|us)$/i.test(target)) {
+        return {
+          label: "unclear",
+          category: "definition_of_done",
+          note: "Acceptance owner named without measurable criteria",
+        };
+      }
+      return {
+        label: "confirmed",
+        category: "definition_of_done",
+        value: m[0].replace(/\s+/g, " ").trim(),
+        note: "Acceptance requirement stated",
+      };
+    })
+  );
+
+  // Bare "must pass" / "approved by"
+  out.push(
+    ...collectMatches(text, /\b(?:must\s+pass|approved\s+by)\b/gi, () => ({
+      label: "unclear",
+      category: "definition_of_done",
+      note: "Acceptance mentioned without specific criteria",
+    }))
+  );
+
+  return out;
+}
+
+/**
+ * Extracts explicit exclusions ("no blog", "don't need a shop", "without login", "not an app").
+ */
+export function extractExplicitExclusions(text: string): RawCandidate[] {
+  const targets: { pattern: string; label: string; settles?: Category }[] = [
+    { pattern: "e-?commerce\\s+(?:store|shop)|online\\s+(?:store|shop)|shop|store", label: "E-commerce store", settles: "feature" },
+    { pattern: "mobile\\s+app|web\\s+app|app", label: "App" },
+    { pattern: "website", label: "Website" },
+    { pattern: "contact\\s+form", label: "Contact form", settles: "feature" },
+    { pattern: "admin\\s+(?:panel|dashboard)", label: "Admin panel", settles: "feature" },
+    { pattern: "shopping\\s+cart|cart", label: "Cart", settles: "feature" },
+    { pattern: "payment(?:\\s+gateway)?", label: "Payment", settles: "feature" },
+    { pattern: "checkout", label: "Checkout", settles: "feature" },
+    { pattern: "booking|appointment", label: "Booking", settles: "feature" },
+    { pattern: "login|sign[\\s-]?up|registration", label: "Login", settles: "feature" },
+    { pattern: "blog", label: "Blog", settles: "feature" },
+    { pattern: "newsletter", label: "Newsletter", settles: "feature" },
+    { pattern: "gallery", label: "Gallery", settles: "feature" },
+    { pattern: "search", label: "Search", settles: "feature" },
+    { pattern: "chat", label: "Chat", settles: "feature" },
+    { pattern: "dark\\s+mode", label: "Dark mode", settles: "feature" },
+    { pattern: "reviews", label: "Reviews", settles: "feature" },
+    { pattern: "hosting(?:\\s+needed)?", label: "Hosting", settles: "hosting" },
+    { pattern: "domain(?:\\s+needed)?", label: "Domain", settles: "hosting" },
+    { pattern: "revisions?", label: "Revisions", settles: "revisions" },
+    { pattern: "features?", label: "Extra features", settles: "feature" },
+  ];
+
+  const trig =
+    "(?:don't\\s+need|do\\s+not\\s+need|don't\\s+want|do\\s+not\\s+want|without|except(?:\\s+for)?|no|not)";
+  const out: RawCandidate[] = [];
+
+  for (const t of targets) {
+    const re = new RegExp(
+      `\\b${trig}\\s+(?:a\\s+|an\\s+|the\\s+|any\\s+)?(?:${t.pattern})\\b`,
+      "gi"
+    );
+    out.push(
+      ...collectMatches(text, re, () => ({
+        label: "confirmed",
+        category: "exclusion",
+        value: `No ${t.label.toLowerCase()}`,
+        note: `Explicitly excluded: ${t.label}`,
+        excludesCategory: t.settles,
+      }))
+    );
+  }
+
+  return out;
+}
+
+/**
+ * Extracts vague words/phrases from the lexicon as Unclear candidates.
+ */
+export function extractVagueTerms(text: string): RawCandidate[] {
+  const out: RawCandidate[] = [];
+
+  for (const entry of VAGUE_LEXICON) {
+    out.push(
+      ...collectMatches(text, entry.pattern, () => ({
+        label: "unclear",
+        category: entry.category,
+        note: entry.note,
+      }))
+    );
+  }
+
+  for (const m of findLikeBrandMatches(text)) {
+    out.push({
+      label: "unclear",
+      category: "design",
+      start: m.start,
+      end: m.end,
+      note: "Reference comparison without concrete specification",
+    });
+  }
+
+  return out;
+}
+
+export function extractAllCandidates(text: string): RawCandidate[] {
+  return [
+    ...extractExplicitExclusions(text),
+    ...extractDeliverables(text),
+    ...extractScope(text),
+    ...extractDeadlines(text),
+    ...extractBudget(text),
+    ...extractContentResponsibilities(text),
+    ...extractFeatures(text),
+    ...extractTechAndHosting(text),
+    ...extractRevisions(text),
+    ...extractDefinitionOfDone(text),
+    ...extractVagueTerms(text),
+  ];
+}

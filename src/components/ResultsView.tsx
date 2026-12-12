@@ -1,0 +1,185 @@
+import { useEffect, useState } from "react";
+import { AnimatedTabs, type TabItem } from "@/components/ui/animated-tabs";
+import type {
+  AnalyzeResult,
+  BriefField,
+  ChecklistItem,
+} from "@/engine/types";
+import { BriefTab } from "./BriefTab";
+import { ChecklistTab } from "./ChecklistTab";
+import { FindingsTab } from "./FindingsTab";
+import { OriginalPanel } from "./OriginalPanel";
+import { QuestionsTab, type EditableQuestion } from "./QuestionsTab";
+import { SummaryBar } from "./SummaryBar";
+
+export type ResultTabId = "findings" | "brief" | "checklist" | "questions";
+
+type ResultsViewProps = {
+  text: string;
+  analysis: AnalyzeResult;
+  briefFields: BriefField[];
+  checklistItems: ChecklistItem[];
+  questionsGreeting: string;
+  questions: EditableQuestion[];
+  onUpdateBriefField: (key: BriefField["key"], value: string) => void;
+  onToggleChecklistItem: (id: string) => void;
+  onUpdateChecklistItemText: (id: string, text: string) => void;
+  onAddChecklistItem: (text: string) => void;
+  onDeleteChecklistItem: (id: string) => void;
+  onQuestionsGreetingChange: (greeting: string) => void;
+  onToggleQuestionSelect: (id: string) => void;
+  onUpdateQuestionText: (id: string, text: string) => void;
+  onRemoveQuestion: (id: string) => void;
+  onEditRequest: () => void;
+  onStartOver: () => void;
+};
+
+export function ResultsView({
+  text,
+  analysis,
+  briefFields,
+  checklistItems,
+  questionsGreeting,
+  questions,
+  onUpdateBriefField,
+  onToggleChecklistItem,
+  onUpdateChecklistItemText,
+  onAddChecklistItem,
+  onDeleteChecklistItem,
+  onQuestionsGreetingChange,
+  onToggleQuestionSelect,
+  onUpdateQuestionText,
+  onRemoveQuestion,
+  onEditRequest,
+  onStartOver,
+}: ResultsViewProps) {
+  const [activeTab, setActiveTab] = useState<ResultTabId>("findings");
+  const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
+  const [originalScrollTrigger, setOriginalScrollTrigger] = useState(0);
+  const [cardScrollTrigger, setCardScrollTrigger] = useState(0);
+
+  useEffect(() => {
+    if (analysis.guard.dropped.length > 0) {
+      console.warn(
+        "Evidence Guard dropped unverified findings:",
+        analysis.guard.dropped
+      );
+    }
+  }, [analysis.guard.dropped]);
+
+  const handleSelectFromOriginal = (id: string) => {
+    setSelectedFindingId(id);
+    setActiveTab("findings");
+    setCardScrollTrigger((c) => c + 1);
+  };
+
+  const handleSelectFromFindings = (id: string) => {
+    setSelectedFindingId(id);
+    setOriginalScrollTrigger((c) => c + 1);
+  };
+
+  const tabs: TabItem<ResultTabId>[] = [
+    { id: "findings", label: "Findings", badge: analysis.findings.length },
+    { id: "brief", label: "Brief" },
+    { id: "checklist", label: "Checklist", badge: checklistItems.length },
+    { id: "questions", label: "Questions", badge: questions.length },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216]">
+      <header className="border-b border-[#DDAEAD]/60 bg-[#FFFFFF]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <span className="font-display text-xl font-bold tracking-tight text-[#713B4B]">
+            BriefReady
+          </span>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onEditRequest}
+              className="rounded-lg border border-[#A65F70] bg-white px-4 py-2 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+            >
+              Edit request
+            </button>
+
+            <button
+              type="button"
+              onClick={onStartOver}
+              className="rounded-lg px-3 py-2 text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+            >
+              Start over
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 sm:px-8 space-y-6">
+        <SummaryBar findings={analysis.findings} guard={analysis.guard} />
+
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+          <div className="lg:col-span-5">
+            <OriginalPanel
+              text={text}
+              findings={analysis.findings}
+              selectedFindingId={selectedFindingId}
+              scrollTrigger={originalScrollTrigger}
+              onSelectFinding={handleSelectFromOriginal}
+            />
+          </div>
+
+          <section className="lg:col-span-7 space-y-5 min-w-0">
+            <AnimatedTabs
+              tabs={tabs}
+              activeTab={activeTab}
+              onChange={setActiveTab}
+            />
+
+            <div
+              role="tabpanel"
+              id={`tabpanel-${activeTab}`}
+              aria-labelledby={`tab-${activeTab}`}
+            >
+              {activeTab === "findings" && (
+                <FindingsTab
+                  findings={analysis.findings}
+                  noDetailsFound={analysis.noDetailsFound}
+                  selectedFindingId={selectedFindingId}
+                  scrollTrigger={cardScrollTrigger}
+                  onSelectFinding={handleSelectFromFindings}
+                />
+              )}
+
+              {activeTab === "brief" && (
+                <BriefTab
+                  fields={briefFields}
+                  onUpdateField={onUpdateBriefField}
+                />
+              )}
+
+              {activeTab === "checklist" && (
+                <ChecklistTab
+                  items={checklistItems}
+                  onToggleItem={onToggleChecklistItem}
+                  onUpdateItemText={onUpdateChecklistItemText}
+                  onAddItem={onAddChecklistItem}
+                  onDeleteItem={onDeleteChecklistItem}
+                />
+              )}
+
+              {activeTab === "questions" && (
+                <QuestionsTab
+                  greeting={questionsGreeting}
+                  onGreetingChange={onQuestionsGreetingChange}
+                  questions={questions}
+                  onToggleSelect={onToggleQuestionSelect}
+                  onUpdateText={onUpdateQuestionText}
+                  onRemoveQuestion={onRemoveQuestion}
+                />
+              )}
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}

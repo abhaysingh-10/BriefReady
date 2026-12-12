@@ -1,0 +1,202 @@
+import type { Category } from "./types";
+
+export const NUMBER_WORDS: Record<string, number> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
+};
+
+export type VagueLexiconEntry = {
+  pattern: RegExp;
+  category: Category;
+  note: string;
+};
+
+/**
+ * Vague-term lexicon producing Unclear findings.
+ * Every pattern matches whole words/phrases only and uses /gi on the original text.
+ */
+export const VAGUE_LEXICON: VagueLexiconEntry[] = [
+  // Design & look/feel
+  { pattern: /\bgood[-\s]looking\b/gi, category: "design", note: "Subjective visual term" },
+  { pattern: /\buser[-\s]friendly\b/gi, category: "design", note: "Vague UX term without criteria" },
+  { pattern: /\bmodern\b/gi, category: "design", note: "Vague style term" },
+  { pattern: /\bclean\b/gi, category: "design", note: "Vague style term" },
+  { pattern: /\bsimple\b/gi, category: "design", note: "Vague style or scope term" },
+  { pattern: /\bminimal\b/gi, category: "design", note: "Vague style term" },
+  { pattern: /\bsleek\b/gi, category: "design", note: "Vague style term" },
+  { pattern: /\bprofessional\b/gi, category: "design", note: "Vague style term" },
+  { pattern: /\bnice\b/gi, category: "design", note: "Subjective style term" },
+  { pattern: /\battractive\b/gi, category: "design", note: "Subjective visual term" },
+  { pattern: /\bpremium\b/gi, category: "design", note: "Vague quality/style term" },
+  { pattern: /\bcreative\b/gi, category: "design", note: "Vague style term" },
+  { pattern: /\bcatchy\b/gi, category: "design", note: "Subjective style term" },
+  { pattern: /\bintuitive\b/gi, category: "design", note: "Vague UX term without criteria" },
+  { pattern: /\bresponsive\b/gi, category: "design", note: "Unspecified target devices or breakpoints" },
+  { pattern: /\bsimilar\s+to\b/gi, category: "design", note: "Vague reference comparison" },
+
+  // Deadline / urgency
+  { pattern: /\bas\s+soon\s+as\s+possible\b/gi, category: "deadline", note: "No specific deadline date" },
+  { pattern: /\bquickly\b/gi, category: "deadline", note: "No specific deadline date" },
+  { pattern: /\bquick\b/gi, category: "deadline", note: "No specific deadline date" },
+  { pattern: /\bfast\b/gi, category: "deadline", note: "No specific deadline date" },
+  { pattern: /\basap\b/gi, category: "deadline", note: "No specific deadline date" },
+  { pattern: /\burgent\b/gi, category: "deadline", note: "No specific deadline date" },
+  { pattern: /\bsoon\b/gi, category: "deadline", note: "No specific deadline date" },
+
+  // Budget
+  { pattern: /\baffordable\b/gi, category: "budget", note: "Vague budget term without a number" },
+  { pattern: /\bcheap\b/gi, category: "budget", note: "Vague budget term without a number" },
+  { pattern: /\breasonable\b/gi, category: "budget", note: "Vague budget term without a number" },
+
+  // Scope / open-ended quantities
+  { pattern: /\band\s+so\s+on\b/gi, category: "scope", note: "Open-ended scope list" },
+  { pattern: /\betc\b\.?/gi, category: "scope", note: "Open-ended scope list" },
+  { pattern: /\ba\s+few\b/gi, category: "scope", note: "Vague quantity" },
+  { pattern: /\bseveral\b/gi, category: "scope", note: "Vague quantity" },
+  { pattern: /\bsome\b/gi, category: "scope", note: "Vague quantity" },
+  { pattern: /\bmany\b/gi, category: "scope", note: "Vague quantity" },
+  { pattern: /\bbig\b/gi, category: "scope", note: "Vague size term" },
+  { pattern: /\bsmall\b/gi, category: "scope", note: "Vague size term" },
+  { pattern: /\blarge\b/gi, category: "scope", note: "Vague size term" },
+  { pattern: /\bstandard\b/gi, category: "scope", note: "Unspecified standard scope" },
+  { pattern: /\busual\b/gi, category: "scope", note: "Unspecified usual scope" },
+  { pattern: /\bbasic\b/gi, category: "scope", note: "Unspecified basic scope" },
+];
+
+export type HedgeMatch = {
+  phrase: string;
+  start: number;
+  end: number;
+  scope: "clause" | "adjacent";
+};
+
+const CLAUSE_HEDGE_PATTERNS: RegExp[] = [
+  /\bsomething\s+like\b/gi, // e.g., "something like 5 pages"
+  /\bup\s+to\s+you\b/gi, // e.g., "design is up to you"
+  /\bnot\s+sure\b/gi, // e.g., "not sure about hosting"
+  /\bcould\s+be\b/gi, // e.g., "could be next week"
+  /\bi\s+think\b/gi, // e.g., "I think 5 pages"
+  /\bi\s+guess\b/gi, // e.g., "I guess a blog"
+  /\bkind\s+of\b/gi, // e.g., "kind of a portfolio"
+  /\bsort\s+of\b/gi, // e.g., "sort of a dashboard"
+  /\bperhaps\b/gi, // e.g., "perhaps a contact form"
+  /\bprobably\b/gi, // e.g., "probably React"
+  /\bpossibly\b/gi, // e.g., "possibly 2 revisions"
+  /\bmaybe\b/gi, // e.g., "maybe a blog"
+  /\bmight\b/gi, // e.g., "might need login"
+  /\btbd\b/gi, // e.g., "deadline TBD"
+];
+
+// DECISION: Numeric/quantity approximators ("about", "around", "approximately", "roughly",
+// "or so", "-ish") apply to the adjacent quantity/value rather than unrelated nouns earlier
+// in the same clause (e.g., "Need a website with about 5 pages" keeps "website" Confirmed).
+const ADJACENT_HEDGE_PATTERNS: RegExp[] = [
+  /\bapproximately\b/gi,
+  /\broughly\b/gi,
+  /\baround\b/gi,
+  /\bor\s+so\b/gi,
+  /\b(?:\d+|monday|tuesday|wednesday|thursday|friday|saturday|sunday)-?ish\b/gi,
+  /\bish\b/gi,
+];
+
+// DECISION: "about" is only treated as a hedge when used before a quantity, currency,
+// or timeframe (e.g., "about 5 pages", "about $500"), not in phrases like "website about cooking".
+const ABOUT_APPROX_HEDGE_RE =
+  /\babout\s+(?=(?:\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a\b|an\b|₹|rs\.?|inr|\$|€|£|half))/gi;
+
+/**
+ * Finds hedge triggers inside a single clause string, returning clause-local offsets.
+ */
+export function findHedgesInClause(clauseText: string): HedgeMatch[] {
+  const matches: HedgeMatch[] = [];
+
+  for (const re of CLAUSE_HEDGE_PATTERNS) {
+    re.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(clauseText)) !== null) {
+      matches.push({
+        phrase: m[0].trim(),
+        start: m.index,
+        end: m.index + m[0].trimEnd().length,
+        scope: "clause",
+      });
+    }
+  }
+
+  for (const re of [...ADJACENT_HEDGE_PATTERNS, ABOUT_APPROX_HEDGE_RE]) {
+    re.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(clauseText)) !== null) {
+      matches.push({
+        phrase: m[0].trim(),
+        start: m.index,
+        end: m.index + m[0].trimEnd().length,
+        scope: "adjacent",
+      });
+    }
+  }
+
+  return matches;
+}
+
+/**
+ * Matches "like that", "like this", or "like <Brand>" while avoiding "would like" / "looks like".
+ */
+export function findLikeBrandMatches(
+  text: string
+): { start: number; end: number; quote: string }[] {
+  const results: { start: number; end: number; quote: string }[] = [];
+  const re = /\blike\s+(that|this|[A-Z][a-zA-Z0-9.-]{1,})\b/g;
+  let m: RegExpExecArray | null;
+
+  while ((m = re.exec(text)) !== null) {
+    const before = text.slice(Math.max(0, m.index - 16), m.index).toLowerCase();
+    if (/(?:would|'d|looks?|feel|seems?|sounds?|don't|do not|didn't)\s+$/.test(before)) {
+      continue;
+    }
+    // Avoid matching lowercase "like that" only if preceded by verb? No, "something like that" or "like that" is vague.
+    // However, avoid "I like this" when preceded by "I " or "we ".
+    if (/(?:^|\b(?:i|we|they|you))\s+$/.test(before) && /^(?:this|that)$/i.test(m[1])) {
+      continue;
+    }
+    results.push({
+      start: m.index,
+      end: m.index + m[0].length,
+      quote: m[0],
+    });
+  }
+
+  return results;
+}
+
+export const NEGATION_PREFIX_TRIGGERS = [
+  "don't need",
+  "do not need",
+  "don't want",
+  "do not want",
+  "without",
+  "except for",
+  "except",
+  "skip",
+  "exclude",
+  "no",
+  "not",
+];
