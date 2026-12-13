@@ -2,6 +2,8 @@
 
 **Turn messy client messages into clear, verified project briefs.**
 
+**Live App:** [BriefReady](https://brief-ready-nu-amber.vercel.app/)
+
 Freelancers and agencies often receive project requests as casual WhatsApp chats, short emails, or Slack notes. Important details are left out, timelines are vague, and guesses early on lead to scope creep later.
 
 BriefReady takes a client's raw message and breaks it down into four practical outputs inside your browser:
