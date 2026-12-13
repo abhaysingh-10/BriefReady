@@ -86,18 +86,18 @@ export function ResultsView({
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216]">
+    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216] overflow-x-hidden">
       <header className="border-b border-[#DDAEAD]/60 bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <span className="font-display text-xl font-bold tracking-tight text-[#713B4B]">
             BriefReady
           </span>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={onEditRequest}
-              className="rounded-lg border border-[#A65F70] bg-white px-4 py-2 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+              className="whitespace-nowrap rounded-lg border border-[#A65F70] bg-white px-3.5 py-2 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
             >
               Edit request
             </button>
@@ -105,7 +105,7 @@ export function ResultsView({
             <button
               type="button"
               onClick={onStartOver}
-              className="rounded-lg px-3 py-2 text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+              className="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
             >
               Start over
             </button>
@@ -113,11 +113,11 @@ export function ResultsView({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 sm:px-8 space-y-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 space-y-6">
         <SummaryBar findings={analysis.findings} guard={analysis.guard} />
 
         <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 min-w-0">
             <OriginalPanel
               text={text}
               findings={analysis.findings}

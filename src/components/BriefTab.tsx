@@ -42,7 +42,7 @@ export function BriefTab({ fields, onUpdateField }: BriefTabProps) {
                 {field.label}
               </label>
 
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <input
                   id={`brief-field-${field.key}`}
                   type="text"

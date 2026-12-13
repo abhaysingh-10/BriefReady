@@ -119,7 +119,7 @@ export function QuestionsTab({
                           className="mt-1.5 h-4 w-4 shrink-0 rounded border-[#A65F70] accent-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
                         />
 
-                        <div className="flex-1 space-y-2">
+                        <div className="flex-1 min-w-0 space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-[#713B4B]">
                               {CATEGORY_DISPLAY_NAMES[q.category]}

@@ -101,32 +101,35 @@ export function InputView({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216]">
+    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216] overflow-x-hidden">
       <header className="border-b border-[#DDAEAD]/60 bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-4 py-4 sm:px-6 lg:px-8">
           <a
             href="#analyzer"
-            className="font-display text-xl font-bold tracking-tight text-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
+            className="shrink-0 font-display text-xl font-bold tracking-tight text-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
           >
             BriefReady
           </a>
 
-          <nav aria-label="Primary navigation" className="flex items-center gap-6">
+          <nav
+            aria-label="Primary navigation"
+            className="flex flex-wrap items-center gap-x-5 gap-y-1.5 sm:gap-6"
+          >
             <a
               href="#how-it-works"
-              className="text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
+              className="whitespace-nowrap text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded py-1"
             >
               How it works
             </a>
             <a
               href="#labels"
-              className="text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
+              className="whitespace-nowrap text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded py-1"
             >
               Classification
             </a>
             <a
               href="#guard"
-              className="text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
+              className="whitespace-nowrap text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded py-1"
             >
               Evidence Guard
             </a>
@@ -135,14 +138,14 @@ export function InputView({
       </header>
 
       <main className="flex-1">
-        <section id="analyzer" className="mx-auto max-w-6xl px-5 pt-8 pb-10 sm:px-8 sm:pt-10">
+        <section id="analyzer" className="mx-auto max-w-6xl px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-10 lg:px-8">
           <div className="max-w-4xl space-y-3">
             <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">
               Client Brief Verification
             </p>
-            <h1 className="font-display text-5xl sm:text-6xl lg:text-[64px] font-bold tracking-[-0.03em] text-[#221216] leading-[1.05]">
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-[64px] font-bold tracking-[-0.03em] text-[#221216] leading-[1.08] sm:leading-[1.05]">
               Turn vague requests into{" "}
-              <span className="text-[#713B4B] underline decoration-[#DDAEAD] decoration-4 underline-offset-8">
+              <span className="text-[#713B4B] underline decoration-[#DDAEAD] decoration-3 sm:decoration-4 underline-offset-4 sm:underline-offset-8">
                 clear briefs
               </span>
               .
@@ -150,7 +153,7 @@ export function InputView({
 
             <TextGenerateEffect
               words="Paste raw WhatsApp, email, or Slack messages. BriefReady isolates what the client explicitly confirmed, highlights vague wording, lists missing scope decisions, and drafts clear follow-up questions."
-              className="max-w-3xl text-base leading-relaxed text-[#5A3E46] pt-1"
+              className="max-w-3xl text-sm sm:text-base leading-relaxed text-[#5A3E46] pt-1"
             />
           </div>
 
@@ -158,7 +161,7 @@ export function InputView({
             {/* Primary Input Card */}
             <form
               onSubmit={handleSubmit}
-              className="lg:col-span-7 rounded-2xl border border-[#DDAEAD] bg-white p-5 sm:p-6 flex flex-col justify-between space-y-4"
+              className="lg:col-span-7 min-w-0 rounded-2xl border border-[#DDAEAD] bg-white p-4 sm:p-6 flex flex-col justify-between space-y-4"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
@@ -230,10 +233,10 @@ export function InputView({
               </div>
 
               <div className="space-y-3 pt-1">
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
                   <button
                     type="submit"
-                    className="rounded-lg bg-[#713B4B] hover:bg-[#5B2D3B] text-white px-7 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                    className="w-full sm:w-auto rounded-lg bg-[#713B4B] hover:bg-[#5B2D3B] text-white px-7 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
                   >
                     Review
                   </button>
@@ -241,7 +244,7 @@ export function InputView({
                   <button
                     type="button"
                     onClick={() => applyPreset(EXAMPLE_REQUEST)}
-                    className="rounded-lg border border-[#A65F70] bg-white hover:bg-[#F7EEE5] text-[#713B4B] px-5 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                    className="w-full sm:w-auto rounded-lg border border-[#A65F70] bg-white hover:bg-[#F7EEE5] text-[#713B4B] px-5 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
                   >
                     Try an example
                   </button>
@@ -255,7 +258,7 @@ export function InputView({
                         setValidationError(null);
                         setConfirmOverwrite(false);
                       }}
-                      className="ml-auto text-xs font-semibold text-[#713B4B] hover:underline px-2 py-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
+                      className="self-start sm:self-auto sm:ml-auto text-xs font-semibold text-[#713B4B] hover:underline px-2 py-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
                     >
                       Clear
                     </button>
@@ -269,7 +272,7 @@ export function InputView({
             </form>
 
             {/* Quick Presets & Scope Coverage Panel */}
-            <aside className="lg:col-span-5 rounded-2xl border border-[#DDAEAD] bg-[#F7EEE5] p-5 sm:p-6 flex flex-col justify-between space-y-5">
+            <aside className="lg:col-span-5 min-w-0 rounded-2xl border border-[#DDAEAD] bg-[#F7EEE5] p-4 sm:p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 <h2 className="font-display text-lg font-bold text-[#713B4B]">
                   Sample client requests
@@ -310,7 +313,7 @@ export function InputView({
         </section>
 
         {/* Substantive Product Breakdown */}
-        <section id="how-it-works" className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
+        <section id="how-it-works" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <div className="border-t border-[#DDAEAD]/80 pt-8">
             <div className="flex flex-wrap items-baseline justify-between gap-2 mb-6">
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#221216]">
@@ -355,7 +358,7 @@ export function InputView({
           </div>
         </section>
 
-        <section id="labels" className="mx-auto max-w-6xl px-5 pb-10 sm:px-8">
+        <section id="labels" className="mx-auto max-w-6xl px-4 pb-8 sm:px-6 sm:pb-10 lg:px-8">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="rounded-xl border border-[#A7CBB2] bg-white p-5 border-l-4 border-l-[#3B6B4A] space-y-1.5">
               <p className="text-sm font-bold text-[#1D472B]">Confirmed</p>
@@ -380,7 +383,7 @@ export function InputView({
           </div>
         </section>
 
-        <section id="guard" className="mx-auto max-w-6xl px-5 pb-12 sm:px-8">
+        <section id="guard" className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 sm:pb-12 lg:px-8">
           <div className="rounded-2xl bg-[#713B4B] text-white p-6 sm:p-8 grid gap-6 md:grid-cols-12 md:items-center">
             <div className="md:col-span-7 space-y-2.5">
               <p className="font-mono text-xs uppercase tracking-wider text-[#DDAEAD]">

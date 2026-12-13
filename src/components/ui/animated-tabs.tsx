@@ -51,7 +51,7 @@ export function AnimatedTabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="flex items-center gap-6 overflow-x-auto border-b border-[#DDAEAD]/70 no-scrollbar"
+      className="flex items-center gap-4 sm:gap-6 overflow-x-auto border-b border-[#DDAEAD]/70 no-scrollbar"
     >
       {tabs.map((tab, idx) => {
         const isActive = tab.id === activeTab;

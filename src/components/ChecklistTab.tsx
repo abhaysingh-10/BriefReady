@@ -65,7 +65,7 @@ export function ChecklistTab({
                 aria-label="Checklist item text"
                 onChange={(e) => onUpdateItemText(item.id, e.target.value)}
                 className={cn(
-                  "flex-1 rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 text-sm transition-colors",
+                  "flex-1 min-w-0 rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 text-sm transition-colors",
                   "hover:bg-[#F7EEE5]/45 hover:border-[#DDAEAD] focus:bg-white focus:border-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20",
                   item.checked
                     ? "line-through text-[#8E7078]"
@@ -88,7 +88,7 @@ export function ChecklistTab({
         )}
       </div>
 
-      <form onSubmit={handleAdd} className="flex items-center gap-2.5">
+      <form onSubmit={handleAdd} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         <label htmlFor="add-checklist-item" className="sr-only">
           Add checklist item
         </label>
@@ -98,12 +98,12 @@ export function ChecklistTab({
           value={newItemText}
           onChange={(e) => setNewItemText(e.target.value)}
           placeholder="Add a deliverable or follow-up item..."
-          className="flex-1 rounded-lg border border-[#DDAEAD] bg-white px-3.5 py-2.5 text-sm text-[#221216] placeholder:text-[#8E7078] focus:border-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20"
+          className="flex-1 min-w-0 rounded-lg border border-[#DDAEAD] bg-white px-3.5 py-2.5 text-sm text-[#221216] placeholder:text-[#8E7078] focus:border-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20"
         />
         <button
           type="submit"
           disabled={!newItemText.trim()}
-          className="rounded-lg bg-[#713B4B] px-5 py-2.5 text-xs font-semibold text-[#FAF8F6] hover:bg-[#5B2D3B] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+          className="w-full sm:w-auto rounded-lg bg-[#713B4B] px-5 py-2.5 text-xs font-semibold text-[#FAF8F6] hover:bg-[#5B2D3B] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
         >
           Add
         </button>
