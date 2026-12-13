@@ -109,6 +109,24 @@ All engine behaviour is tested deterministically against 22 sample client reques
 
 ---
 
+## Version 1 (Current) and Version 2 Roadmap
+
+### Version 1 — Current Release
+
+The current release is **Version 1 (MVP)**. Its scope is deliberately narrow: take a raw client message, apply deterministic rules, and return a verified brief with zero assumptions. Every confirmed detail is backed by a verbatim quote from the original text, and anything not explicitly stated stays `To be confirmed`. There is no AI layer, no backend, and no data leaving the browser.
+
+### Version 2 — Planned Capabilities
+
+If the project advances to a second milestone, Version 2 will extend this workflow with the following additions:
+
+- **PDF & Document Upload:** Accept client briefs, RFPs, or specification PDFs alongside pasted chat and email text, so the full picture of a project can be analysed in one pass.
+- **Contradiction Detection:** Automatically flag conflicting details within the same request — for example, two different deadlines or two different budget figures mentioned in separate paragraphs.
+- **Client Reply Loop:** Paste the client's follow-up answers back into BriefReady to automatically resolve `To be confirmed` fields and refresh the brief and checklist without starting from scratch.
+- **Exportable Briefs & Question Packs:** One-click export of the verified brief, checklist, and client questions as clean PDF, Markdown, or Word files ready to send or archive.
+- **Opt-In Guarded AI Layer:** Optional AI assistance for complex, multi-page requests where every extracted claim still passes through the same verbatim Evidence Guard before appearing in the brief.
+
+---
+
 ## Deployment
 
 Running `npm run build` compiles a static bundle into `dist/`. Because there is no backend or environment configuration, `dist/` can be hosted on any static provider (Vercel, Netlify, Cloudflare Pages, or GitHub Pages).
