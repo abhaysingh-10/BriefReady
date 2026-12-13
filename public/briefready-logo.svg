@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#713B4B" />
+
+  <!-- Upper blush accent loop of B (uniform 44px stroke, 16px grid gap from stem & waist) -->
+  <path
+    d="M210 124 H292 C338 124 366 150 366 184 C366 206 352 222 332 228 H210 V188 H288 C308 188 318 182 318 173 C318 164 308 158 288 158 H210 V124 Z"
+    fill="#DDAEAD"
+  />
+
+  <!-- Crisp white primary B spine + lower verified bowl -->
+  <path
+    d="M148 124 H194 V340 H298 C320 340 334 328 334 311 C334 294 320 282 298 282 H210 V242 H304 C350 242 380 270 380 311 C380 356 348 386 300 386 H148 V124 Z"
+    fill="#FFFFFF"
+  />
+</svg>

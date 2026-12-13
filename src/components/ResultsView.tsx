@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { AnimatedTabs, type TabItem } from "@/components/ui/animated-tabs";
 import type {
   AnalyzeResult,
@@ -89,9 +90,10 @@ export function ResultsView({
     <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216] overflow-x-hidden">
       <header className="border-b border-[#DDAEAD]/60 bg-[#FFFFFF]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
-          <span className="font-display text-xl font-bold tracking-tight text-[#713B4B]">
-            BriefReady
-          </span>
+          <div className="inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#713B4B]">
+            <BrandLogo />
+            <span>BriefReady</span>
+          </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
             <button
