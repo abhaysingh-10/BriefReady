@@ -205,63 +205,235 @@ export function formatChecklistForCopy(items: ChecklistItem[]): string {
     .join("\n");
 }
 
+const UNCLEAR_QUESTION_VARIATIONS: Record<Category, string[]> = {
+  deadline: [
+    "Is there a specific calendar date you need this live by?",
+    "What's the target go-live date you're aiming for?",
+    "Could you specify an exact deadline or launch date?",
+    "Do you have a fixed date in mind for completion?",
+    "What date do you need this completed and launched by?",
+    "Is there a hard deadline I should plan around?",
+    "Could you confirm the specific date you're targeting?",
+  ],
+  deliverable: [
+    "Could you confirm the exact deliverable you want built?",
+    "What specific type of deliverable are you looking for?",
+    "Could you clarify exactly what you need created?",
+    "What's the precise deliverable you have in mind?",
+    "Could you specify the exact format or type of deliverable?",
+    "What exactly should the final deliverable be?",
+  ],
+  scope: [
+    "Could you confirm the exact number of pages, screens, or items needed?",
+    "How many pages or sections should this include?",
+    "What's the total scope in terms of pages or screens?",
+    "Could you specify how many deliverable items you need?",
+    "What size are you thinking in terms of pages or components?",
+    "Could you give me a specific count of pages or screens?",
+    "How large should this be in terms of pages or sections?",
+  ],
+  feature: [
+    "Could you confirm whether you want this included and what it needs to do?",
+    "Should this feature be included, and if so, how should it work?",
+    "What exactly should this feature do?",
+    "Could you clarify the requirements for this functionality?",
+    "Is this feature essential, and what behavior do you expect?",
+    "Could you describe how this feature should function?",
+    "What specific capabilities should this feature have?",
+  ],
+  budget: [
+    "What budget figure or firm range are you working with?",
+    "What's your allocated budget for this project?",
+    "Could you share the budget range you have in mind?",
+    "What investment level are you planning for this?",
+    "Do you have a specific budget or range set aside?",
+    "What budget are you working within?",
+    "Could you confirm your budget parameters?",
+  ],
+  content: [
+    "Who will supply the final text, images, and brand assets?",
+    "Will you be providing the content, or do you need content creation included?",
+    "Who's responsible for providing copy, images, and assets?",
+    "Should I plan for content creation, or will you supply everything?",
+    "Will you provide all written content and visuals?",
+    "Do you have all the content ready, or do you need help creating it?",
+    "Who will handle copywriting, photography, and graphics?",
+  ],
+  design: [
+    "Could you share 2 reference websites or designs you like and what you like about them?",
+    "What are 2 sites you admire, and what appeals to you about their design?",
+    "Could you send over a couple of reference examples you're drawn to?",
+    "Which websites inspire the look and feel you're after?",
+    "What design style resonates with you—any reference examples?",
+    "Could you point me to 2 sites that match your vision?",
+    "What examples can you share that capture the aesthetic you want?",
+  ],
+  technology: [
+    "Do you have a specific platform or technology requirement, or should I recommend one?",
+    "Are you set on a particular tech stack, or open to suggestions?",
+    "Should I recommend a platform, or do you have one in mind?",
+    "Do you have technology constraints or preferences?",
+    "Is there a required platform or framework you need to use?",
+    "Are you open to platform recommendations, or is there a mandate?",
+    "Do you have an existing tech stack I should work within?",
+  ],
+  hosting: [
+    "Do you already own a domain and hosting account, or should we set those up for you?",
+    "Should I include domain and hosting setup, or is that already handled?",
+    "Do you have hosting and a domain ready to go?",
+    "Will you need help with domain registration and hosting?",
+    "Is hosting and domain management already sorted?",
+    "Should domain and hosting be part of this scope?",
+    "Do you have infrastructure in place, or should I include that?",
+  ],
+  revisions: [
+    "How many rounds of revisions would you like included?",
+    "What's your expected number of revision rounds?",
+    "How many feedback cycles should I plan for?",
+    "Should I include a specific number of revision rounds in the quote?",
+    "What level of revision rounds are you comfortable with?",
+    "How many iterations do you typically need?",
+    "What's a reasonable revision count to build in?",
+  ],
+  definition_of_done: [
+    "What specific checks or criteria need to be met for final sign-off?",
+    "What does project completion and approval look like for you?",
+    "How will we know when this is ready to launch?",
+    "What criteria define success and final acceptance?",
+    "What needs to be true for you to sign off on this?",
+    "What are the key checkpoints for final approval?",
+    "How should we define 'done' and launch-ready?",
+  ],
+  exclusion: [
+    "Could you confirm what should be kept out of scope?",
+    "What specifically should not be included in this project?",
+    "Are there features or items you want explicitly excluded?",
+    "What should I make sure to leave out?",
+    "Is there anything you definitely don't want included?",
+    "What boundaries or exclusions should I note?",
+    "Are there any out-of-scope items I should document?",
+  ],
+};
+
 function buildUnclearQuestionText(category: Category, quotes: string[]): string {
   const ref = joinQuotesForClient(quotes);
-  switch (category) {
-    case "deadline":
-      return `You mentioned ${ref}. Is there a specific calendar date you need this live by?`;
-    case "deliverable":
-      return `You mentioned ${ref}. Could you confirm the exact deliverable you want built?`;
-    case "scope":
-      return `You mentioned ${ref}. Could you confirm the exact number of pages, screens, or items needed?`;
-    case "feature":
-      return `You mentioned ${ref}. Could you confirm whether you want this included and what it needs to do?`;
-    case "budget":
-      return `You mentioned ${ref}. What budget figure or firm range are you working with?`;
-    case "content":
-      return `You mentioned ${ref}. Who will supply the final text, images, and brand assets?`;
-    case "design":
-      return `You mentioned ${ref}. Could you share 2 reference websites or designs you like and what you like about them?`;
-    case "technology":
-      return `You mentioned ${ref}. Do you have a specific platform or technology requirement, or should I recommend one?`;
-    case "hosting":
-      return `You mentioned ${ref}. Do you already own a domain and hosting account, or should we set those up for you?`;
-    case "revisions":
-      return `You mentioned ${ref}. How many rounds of revisions would you like included?`;
-    case "definition_of_done":
-      return `You mentioned ${ref}. What specific checks or criteria need to be met for final sign-off?`;
-    case "exclusion":
-      return `You mentioned ${ref}. Could you confirm what should be kept out of scope?`;
-  }
+  const variations = UNCLEAR_QUESTION_VARIATIONS[category];
+  const selectedVariation = variations[Math.floor(Math.random() * variations.length)];
+  return `You mentioned ${ref}. ${selectedVariation}`;
 }
 
+const MISSING_QUESTION_VARIATIONS: Record<Category, string[]> = {
+  deliverable: [
+    "What exact deliverable are you looking for (for example, a website, web app, mobile app, or logo)?",
+    "Could you describe what you need built—is it a website, app, design, or something else?",
+    "What type of project is this (website, mobile app, branding, etc.)?",
+    "What should I be creating for you—web, mobile, design assets, or another format?",
+    "What's the primary deliverable you're after?",
+    "Could you specify what you need delivered at the end?",
+  ],
+  scope: [
+    "Roughly how many pages, screens, or deliverables should this include?",
+    "What's the size of this project in terms of pages or screens?",
+    "How many pages or sections are you envisioning?",
+    "Could you estimate the number of pages, screens, or components?",
+    "What scope are you thinking—small site, large platform, or something in between?",
+    "How big should this be in terms of deliverable items?",
+  ],
+  feature: [
+    "Which specific features do you need (for example, contact form, booking, login, or payments)?",
+    "What key functionality should this include?",
+    "Are there must-have features I should plan for?",
+    "What features are essential to this project?",
+    "Could you list the core capabilities you need?",
+    "What functionality is critical to include?",
+    "Which features would make this project complete for you?",
+  ],
+  deadline: [
+    "Is there a specific target date you need this completed by?",
+    "Do you have a launch date or deadline in mind?",
+    "When ideally would you like this finished?",
+    "Is there a timeframe or deadline I should work toward?",
+    "What's your target completion or go-live date?",
+    "Do you have a date you're hoping to launch by?",
+    "When do you need this ready?",
+  ],
+  budget: [
+    "What budget range do you have allocated for this project?",
+    "What's your budget for this work?",
+    "Do you have a ballpark budget in mind?",
+    "What investment range are you comfortable with?",
+    "Could you share your budget expectations?",
+    "What budget should I work within?",
+    "What's the budget you've set aside?",
+  ],
+  content: [
+    "Will you provide the text, images, and logo, or do you need help creating them?",
+    "Who's handling content—will you supply it, or should I include content creation?",
+    "Do you have all the copy and visuals ready, or should that be part of the scope?",
+    "Should I plan to create content, or will you provide everything?",
+    "Will you be supplying content, or do you need that produced?",
+    "Are you providing written and visual content, or should I include that?",
+    "Do you need content creation services, or is that handled?",
+  ],
+  design: [
+    "Do you have a preferred visual style, and could you share 2 reference sites you like?",
+    "What design direction are you drawn to—any examples you can share?",
+    "Could you describe your design preferences or share a few inspiration links?",
+    "What aesthetic are you going for, and what sites inspire you?",
+    "Do you have design inspiration or reference examples in mind?",
+    "What look and feel are you after—any reference websites?",
+    "Could you share examples of designs that resonate with you?",
+  ],
+  technology: [
+    "Do you have a preferred platform or tech stack, or are you open to a recommendation?",
+    "Are there technology requirements, or should I suggest the best fit?",
+    "Is there a platform you need to use, or can I recommend one?",
+    "Do you have technical constraints or preferences I should know about?",
+    "Should I recommend a tech stack, or do you have one in mind?",
+    "Are you flexible on technology, or is there a required platform?",
+    "Do you have an existing system this needs to integrate with?",
+  ],
+  hosting: [
+    "Do you already have a domain and hosting provider, or do you need help setting them up?",
+    "Should I include domain and hosting in the scope, or is that sorted?",
+    "Do you have infrastructure ready, or should I plan for that?",
+    "Will you need domain registration and hosting support?",
+    "Is hosting and domain part of what you need, or already in place?",
+    "Do you have a domain and server ready to go?",
+    "Should I handle hosting setup, or do you have that covered?",
+  ],
+  revisions: [
+    "How many rounds of revisions would you like included in the scope?",
+    "What's a reasonable number of revision rounds to build in?",
+    "How many feedback cycles do you typically need?",
+    "Should I include a specific number of revision rounds?",
+    "What level of revisions should I plan for?",
+    "How many rounds of changes are you expecting?",
+    "What revision count feels right for this project?",
+  ],
+  definition_of_done: [
+    "What does final approval and launch readiness look like for you?",
+    "How will we know this project is complete and ready to go live?",
+    "What criteria define success and sign-off for you?",
+    "What needs to happen for you to approve the final deliverable?",
+    "What does 'done' mean in your eyes?",
+    "What are the key milestones for final acceptance?",
+    "How should we define project completion?",
+  ],
+  exclusion: [
+    "Is there anything specific you want explicitly left out of scope?",
+    "Are there features or tasks that should not be included?",
+    "What should I make sure to exclude from this project?",
+    "Is there anything you definitely don't want included?",
+    "Should I note any out-of-scope items upfront?",
+    "Are there boundaries or exclusions I should document?",
+    "What should be clearly marked as not included?",
+  ],
+};
+
 function buildMissingQuestionText(category: Category): string {
-  switch (category) {
-    case "deliverable":
-      return "What exact deliverable are you looking for (for example, a website, web app, mobile app, or logo)?";
-    case "scope":
-      return "Roughly how many pages, screens, or deliverables should this include?";
-    case "feature":
-      return "Which specific features do you need (for example, contact form, booking, login, or payments)?";
-    case "deadline":
-      return "Is there a specific target date you need this completed by?";
-    case "budget":
-      return "What budget range do you have allocated for this project?";
-    case "content":
-      return "Will you provide the text, images, and logo, or do you need help creating them?";
-    case "design":
-      return "Do you have a preferred visual style, and could you share 2 reference sites you like?";
-    case "technology":
-      return "Do you have a preferred platform or tech stack, or are you open to a recommendation?";
-    case "hosting":
-      return "Do you already have a domain and hosting provider, or do you need help setting them up?";
-    case "revisions":
-      return "How many rounds of revisions would you like included in the scope?";
-    case "definition_of_done":
-      return "What does final approval and launch readiness look like for you?";
-    case "exclusion":
-      return "Is there anything specific you want explicitly left out of scope?";
-  }
+  const variations = MISSING_QUESTION_VARIATIONS[category];
+  return variations[Math.floor(Math.random() * variations.length)];
 }
 
 /**
@@ -335,8 +507,19 @@ export function buildQuestions(findings: Finding[]): Question[] {
   );
 }
 
+export const QUESTIONS_GREETING_VARIATIONS = [
+  "Thanks for sharing the details. Before I put together a final quote and timeline, could you clarify a few quick points?",
+  "I appreciate you outlining this. Before finalizing a proposal, I'd like to confirm a few specifics:",
+  "This is really helpful. To ensure I quote accurately, could you help me nail down a few details?",
+  "Thanks for the context. Before I draft a formal estimate, I need to clarify a few things:",
+  "I've got a good sense of the project. To put together an accurate proposal, could we confirm a few items?",
+  "Great overview—thank you. Before I finalize pricing and timeline, let me verify a few points:",
+  "Thanks for walking me through this. To make sure my quote is spot-on, I'd like to confirm a few specifics:",
+  "I appreciate the detail. Before I prepare the official proposal, could you help me lock down a few things?",
+];
+
 export const DEFAULT_QUESTIONS_GREETING =
-  "Thanks for sharing the details. Before I put together a final quote and timeline, could you clarify a few quick points?";
+  QUESTIONS_GREETING_VARIATIONS[Math.floor(Math.random() * QUESTIONS_GREETING_VARIATIONS.length)];
 
 export function formatQuestionsForCopy(
   questions: Question[],
