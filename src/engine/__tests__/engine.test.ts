@@ -136,4 +136,26 @@ describe("Deterministic analysis engine", () => {
       true
     );
   });
+
+  it("keeps deliverables Confirmed before 'with maybe ...' and marks 'Budget is Rs. 15,000 - 20,000' Unclear", () => {
+    const text =
+      "Looking for a sleek, minimal portfolio website with maybe 6 pages and a gallery. Budget is Rs. 15,000 - 20,000, launch next week. Revisions until I am happy.";
+    const res = analyze(text);
+
+    const deliverables = res.findings.filter((f) => f.category === "deliverable");
+    expect(deliverables.length).toBeGreaterThanOrEqual(1);
+    expect(deliverables.every((d) => d.label === "confirmed")).toBe(true);
+
+    const scope = res.findings.find((f) => f.category === "scope");
+    expect(scope?.label).toBe("unclear");
+
+    const gallery = res.findings.find(
+      (f) => f.category === "feature" && f.label === "confirmed"
+    );
+    expect(gallery && "quote" in gallery ? gallery.quote : "").toBe("gallery");
+
+    const budget = res.findings.find((f) => f.category === "budget");
+    expect(budget?.label).toBe("unclear");
+    expect(budget && "quote" in budget ? budget.quote : "").toContain("15,000 - 20,000");
+  });
 });

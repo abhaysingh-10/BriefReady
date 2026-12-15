@@ -91,6 +91,9 @@ export function segmentClauses(text: string): Clause[] {
   return clauses;
 }
 
+const HEDGE_OR_NEGATION_STARTER_RE =
+  /^(?:maybe|perhaps|probably|possibly|roughly|around|about\s+(?:\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|₹|rs\.?|inr|\$|€|£)|approximately|i think|i guess|not sure|might|could be|no\b|not\b|don't\b|do not\b|without\b|except\b)/i;
+
 const COMMA_CLAUSE_BREAK_RE =
   /,\s+(?=(?:maybe|perhaps|probably|possibly|roughly|around|about\s+(?:\d|one|two|three|four|five|six|seven|eight|nine|ten|₹|rs\.?|inr|\$|€|£)|approximately|i think|i guess|not sure|might|could be|no\b|not\b|don't\b|do not\b|without\b|except\b))/i;
 
@@ -101,16 +104,26 @@ function splitOnConjunctions(
   out: Clause[]
 ): void {
   const slice = fullText.slice(rangeStart, rangeEnd);
-  const conjRe = /(?:,\s*|\s+)(and|but)\s+|(,\s+)/gi;
+  const conjRe = /(?:,\s*|\s+)(and|but)\s+|\s+(with|including)\s+|(,\s+)/gi;
   let cursor = 0;
   let match: RegExpExecArray | null;
 
   while ((match = conjRe.exec(slice)) !== null) {
     const keyword = match[1]?.toLowerCase();
+    const prep = match[2]?.toLowerCase();
     const matchStart = match.index;
     const matchEnd = matchStart + match[0].length;
     const leftTrimmed = slice.slice(cursor, matchStart).trimStart();
     const rightRest = slice.slice(matchEnd);
+
+    if (prep) {
+      // Split before "with maybe ..." / "including around ..." so earlier confirmed deliverables aren't hedged
+      if (HEDGE_OR_NEGATION_STARTER_RE.test(rightRest)) {
+        pushTrimmedClause(fullText, rangeStart + cursor, rangeStart + matchStart, out);
+        cursor = matchEnd;
+      }
+      continue;
+    }
 
     if (!keyword) {
       // Plain comma: only split when followed by a hedge or negation trigger

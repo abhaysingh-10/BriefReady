@@ -296,16 +296,17 @@ export function extractDeadlines(text: string): RawCandidate[] {
  * Extracts budget mentions: single explicit figures (Confirmed) and ranges (Unclear).
  */
 export function extractBudget(text: string): RawCandidate[] {
-  const out: RawCandidate[] = [];
+  const ranges: RawCandidate[] = [];
+  const singles: RawCandidate[] = [];
   const cur = "(?:₹|rs\\.?\\s*|inr\\s*|\\$|€|£)";
   const amt = "\\d[\\d,]*(?:\\.\\d+)?k?";
 
-  // e.g., "₹15k-20k", "$500 to $800", "15k-20k rupees", "between $500 and $800"
+  // e.g., "Budget is Rs. 15,000 - 20,000", "₹15k-20k", "$500 to $800", "15,000 - 20,000 rupees", "between $500 and $800"
   const rangeWithCurrencyRe = new RegExp(
-    `(?:\\bbetween\\s+${cur}\\s*${amt}\\s+and\\s+${cur}?\\s*${amt}\\b|${cur}\\s*${amt}\\s*(?:-|to|–)\\s*${cur}?\\s*${amt}\\b|\\b\\d+(?:\\.\\d+)?k\\s*(?:-|to|–)\\s*\\d+(?:\\.\\d+)?k(?:\\s*(?:rupees|inr|usd|dollars|euros|pounds))?\\b)`,
+    `(?:\\bbudget\\s+(?:is|of|:)\\s*)?(?:\\bbetween\\s+${cur}\\s*${amt}\\s+and\\s+${cur}?\\s*${amt}\\b|${cur}\\s*${amt}\\s*(?:-|to|–)\\s*${cur}?\\s*${amt}\\b|\\b\\d[\\d,]*(?:\\.\\d+)?k?\\s*(?:-|to|–)\\s*\\d[\\d,]*(?:\\.\\d+)?k?\\s*(?:rupees|inr|usd|dollars|euros|pounds)\\b|\\b\\d+(?:\\.\\d+)?k\\s*(?:-|to|–)\\s*\\d+(?:\\.\\d+)?k\\b)`,
     "gi"
   );
-  out.push(
+  ranges.push(
     ...collectMatches(text, rangeWithCurrencyRe, () => ({
       label: "unclear",
       category: "budget",
@@ -315,7 +316,7 @@ export function extractBudget(text: string): RawCandidate[] {
 
   // e.g., "₹15000", "Rs. 15,000", "INR 15000", "$500", "€1,200"
   const symbolBudgetRe = /(?:₹\s*|rs\.?\s+|inr\s+|\$\s*|€\s*|£\s*)\d[\d,]*(?:\.\d+)?k?\b/gi;
-  out.push(
+  singles.push(
     ...collectMatches(text, symbolBudgetRe, (m) => ({
       label: "confirmed",
       category: "budget",
@@ -326,7 +327,7 @@ export function extractBudget(text: string): RawCandidate[] {
 
   // e.g., "20k rupees", "15000 INR", "500 dollars"
   const unitBudgetRe = /\b\d[\d,]*(?:\.\d+)?k?\s*(?:rupees|inr|usd|dollars|euros|pounds)\b/gi;
-  out.push(
+  singles.push(
     ...collectMatches(text, unitBudgetRe, (m) => ({
       label: "confirmed",
       category: "budget",
@@ -338,7 +339,7 @@ export function extractBudget(text: string): RawCandidate[] {
   // e.g., "budget is 20k", "budget of 15000", "budget is 20k rupees"
   const keywordBudgetRe =
     /\bbudget\s+(?:is|of|:)\s*(?:₹|rs\.?\s*|inr\s*|\$|€|£)?\s*\d[\d,]*(?:\.\d+)?k?(?:\s*(?:rupees|inr|usd|dollars|euros|pounds))?\b/gi;
-  out.push(
+  singles.push(
     ...collectMatches(text, keywordBudgetRe, (m) => {
       const cleaned = m[0].replace(/^budget\s+(?:is|of|:)\s*/i, "").trim();
       return {
@@ -350,7 +351,12 @@ export function extractBudget(text: string): RawCandidate[] {
     })
   );
 
-  return out;
+  // Never emit a Confirmed single budget figure if it overlaps a detected budget range
+  const nonOverlappingSingles = singles.filter(
+    (s) => !ranges.some((r) => s.start < r.end && r.start < s.end)
+  );
+
+  return [...ranges, ...nonOverlappingSingles];
 }
 
 /**
