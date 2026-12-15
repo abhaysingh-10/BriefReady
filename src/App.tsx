@@ -5,6 +5,7 @@ import {
   buildChecklist,
   buildQuestions,
   DEFAULT_QUESTIONS_GREETING,
+  getQuestionsGreeting,
   type AnalyzeResult,
   type BriefField,
   type ChecklistItem,
@@ -32,7 +33,7 @@ export function App() {
     setAnalysis(res);
     setBriefFields(buildBrief(res.findings));
     setChecklistItems(buildChecklist(res.findings));
-    setQuestionsGreeting(DEFAULT_QUESTIONS_GREETING);
+    setQuestionsGreeting(getQuestionsGreeting(res.findings));
     setQuestions(
       buildQuestions(res.findings).map((q) => ({ ...q, selected: true }))
     );

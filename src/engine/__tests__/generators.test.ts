@@ -7,6 +7,7 @@ import {
   formatBriefForCopy,
   formatChecklistForCopy,
   formatQuestionsForCopy,
+  getQuestionsGreeting,
 } from "../index";
 import { SAMPLE_REQUESTS } from "../samples";
 
@@ -92,8 +93,14 @@ describe("Generators: Brief, Checklist, and Questions", () => {
 
     expect(designQuestions).toHaveLength(1);
     expect(deadlineQuestions).toHaveLength(1);
-    expect(designQuestions[0].text.toLowerCase()).toContain("2 reference");
-    expect(deadlineQuestions[0].text).toContain("specific calendar date");
+    expect(designQuestions[0].text).toContain('"modern", "sleek", and "clean"');
+    expect(designQuestions[0].text.endsWith("?")).toBe(true);
+    expect(deadlineQuestions[0].text).toContain('"quickly" and "asap"');
+    expect(deadlineQuestions[0].text.endsWith("?")).toBe(true);
+
+    // Deterministic output for identical findings
+    expect(buildQuestions(findings)).toEqual(questions);
+    expect(getQuestionsGreeting(findings)).toBe(getQuestionsGreeting(findings));
   });
 
   it("orders questions strictly by first -> next -> later and formats copy text cleanly", () => {

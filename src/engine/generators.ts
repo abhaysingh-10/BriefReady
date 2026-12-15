@@ -69,6 +69,25 @@ function deduplicateStrings(values: string[]): string[] {
   return out;
 }
 
+function pickDeterministicIndex(seed: string, length: number): number {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % length;
+}
+
+function buildFindingsSeed(findings: Finding[]): string {
+  return findings
+    .map((f) =>
+      f.label === "missing"
+        ? `m:${f.category}`
+        : `${f.label}:${f.category}:${f.quote}`
+    )
+    .join("|");
+}
+
 function joinQuotesForClient(quotes: string[]): string {
   const unique = deduplicateStrings(quotes).slice(0, 3);
   if (unique.length === 0) return "";
@@ -315,11 +334,18 @@ const UNCLEAR_QUESTION_VARIATIONS: Record<Category, string[]> = {
   ],
 };
 
-function buildUnclearQuestionText(category: Category, quotes: string[]): string {
+function buildUnclearQuestionText(
+  category: Category,
+  quotes: string[],
+  findingsSeed: string
+): string {
   const ref = joinQuotesForClient(quotes);
   const variations = UNCLEAR_QUESTION_VARIATIONS[category];
-  const selectedVariation = variations[Math.floor(Math.random() * variations.length)];
-  return `You mentioned ${ref}. ${selectedVariation}`;
+  const idx = pickDeterministicIndex(
+    `unclear:${category}:${findingsSeed}`,
+    variations.length
+  );
+  return `You mentioned ${ref}. ${variations[idx]}`;
 }
 
 const MISSING_QUESTION_VARIATIONS: Record<Category, string[]> = {
@@ -431,9 +457,16 @@ const MISSING_QUESTION_VARIATIONS: Record<Category, string[]> = {
   ],
 };
 
-function buildMissingQuestionText(category: Category): string {
+function buildMissingQuestionText(
+  category: Category,
+  findingsSeed: string
+): string {
   const variations = MISSING_QUESTION_VARIATIONS[category];
-  return variations[Math.floor(Math.random() * variations.length)];
+  const idx = pickDeterministicIndex(
+    `missing:${category}:${findingsSeed}`,
+    variations.length
+  );
+  return variations[idx];
 }
 
 /**
@@ -466,6 +499,7 @@ export function buildQuestions(findings: Finding[]): Question[] {
     later: 2,
   };
 
+  const findingsSeed = buildFindingsSeed(findings);
   const questions: Question[] = [];
 
   for (const category of REQUIRED_DECISION_CATEGORIES) {
@@ -486,7 +520,8 @@ export function buildQuestions(findings: Finding[]): Question[] {
         category,
         text: buildUnclearQuestionText(
           category,
-          unclearList.map((u) => u.quote)
+          unclearList.map((u) => u.quote),
+          findingsSeed
         ),
         priority: QUESTION_PRIORITY[category],
         triggeredBy: unclearList[0].id,
@@ -495,7 +530,7 @@ export function buildQuestions(findings: Finding[]): Question[] {
       questions.push({
         id: `q-${category}`,
         category,
-        text: buildMissingQuestionText(category),
+        text: buildMissingQuestionText(category, findingsSeed),
         priority: QUESTION_PRIORITY[category],
         triggeredBy: missingItem.id,
       });
@@ -518,8 +553,19 @@ export const QUESTIONS_GREETING_VARIATIONS = [
   "I appreciate the detail. Before I prepare the official proposal, could you help me lock down a few things?",
 ];
 
-export const DEFAULT_QUESTIONS_GREETING =
-  QUESTIONS_GREETING_VARIATIONS[Math.floor(Math.random() * QUESTIONS_GREETING_VARIATIONS.length)];
+export const DEFAULT_QUESTIONS_GREETING = QUESTIONS_GREETING_VARIATIONS[0];
+
+/**
+ * Selects a natural opening greeting deterministically from the analysis findings
+ * so identical client inputs always yield the exact same greeting.
+ */
+export function getQuestionsGreeting(findings: Finding[]): string {
+  const idx = pickDeterministicIndex(
+    `greeting:${buildFindingsSeed(findings)}`,
+    QUESTIONS_GREETING_VARIATIONS.length
+  );
+  return QUESTIONS_GREETING_VARIATIONS[idx];
+}
 
 export function formatQuestionsForCopy(
   questions: Question[],

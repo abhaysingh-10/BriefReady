@@ -7,6 +7,7 @@ export {
   formatBriefForCopy,
   formatChecklistForCopy,
   formatQuestionsForCopy,
+  getQuestionsGreeting,
 } from "./generators";
 export type {
   AnalyzeResult,
