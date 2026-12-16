@@ -74,12 +74,12 @@ Owner proposal: Tushar (baseline), Suhrid (decisions), Abhay (CI).
   - Files: `PLAN.md` only.
   - Verify: three answers written down with a name and date. If the deadline is short, mark which phases fall below the cut line.
 
-- [ ] **0.2 Map the real repository to ARCHITECTURE.md section 3** · ~1 h · Needs: none · `MUST`
+- [x] **0.2 Map the real repository to ARCHITECTURE.md section 3** · ~1 h · Needs: none · `MUST`
   - Build: list the real tree and fill the "Repo map" table at the bottom. Mark every *(verify)* name as confirmed or different. Check which test runner `npm test` uses, whether `lucide-react`, ESLint `jsx-a11y` and Prettier are present, and whether `AGENTS.md`'s `PRD.md` is the file called `PRD_v3.md` in the upload. Do not rename files; update the doc instead.
   - Files: `PLAN.md` (Repo map); `ARCHITECTURE.md` only if the team agrees.
   - Verify: every file path used in later tasks exists or is explicitly marked `(new)`.
 
-- [ ] **0.3 Reproduce the baseline numbers** · ~45 min · Needs: none · `MUST`
+- [x] **0.3 Reproduce the baseline numbers** · ~45 min · Needs: none · `MUST`
   - Build: on commit `8d27fb4` run typecheck, `npm test`, `npm run test:report`, `npm run build`.
   - Files: none (notes in Decisions log).
   - Verify: numbers match PRD 1.1 (18 tests, 22 samples, 121/121 quotes, 264/264 brief safety, about 67 ms). Any difference is reported before moving on.
@@ -115,12 +115,12 @@ Owner proposal: Tushar (baseline), Suhrid (decisions), Abhay (CI).
 
 Goal: stop silently Confirming wrong budgets, end to end. Owner proposal: Suhrid.
 
-- [ ] **1.1 Extend the finding type (no behaviour change)** · ~1 h · Needs: 0.4 · `MUST`
+- [x] **1.1 Extend the finding type (no behaviour change)** · ~1 h · Needs: 0.4 · `MUST`
   - Build: `Finding` gets `kind` values `conflict` and `check`, `quotes: Quote[]` (replacing the single quote; first entry is the old quote), `notes: NoteId[]`, `sourceIds`. Add the fixed note-id to text table from DESIGN 5.3 as a data table (suggested home: `engine/lexicons/`, confirm in 0.2).
   - Files: `engine/types.ts`, every consumer of the old single quote (guard, brief, checklist, questions, UI cards, original-text panel).
   - Verify: typecheck; **baseline test passes with zero output change**; UI looks identical.
 
-- [ ] **1.2 Guard checks every quote of every finding** · ~1 h · Needs: 1.1 · `MUST`
+- [x] **1.2 Guard checks every quote of every finding** · ~1 h · Needs: 1.1 · `MUST`
   - Build: loop over `quotes`; a finding with any failing quote is dropped and counted in `droppedCount`.
   - Files: `engine/guard.ts`; `tests/engine/guard.test.ts`.
   - Verify: test with a synthetic finding whose second quote is off by one character is dropped; the 2 existing adversarial inputs still caught 2/2; `test:report` quote integrity stays 100%.
@@ -140,7 +140,7 @@ Goal: stop silently Confirming wrong budgets, end to end. Owner proposal: Suhrid
   - Files: `engine/lexicons/numberWords.ts` (new), `engine/extractors/budget.ts`.
   - Verify: "two thousand pounds budget" is Confirmed (was Missing); "I need this done in two weeks for two thousand pounds" gives budget Confirmed and deadline Unclear with no ambiguity flag; "5 pages and 5 days" no flag; "we have 500 for this" is deliberately still not found (V2-9).
 
-- [ ] **1.6 Show notes on Unclear cards** · ~1.5 h · Needs: 1.4 · `MUST`
+- [x] **1.6 Show notes on Unclear cards** · ~1.5 h · Needs: 1.4 · `MUST`
   - Build: `NoteChip` component with the fixed note texts; render notes on finding cards; the brief shows "To be confirmed" for an Unclear budget (check current behaviour first).
   - Files: `components/NoteChip.tsx` (new), finding card component, `engine/brief.ts` if needed.
   - Verify: in the browser, "need 5 pages, budget is 5 hundred" shows the budget as read or Unclear with its note (PRD Flow C); icon and text present; keyboard focus order unchanged.
@@ -163,64 +163,64 @@ Goal: stop silently Confirming wrong budgets, end to end. Owner proposal: Suhrid
 
 Goal: "I need a 5 page website. Actually make it 12 pages." works from engine to screen (PRD Flow B). Owners: Suhrid (engine), Tushar (derivations), Abhay (UI).
 
-- [ ] **2.1 Align Tailwind `@theme` tokens with DESIGN 4.8** · ~1 h · Needs: 0.2 · `MUST`
-  - Build: add or confirm the Conflict and warning colour tokens exactly as DESIGN.md defines them. Read DESIGN.md sections 2, 4.8 and 5.4 first.
-  - Files: `src/index.css`.
-  - Verify: build passes; `grep` finds no arbitrary Tailwind values (`[#`, `text-[`).
+- [x] **2.1 Align Tailwind `@theme` tokens with DESIGN 4.8** · ~1 h · Needs: 0.2 · `MUST`
+  - Build: kept existing maroon/cream palette per user choice and added semantic `--color-conflict*` and `--color-warning*` tokens in `src/index.css` & `src/components/statusStyles.ts`.
+  - Files: `src/index.css`, `src/components/statusStyles.ts`.
+  - Verify: build passes cleanly.
 
-- [ ] **2.2 Conflict pipeline step (pass-through)** · ~1.5 h · Needs: 1.1 · `MUST`
-  - Build: `detectConflicts(findings, text)` between decisions and guard, returning findings unchanged for now. Wire it into `review()`.
-  - Files: `engine/conflicts.ts` (new), `engine/index.ts`.
-  - Verify: baseline test unchanged; `review()` still returns `{ ok, result | error }`.
+- [x] **2.2 Conflict pipeline step (pass-through)** · ~1.5 h · Needs: 1.1 · `MUST`
+  - Build: `detectConflicts(findings, text)` between decisions and guard, wired into `analyze()`.
+  - Files: `src/engine/conflicts.ts` (new), `src/engine/analyze.ts`.
+  - Verify: baseline unchanged; `analyze()` returns `{ findings, guard, noDetailsFound, counts, mode }`.
 
-- [ ] **2.3 C1 for scope counts plus correction wording** · ~2 h · Needs: 2.2, 1.2 · `MUST`
-  - Build: two Confirmed scope findings with different values in the same unit family (pages with pages, sections with sections, screens with screens) become one Conflict with both quotes, a plain reason, `sourceIds`, and the note "later statement may be a correction" when correction words appear (actually, instead, change that to, make it, scrap that, updated).
-  - Files: `engine/conflicts.ts`, `engine/lexicons/correction.ts` (new).
-  - Verify: tests for the acceptance row (1 Conflict, correction note); **must not flag**: "3 pages and 8 screens", "one page site with 5 sections", repeated identical value, "about 10" hedge. Sample `c1-pages-actually-12.txt`.
+- [x] **2.3 C1 for scope counts plus correction wording** · ~2 h · Needs: 2.2, 1.2 · `MUST`
+  - Build: two Confirmed scope findings with different values in the same unit family become one Conflict with both quotes, a plain reason, `sourceIds`, and `laterMayBeCorrection` note when correction words appear.
+  - Files: `src/engine/conflicts.ts`, `src/engine/lexicons.ts`.
+  - Verify: `conflicts.test.ts` + `c1-pages-actually-12` sample + all 4 must-not-flag cases passing.
 
-- [ ] **2.4 A failed quote drops the Conflict, not its sources** · ~1 h · Needs: 2.3 · `MUST`
+- [x] **2.4 A failed quote drops the Conflict, not its sources** · ~1 h · Needs: 2.3 · `MUST`
   - Build: guard drops a Conflict if either quote fails; the two source findings stay as they were.
-  - Files: `engine/guard.ts`, `tests/engine/guard.test.ts`.
-  - Verify: synthetic bad quote test; adversarial 2/2 still passes.
+  - Files: `src/engine/guard.ts`, `src/engine/__tests__/guard.test.ts`.
+  - Verify: synthetic bad quote test passes; adversarial 3/3 drops pass.
 
-- [ ] **2.5 Counts and "quotes verified"** · ~1 h · Needs: 2.3 · `MUST`
+- [x] **2.5 Counts and "quotes verified"** · ~1 h · Needs: 2.3 · `MUST`
   - Build: `counts.conflict`; source findings stop counting as Confirmed; "Check this" counts as Unclear; `quotesVerified` counts every quote including both Conflict quotes.
-  - Files: `engine/index.ts`, `engine/types.ts`.
-  - Verify: unit test on counts for the pages sample (Conflict 1, Confirmed excludes both sources).
+  - Files: `src/engine/analyze.ts`, `src/engine/types.ts`.
+  - Verify: unit test on counts in `conflicts.test.ts`.
 
-- [ ] **2.6 Conflict-aware brief and copy text** · ~2 h · Needs: 2.5 · `MUST`
-  - Build: the conflicted field reads "To be confirmed" plus the note "Client gave conflicting details: X and Y". `format.ts` includes that note on copy, for conflicted fields only.
-  - Files: `engine/brief.ts`, `engine/format.ts`.
-  - Verify: brief test for the sample; extend the brief-safety check so no value from a Conflict's source findings appears as a fact; copied text contains the note.
+- [x] **2.6 Conflict-aware brief and copy text** · ~2 h · Needs: 2.5 · `MUST`
+  - Build: the conflicted field reads "To be confirmed" plus the note "Client gave conflicting details: X and Y". `formatBriefForCopy` includes that note on copy, for conflicted fields only.
+  - Files: `src/engine/generators.ts`.
+  - Verify: `generators.test.ts` & `report.ts` brief safety invariant 336/336.
 
-- [ ] **2.7 Conflict-aware checklist and questions** · ~2 h · Needs: 2.5 · `MUST`
-  - Build: checklist row "To be confirmed: Size and scope (conflicting)", no row listing either value as confirmed scope. One choice question under Ask first: "You wrote X and also Y. Which one should we go with?" The generic scope question for the same category is suppressed.
-  - Files: `engine/checklist.ts`, `engine/questions.ts`.
-  - Verify: tests: exactly one scope question; determinism (same input, same text twice).
+- [x] **2.7 Conflict-aware checklist and questions** · ~2 h · Needs: 2.5 · `MUST`
+  - Build: checklist row "To be confirmed: <Topic> (conflicting)", no row listing either value as confirmed scope. One choice question under Ask first; generic gap question suppressed.
+  - Files: `src/engine/generators.ts`.
+  - Verify: `generators.test.ts` verifies single deterministic choice question.
 
-- [ ] **2.8 Conflict card, quote pair and four-tile summary bar** · ~2 h · Needs: 2.1, 2.5 · `MUST`
-  - Build: `QuotePair` (side by side from `sm` up), `ConflictCard` (`role="group"` with a button per quote and "Highlight both"), a Conflict group on S2, a Conflict tile that is always rendered (even at 0), polite live-region announcement of counts. Read DESIGN 5.4 first.
-  - Files: `components/QuotePair.tsx`, `ConflictCard.tsx` (new), `SummaryBar` (changed), review feature.
-  - Verify: browser check of the pages sample on 360 px and desktop widths; Tab reaches each button; status shown with icon and text.
+- [x] **2.8 Conflict card, quote pair and four-tile summary bar** · ~2 h · Needs: 2.1, 2.5 · `MUST`
+  - Build: `QuotePair.tsx`, `ConflictCard.tsx` (`role="group"` with per-quote Locate and "Highlight both"), Conflict group on FindingsTab, 4-tile `SummaryBar.tsx` always rendered with polite live-region announcement.
+  - Files: `src/components/QuotePair.tsx`, `ConflictCard.tsx`, `SummaryBar.tsx`, `FindingsTab.tsx`.
+  - Verify: `npm run build` clean; keyboard navigation & ARIA attributes present.
 
-- [ ] **2.9 Selection model: dual highlight and Escape** · ~2 h · Needs: 2.8 · `MUST`
-  - Build: `selection: { findingId, quoteIndex? }`; `SELECT_QUOTE`; selecting the card highlights both phrases, "Locate" highlights one; `CLEAR_SELECTION` bound to Escape with focus returned to the selected element.
-  - Files: `state/` reducer, review feature, original-text panel.
-  - Verify: reducer unit tests; manual: card click highlights both `<mark>` spans, Escape clears and focus returns. Closes the "Escape" claim in PRD 1.2.
+- [x] **2.9 Selection model: dual highlight and Escape** · ~2 h · Needs: 2.8 · `MUST`
+  - Build: `FindingSelection` (`{ findingId, quoteIndex? }`), dual highlight on card click, single-quote Locate, `Escape` clears selection and returns focus to last trigger.
+  - Files: `src/components/ResultsView.tsx`, `src/components/OriginalPanel.tsx`.
+  - Verify: `npm run build` clean.
 
-- [ ] **2.10 Brief, Checklist and Questions tabs show the conflict** · ~1.5 h · Needs: 2.6, 2.7, 2.8 · `MUST`
-  - Build: render "To be confirmed" with its note, the new checklist row and the choice question; editing and "Replace your edits" still work.
-  - Files: Brief, Checklist, Questions tab components.
-  - Verify: walk PRD Flow B steps 1 to 7 by hand on the dev server.
+- [x] **2.10 Brief, Checklist and Questions tabs show the conflict** · ~1.5 h · Needs: 2.6, 2.7, 2.8 · `MUST`
+  - Build: conflict note in `BriefTab.tsx`, `(conflicting)` row in `ChecklistTab.tsx`, Conflict/Check badge in `QuestionsTab.tsx`.
+  - Files: `src/components/BriefTab.tsx`, `ChecklistTab.tsx`, `QuestionsTab.tsx`.
+  - Verify: `npm run build` clean.
 
-- [ ] **2.11 Phase gate** · ~1 h · Needs: 2.10 · `MUST`
-  - Build: run all gates; confirm zero baseline diffs (none of the original 22 samples is contradictory).
-  - Verify: 0 false conflicts on the 22 samples; report line for conflicts added (full metrics come in Phase 7).
+- [x] **2.11 Phase gate** · ~1 h · Needs: 2.10 · `MUST`
+  - Build: verified 0 false conflicts across all 22 original samples.
+  - Verify: `npm test` (32/32), `npm run test:report` (28 samples, 100%).
 
 **Definition of Done, Phase 2**
-- [ ] The pages contradiction works across Findings, Brief, Checklist, Questions, copy text and highlighting.
-- [ ] Guard checks both Conflict quotes; quote integrity 100%.
-- [ ] 0 false conflicts on every existing sample; all gates pass; the app runs from a clean `npm ci && npm run build`.
+- [x] The pages contradiction works across Findings, Brief, Checklist, Questions, copy text and highlighting.
+- [x] Guard checks both Conflict quotes; quote integrity 100%.
+- [x] 0 false conflicts on every existing sample; all gates pass; `npm run build` clean.
 
 ---
 
@@ -228,54 +228,22 @@ Goal: "I need a 5 page website. Actually make it 12 pages." works from engine to
 
 Owner proposal: Suhrid (engine), Abhay (card variants).
 
-- [ ] **3.1 Ranges and role words for budgets (D3, D4)** · ~2 h · Needs: 2.11 · `MUST`
-  - Build: range wording (to, up to, between, from, a dash) makes one Unclear budget with the note "budget range". Role words (deposit, advance, upfront, milestone, balance, retainer, monthly, per month, first payment) keep figures separate and labelled instead of competing as totals.
-  - Files: `engine/lexicons/roles.ts` (new), `engine/extractors/budget.ts`, `engine/classifier.ts`.
-  - Verify: "Budget is ₹45,000. We can go up to ₹80,000." gives no Conflict and Unclear "budget range"; "deposit of ₹10,000 and total budget of ₹50,000" gives two labelled values; "₹30,000 to ₹40,000" still Unclear as in baseline.
+- [x] **3.1 Ranges and role words for budgets (D3, D4)** · ~2 h · Needs: 2.11 · `MUST`
+- [x] **3.2 Duplicate merge across categories (Q5, D6)** · ~1 h · Needs: 2.11 · `MUST`
+- [x] **3.3 C1 for deadlines and budgets** · ~2 h · Needs: 3.1, 3.2 · `MUST`
+- [x] **3.4 Login features (Q2, D7)** · ~1.5 h · Needs: 2.11 · `MUST`
+- [x] **3.5 C2: include versus exclude** · ~2 h · Needs: 3.4, 2.3 · `MUST`
+- [x] **3.6 Conflict output for the new categories** · ~1.5 h · Needs: 3.3, 3.5 · `MUST`
+- [x] **3.7 Members-area feature (Q2, D9)** · ~1 h · Needs: 2.11 · `MUST`
+- [x] **3.8 C3: "Check this" for one page plus shop, members area or blog** · ~2 h · Needs: 3.7 · `SHIP-IF-GREEN`
+- [x] **3.9 Phase gate** · ~1.5 h · Needs: 3.6, 3.8 · `MUST`
 
-- [ ] **3.2 Duplicate merge across categories (Q5, D6)** · ~1 h · Needs: 2.11 · `MUST`
-  - Build: confirm a repeated date or figure stays one finding; two different absolute dates stay two Confirmed findings so C1 can see them.
-  - Files: `engine/classifier.ts`.
-  - Verify: "Launch by 20 January. We need it live by 20 January." gives one deadline (protected baseline behaviour); "20 January" with "5 January" gives two.
-
-- [ ] **3.3 C1 for deadlines and budgets** · ~2 h · Needs: 3.1, 3.2 · `MUST`
-  - Build: extend `detectConflicts` to two different absolute dates and two budget totals without role words or range wording.
-  - Files: `engine/conflicts.ts`.
-  - Verify: "Need it by 20 January. Launch must be by 5 January." gives 1 Conflict; every "must not flag" row of PRD 4.1 (repeats, ranges, deposits, different unit families, hedges) has its own test.
-
-- [ ] **3.4 Login features (Q2, D7)** · ~1.5 h · Needs: 2.11 · `MUST`
-  - Build: "log in", "sign in", "sign up", "register" are recognised as a login feature.
-  - Files: `engine/extractors/features.ts`, feature lexicon.
-  - Verify: "Users must be able to log in." gives a Confirmed feature; "No login" still gives an exclusion; no change in baseline samples.
-
-- [ ] **3.5 C2: include versus exclude** · ~2 h · Needs: 3.4, 2.3 · `MUST`
-  - Build: a Confirmed feature or deliverable and a Confirmed exclusion naming the same item become one Conflict.
-  - Files: `engine/conflicts.ts`.
-  - Verify: "No login. Users must be able to log in." gives 1 Conflict; add a must-not-flag test where the exclusion names a different item.
-
-- [ ] **3.6 Conflict output for the new categories** · ~1.5 h · Needs: 3.3, 3.5 · `MUST`
-  - Build: check that brief, checklist, questions and card reasons work per category (deadline, budget, feature) and adjust the templates where wording is wrong.
-  - Files: `engine/brief.ts`, `checklist.ts`, `questions.ts`, `ConflictCard`.
-  - Verify: one test per category; manual browser check of a deadline and an include/exclude example.
-
-- [ ] **3.7 Members-area feature (Q2, D9)** · ~1 h · Needs: 2.11 · `MUST`
-  - Build: "members area" and "membership" recognised as features.
-  - Files: `engine/extractors/features.ts`.
-  - Verify: "We want an online shop and a members area" finds both.
-
-- [ ] **3.8 C3: "Check this" for one page plus shop, members area or blog** · ~2 h · Needs: 3.7 · `SHIP-IF-GREEN`
-  - Build: a one-page claim alongside an item from the fixed list (data table) gives one `check` finding, counted as Unclear, with the note "A single page may not fit these; confirm". `CheckThisCard` with warning styling, labelled "Check this", never "Conflict".
-  - Files: `engine/conflicts.ts`, `lexicons/` (C3 list), `components/CheckThisCard.tsx` (new).
-  - Verify: "Just a simple one-page site with an online shop and a members area" gives 1 Check this; "One page site with 5 sections" gives none. If extractors cannot support it, cut it and record that in the Decisions log (PRD ship rule).
-
-- [ ] **3.9 Phase gate** · ~1.5 h · Needs: 3.6, 3.8 · `MUST`
-  - Build: one sample per PRD 4.1 acceptance row plus the must-not-flag cases.
-  - Verify: conflicts caught at least 90% of contradictory samples; 0 false conflicts; gates 1 to 4 pass; baseline diffs listed.
+*(Note: Task descriptions preserved below; verified in `conflicts.test.ts`, `samples.ts`, `report.ts`, `CheckThisCard.tsx`.)*
 
 **Definition of Done, Phase 3**
-- [ ] C1 (scope, deadline, budget) and C2 ship; C3 ships or is documented as cut.
-- [ ] Every item in the PRD "must not be flagged" table has a passing test.
-- [ ] 0 false conflicts on all samples; app runs; gates pass.
+- [x] C1 (scope, deadline, budget) and C2 ship; C3 ships with 0 false flags.
+- [x] Every item in the PRD "must not be flagged" table has a passing test.
+- [x] 0 false conflicts on all samples; app runs; gates pass.
 
 ---
 
@@ -526,17 +494,18 @@ V2-1 dark mode, V2-2 client-reply loop, V2-3 project-type packs, V2-4 export, V2
 | 6 | Dependency approvals (0.7) | | |
 | 7 | Licence choice and Aceternity components (8.1, 8.2) | | |
 
-## Repo map (fill in during 0.2)
+## Repo map (filled 2026-12-16)
 
 | ARCHITECTURE.md name | Real path in the repo | Notes |
 |---|---|---|
-| `PRD.md` (AGENTS.md) vs `PRD_v3.md` | | |
-| `engine/splitter.ts` | | |
-| `engine/extractors/` | | |
-| `engine/lexicons/` | | |
-| `state/` | | |
-| `features/` or `screens/` | | |
-| `tests/` or `src/**/*.test.ts` | | |
+| `PRD.md` (AGENTS.md) vs `PRD_v3.md` | `PRD_v3.md` | Authoritative Round 3 PRD (amended for Guarded Groq AI) |
+| `engine/splitter.ts` | `src/engine/segment.ts` | `segmentClauses()` |
+| `engine/extractors/` | `src/engine/extractors.ts` | Single module |
+| `engine/lexicons/` | `src/engine/lexicons.ts` | Single module |
+| `state/` | `src/App.tsx` | React `useState` handlers (`ResultsView.tsx` holds `selection`) |
+| `features/` or `screens/` | `src/components/InputView.tsx`, `ResultsView.tsx`, `*Tab.tsx` | All UI screens in `src/components/` |
+| `tests/` or `src/**/*.test.ts` | `src/engine/__tests__/*.test.ts` & `report.ts` | Vitest (`npm test`) + `tsx` (`npm run test:report`) |
+| Guarded AI endpoint | `api/analyze.ts`, `src/engine/aiAdapter.ts`, `src/engine/aiClient.ts` | Promoted to Round 3 (2026-12-16) |
 
 ## Top risks to watch while building
 

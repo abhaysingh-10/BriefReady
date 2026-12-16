@@ -1,12 +1,22 @@
 # BriefReady — Project Status, Readiness Audit & General-Request Analysis
 
-**Snapshot Date:** 2026-12-15  
-**Workspace Branch:** `dynamic-questions` (`a4f8b4c`, behind `origin/main` at `8d27fb4`)  
-**Target Milestone:** Round 3 Production Release ([Round3.md](./Round3.md) & [BriefReady_Problem_Statement.md](./BriefReady_Problem_Statement.md))
+**Snapshot Date:** 2026-12-16  
+**Workspace Branch:** `feat/contradictions-and-guarded-ai` (branched from `origin/main` at `8d27fb4`)  
+**Target Milestone:** Round 3 Production Release ([PRD_v3.md](./PRD_v3.md), [PLAN.md](./PLAN.md), [FINAL_IMPLEMENTATION_PLAN.md](./FINAL_IMPLEMENTATION_PLAN.md))
 
 ---
 
-## 1. Executive Summary & Direct Answer to Your Doubt
+## 0. Current Progress Update (2026-12-16)
+
+**Completed & Verified on `feat/contradictions-and-guarded-ai`:**
+- **R3-1 Contradiction Detection (`PLAN.md` Phases 2 & 3 — DONE):** `C1` (scope, deadline, budget + `laterMayBeCorrection`), `C2` (include vs. exclude), `C3` (`"Check this"` tension), `D3` cross-clause budget ranges, `D4` role-aware budgets, `D7`/`D9` login & members area, `Q5` duplicate merge, multi-quote `guard()` restoration, Conflict-aware Brief/Checklist/Questions, `ConflictCard`, `CheckThisCard`, `QuotePair`, `NoteChip`, 4-tile `SummaryBar`, dual-quote highlighting, and `Escape` selection clear.
+- **Guarded Groq AI (`/api/analyze` — DONE):** Server-side Groq serverless route (`GROQ_API_KEY` never exposed to browser), automatic model discovery/fallback, `aiAdapter.ts` verbatim offset resolution + deterministic hedge safety downgrades + `guard()`, and `aiClient.ts` automatic offline fallback to `analyze()`.
+- **Latest Verification:** `npm test` (`6` files, `32/32` passed), `npm run test:report` (`28` samples, `141/141` quotes, `4/4` conflicts caught, `0` false conflicts, `336/336` brief safety), `npm run build` (`tsc -b && vite build`), `npm run graph:check` (`44` modules).
+- **Remaining Phases (Still `[ ]` in `PLAN.md`):** Phase 0 (`0.4` frozen 22-sample baseline, `0.5` `src/config.ts`, `0.6` CI `.github/workflows/ci.yml`), Phase 1 (`N1` magnitude words & `N4` spelled-out budgets in deterministic fallback), Phase 4 (Summary layer `R3-2`), Phase 5 (`N2`/`N3` optional ambiguity), Phase 6 (`D10` language notice, `useCopy` alert, `ErrorBoundary`, self-hosted fonts, `noNetwork.test.ts`), Phase 7 (`40+` samples), Phase 8 (`LICENSE`, screenshots, `README.md` rewrite, 5-user usability test).
+
+---
+
+## 1. Historical Baseline Audit (2026-12-15 Snapshot) & General-Request Analysis
 
 **Your intuition is right.** As built today, BriefReady is a **strong deterministic MVP for standard web/digital freelance briefs**, **not** a general-request classifier.
 

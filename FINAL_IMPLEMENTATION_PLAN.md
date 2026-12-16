@@ -132,7 +132,7 @@ If time runs short, cut in this exact order:
 **Parallel Split:** Dev A freezes the engine baseline; Dev B sets up `config.ts`, CI, and the zero-network source scan.
 
 #### Dev A (Engine Baseline Lane)
-- [ ] **0A.1 Sync `main` with `origin/main` (`8d27fb4`) & verify baseline metrics** · `MUST` · Needs: none  
+- [x] **0A.1 Sync `main` with `origin/main` (`8d27fb4`) & verify baseline metrics** · `MUST` · Needs: none  
   - **Files:** Git branches only (no source edits).  
   - **WHAT:** Fast-forward local `main` to `origin/main` (`8d27fb4`), confirm `npm test` (18/18), `npm run test:report` (22 samples, 121/121 quotes, 264/264 brief safety), and `npm run build` pass. Archive/drop stale `dynamic-questions` and `feature/dynamic-questions-groq-llm`.  
   - **WHY:** Current `dynamic-questions` branch has a broken test in `generators.test.ts` that was already fixed in `fc360ac` on `origin/main`. Both devs must start from `8d27fb4`.  
@@ -180,7 +180,7 @@ If time runs short, cut in this exact order:
 **Goal:** Eliminate silent wrong-budget confirmations (`"5 hundred"` -> `"5"`, `"2 lakh"` -> `"2"`), extract spelled-out budgets (`"two thousand pounds"`), and build reusable UI infrastructure (`NoteChip`, copy-failure alert, error boundary) in parallel.
 
 #### Sync Step 1.0 (Dev A — Merge First, ~45 min)
-- [ ] **1.0 Extend `Finding` contract & `NoteId` table (zero behaviour change)** · `MUST` · Needs: `0A.2`  
+- [x] **1.0 Extend `Finding` contract & `NoteId` table (zero behaviour change)** · `MUST` · Needs: `0A.2`  
   - **Files:** [`src/engine/types.ts`](src/engine/types.ts), [`src/engine/lexicons.ts`](src/engine/lexicons.ts), [`src/engine/guard.ts`](src/engine/guard.ts), [`src/engine/classify.ts`](src/engine/classify.ts).  
   - **WHAT:**  
     - Add `FindingKind = "confirmed" | "unclear" | "missing" | "conflict" | "check"`, `Span`, `Quote`, `NoteId`, `NOTE_TEXTS: Record<NoteId, string>`.  
@@ -220,7 +220,7 @@ If time runs short, cut in this exact order:
   - **VERIFY:** `npm test` (`baseline.test.ts` still 0 diffs on original 22 samples), `npm run test:report` 100% quote integrity, `npm run graph:update`.
 
 #### Dev B (UI Notes, Error Resilience & Copy Alert Lane)
-- [ ] **1B.1 Build `NoteChip.tsx` & show fixed note badges on `FindingsTab.tsx`** · `MUST` · Needs: `1.0`  
+- [x] **1B.1 Build `NoteChip.tsx` & show fixed note badges on `FindingsTab.tsx`** · `MUST` · Needs: `1.0`  
   - **Files:** `src/components/NoteChip.tsx` (new), [`src/components/FindingsTab.tsx`](src/components/FindingsTab.tsx), [`src/components/statusStyles.ts`](src/components/statusStyles.ts).  
   - **WHAT:** Render accessible `NoteChip` pills (icon via `lucide-react` + text from `NOTE_TEXTS[noteId]`, never color alone) on `FindingsTab` cards whenever `finding.noteIds?.length` > 0. Ensure `BriefTab` keeps `"To be confirmed"` for `Unclear` budgets.  
   - **WHY:** Needed by `N1` unreadable numbers, `N2`/`N3` ambiguity notes, `C1` correction note, and `C3` check note (`PRD_v3.md` §4.1, `PLAN.md` 1.6).  
@@ -251,7 +251,7 @@ If time runs short, cut in this exact order:
 **Goal:** Make `"I need a 5 page website. Actually make it 12 pages."` work completely from engine -> guard -> brief -> checklist -> questions -> ConflictCard -> dual-quote highlighting -> Escape clear (`PRD_v3.md` Flow B).
 
 #### Dev A (Conflict Engine + Multi-Quote Guard + Counts)
-- [ ] **2A.1 Add `conflicts.ts` pipeline step + `C1` Scope Conflict + Correction Lexicon** · `MUST` · Needs: `1A.3`  
+- [x] **2A.1 Add `conflicts.ts` pipeline step + `C1` Scope Conflict + Correction Lexicon** · `MUST` · Needs: `1A.3`  
   - **Files:** `src/engine/conflicts.ts` (new), [`src/engine/lexicons.ts`](src/engine/lexicons.ts) (add `CORRECTION_TRIGGERS`), [`src/engine/analyze.ts`](src/engine/analyze.ts), `src/engine/__tests__/conflicts.test.ts` (new).  
   - **WHAT:**  
     1. Add `CORRECTION_TRIGGERS` (`actually`, `instead`, `change that to`, `make it`, `scrap that`, `updated`, `wait,`) in `lexicons.ts`.  
@@ -264,7 +264,7 @@ If time runs short, cut in this exact order:
   - **HOW:** Normalize `5-page` -> `{ count: 5, family: "page" }` cleanly using a helper rather than fragile string slicing.  
   - **VERIFY:** `conflicts.test.ts` tests `"I need a 5 page website. Actually make it 12 pages."` (1 Conflict, `laterMayBeCorrection` note, 0 Confirmed scope) + all 4 must-not-flag cases. `baseline.test.ts` passes with **0 diffs** on the 22 original samples.
 
-- [ ] **2A.2 Guard Conflict Both-Quotes Rule + Engine Counts & `quotesVerified`** · `MUST` · Needs: `2A.1`  
+- [x] **2A.2 Guard Conflict Both-Quotes Rule + Engine Counts & `quotesVerified`** · `MUST` · Needs: `2A.1`  
   - **Files:** [`src/engine/guard.ts`](src/engine/guard.ts), [`src/engine/analyze.ts`](src/engine/analyze.ts), [`src/engine/__tests__/guard.test.ts`](src/engine/__tests__/guard.test.ts).  
   - **WHAT:**  
     1. In `guard.ts`: when a `ConflictFinding` (or `check`) fails verification on **either** `quotes[0]` or `quotes[1]`, drop the Conflict into `guard.dropped` AND restore its two `sourceIds` findings from the pre-conflict snapshot (if those sources themselves pass `guard()`).  
@@ -274,7 +274,7 @@ If time runs short, cut in this exact order:
   - **VERIFY:** `guard.test.ts` verifies: bad 2nd quote drops Conflict and restores both valid source findings; adversarial 2/2 drops unchanged.
 
 #### Dev B (Conflict Derivations + ConflictCard + Dual Selection + Escape)
-- [ ] **2B.1 Conflict-aware Brief, Checklist, Questions & Copy Formatting** · `MUST` · Needs: `1.0`  
+- [x] **2B.1 Conflict-aware Brief, Checklist, Questions & Copy Formatting** · `MUST` · Needs: `1.0`  
   - **Files:** [`src/engine/generators.ts`](src/engine/generators.ts), [`src/engine/__tests__/generators.test.ts`](src/engine/__tests__/generators.test.ts).  
   - **WHAT:**  
     1. `buildBrief()`: Any category with a `label === "conflict"` finding **must** stay `value: "To be confirmed"`, `isConfirmed: false`, and attach `conflictNote: 'Client gave conflicting details: "X" and "Y"'`. `formatBriefForCopy()` includes this conflict note **only** for conflicted fields (never `unclearHints`).  
@@ -284,7 +284,7 @@ If time runs short, cut in this exact order:
   - **HOW:** Track `conflictByCategory` map in `generators.ts` before looping over `REQUIRED_DECISION_CATEGORIES`.  
   - **VERIFY:** `generators.test.ts` proves: brief safety invariant holds on conflicts; copied brief includes conflict note; exactly 1 scope question emitted; deterministic on repeat calls.
 
-- [ ] **2B.2 Build `QuotePair.tsx`, `ConflictCard.tsx`, and 4-Tile `SummaryBar.tsx`** · `MUST` · Needs: `1B.1`, `2B.1`  
+- [x] **2B.2 Build `QuotePair.tsx`, `ConflictCard.tsx`, and 4-Tile `SummaryBar.tsx`** · `MUST` · Needs: `1B.1`, `2B.1`  
   - **Files:** `src/components/QuotePair.tsx` (new), `src/components/ConflictCard.tsx` (new), [`src/components/SummaryBar.tsx`](src/components/SummaryBar.tsx), [`src/components/FindingsTab.tsx`](src/components/FindingsTab.tsx), [`src/components/statusStyles.ts`](src/components/statusStyles.ts).  
   - **WHAT:**  
     1. `QuotePair`: renders two exact quotes side-by-side (`sm:grid-cols-2`, stacked on mobile) with individual `"Locate"` buttons (`onLocateQuote(0 | 1)`).  
@@ -295,7 +295,7 @@ If time runs short, cut in this exact order:
   - **HOW:** Use `lucide-react` icons (`AlertTriangle`, `CheckCircle2`, `HelpCircle`, `MinusCircle`) paired with text labels.  
   - **VERIFY:** `npm run build`; render check at 360px and desktop widths; keyboard Tab reaches `"Highlight both"` and each `"Locate"` button.
 
-- [ ] **2B.3 Dual-Quote Selection Model & `Escape` to Clear Selection** · `MUST` · Needs: `2B.2`  
+- [x] **2B.3 Dual-Quote Selection Model & `Escape` to Clear Selection** · `MUST` · Needs: `2B.2`  
   - **Files:** [`src/components/ResultsView.tsx`](src/components/ResultsView.tsx), [`src/components/OriginalPanel.tsx`](src/components/OriginalPanel.tsx), [`src/components/BriefTab.tsx`](src/components/BriefTab.tsx).  
   - **WHAT:**  
     1. Replace `selectedFindingId: string | null` with `selection: { findingId: string; quoteIndex?: 0 | 1 } | null`.  
@@ -314,7 +314,7 @@ If time runs short, cut in this exact order:
 **Goal:** Cover all contradiction classes, fix remaining defects (`D3`, `D4`, `D7`, `D9`, `D10`), add non-English notice, and ship judge-ready one-click examples.
 
 #### Dev A (Engine Breadth: Ranges, Roles, Duplicate Merge, `C1` Deadlines/Budgets, `C2`, `C3`)
-- [ ] **3A.1 Range wording & budget role words (`D3`, `D4`)** · `MUST` · Needs: `2A.2`  
+- [x] **3A.1 Range wording & budget role words (`D3`, `D4`)** · `MUST` · Needs: `2A.2`  
   - **Files:** [`src/engine/lexicons.ts`](src/engine/lexicons.ts), [`src/engine/extractors.ts`](src/engine/extractors.ts), [`src/engine/classify.ts`](src/engine/classify.ts).  
   - **WHAT:**  
     1. Add `BUDGET_ROLE_WORDS` (`deposit`, `advance`, `upfront`, `milestone`, `balance`, `retainer`, `monthly`, `per month`, `first payment`) and `RANGE_CONNECTORS` (`to`, `up to`, `between`, `from`, `-`, `–`) in `lexicons.ts`.  
@@ -324,7 +324,7 @@ If time runs short, cut in this exact order:
   - **HOW:** Attach `budgetRole` in `extractBudget()` or `classifyText()`, keeping `₹30,000 to ₹40,000` baseline behavior unchanged.  
   - **VERIFY:** Tests for `"Budget is ₹45,000. We can go up to ₹80,000."` (`Unclear`, `budgetRange`, 0 conflicts) and `"deposit of ₹10,000 and total budget of ₹50,000"` (2 labelled Confirmed values, 0 conflicts).
 
-- [ ] **3A.2 Duplicate merge (`Q5`) + `C1` for Deadlines & Budgets** · `MUST` · Needs: `3A.1`  
+- [x] **3A.2 Duplicate merge (`Q5`) + `C1` for Deadlines & Budgets** · `MUST` · Needs: `3A.1`  
   - **Files:** [`src/engine/classify.ts`](src/engine/classify.ts), [`src/engine/conflicts.ts`](src/engine/conflicts.ts), `src/engine/__tests__/conflicts.test.ts`.  
   - **WHAT:**  
     1. **Q5:** Normalize identical repeated `Confirmed` values (e.g., `"by 20 January ... by 20 January"`) so duplicates merge cleanly into one finding while **distinct** values (`"20 January"` vs `"5 January"`) remain separate for `C1`.  
@@ -334,7 +334,7 @@ If time runs short, cut in this exact order:
   - **HOW:** Add `normalizeDateKey()` and `parseCurrencyAmount()` pure helpers inside `conflicts.ts`.  
   - **VERIFY:** Tests: `"Need it by 20 January. Launch must be by 5 January."` -> 1 Conflict; `"Launch by 20 January. We need it live by 20 January."` -> 0 Conflicts, 1 deadline; every `PRD_v3.md` §4.1 must-not-flag row has a passing test.
 
-- [ ] **3A.3 Login & Members-Area features (`D7`, `D9`, `Q2`) + `C2` Include vs Exclude** · `MUST` · Needs: `3A.2`  
+- [x] **3A.3 Login & Members-Area features (`D7`, `D9`, `Q2`) + `C2` Include vs Exclude** · `MUST` · Needs: `3A.2`  
   - **Files:** [`src/engine/extractors.ts`](src/engine/extractors.ts), [`src/engine/conflicts.ts`](src/engine/conflicts.ts), `src/engine/__tests__/conflicts.test.ts`.  
   - **WHAT:**  
     1. **D7/Q2:** In `extractFeatures()`, add patterns for `log in`, `sign in`, `sign up`, `register` -> normalized `value: "Login"`.  
@@ -344,7 +344,7 @@ If time runs short, cut in this exact order:
   - **HOW:** Note that `extractExplicitExclusions()` produces `"No login"` (`value`); strip leading `"No "` and lowercase/map synonyms (`shop`/`store`/`e-commerce store`, `sign in`/`log in`/`login`) for canonical matching.  
   - **VERIFY:** `"No login. Users must be able to log in."` -> 1 Conflict (`C2`); `"No blog. Users must be able to log in."` -> 0 Conflicts; `"We want an online shop and a members area"` -> both extracted.
 
-- [ ] **3A.4 `C3` "Check this" (One-page + Shop / Members Area / Blog)** · `SHIP-IF-GREEN` · Needs: `3A.3`  
+- [x] **3A.4 `C3` "Check this" (One-page + Shop / Members Area / Blog)** · `SHIP-IF-GREEN` · Needs: `3A.3`  
   - **Files:** [`src/engine/lexicons.ts`](src/engine/lexicons.ts), [`src/engine/conflicts.ts`](src/engine/conflicts.ts), `src/engine/__tests__/conflicts.test.ts`.  
   - **WHAT:** Add `SINGLE_PAGE_TENSION_ITEMS = new Set(["E-commerce store", "Members area", "Blog"])`. When a `Confirmed` `1 page` / `one-page` scope or `Landing page` co-occurs with one or more items from that set, emit one `check` finding (`label: "check"`, counted as `Unclear` in `counts.unclear`, `noteIds: ["singlePageMayNotFit"]`) linking the single-page quote and first tension item quote. Do **NOT** flag `"One page site with 5 sections"`.  
   - **WHY:** Delivers `C3` cleanly without pretending a tension is a hard contradiction (`PRD_v3.md` §4.1).  
@@ -352,7 +352,7 @@ If time runs short, cut in this exact order:
   - **VERIFY:** `"Just a simple one-page site with an online shop and a members area"` -> 1 `check` item (0 `conflict`); `"One page site with 5 sections"` -> 0 `check`, 0 `conflict`.
 
 #### Dev B (Category Conflict Copy + `CheckThisCard` + Language Notice + Judge Examples)
-- [ ] **3B.1 Category-specific Conflict output + `CheckThisCard.tsx`** · `MUST` (card) / `SHIP-IF-GREEN` (C3 card) · Needs: `2B.2`, `3A.2`  
+- [x] **3B.1 Category-specific Conflict output + `CheckThisCard.tsx`** · `MUST` (card) / `SHIP-IF-GREEN` (C3 card) · Needs: `2B.2`, `3A.2`  
   - **Files:** [`src/engine/generators.ts`](src/engine/generators.ts), `src/components/CheckThisCard.tsx` (new), [`src/components/FindingsTab.tsx`](src/components/FindingsTab.tsx), [`src/components/ConflictCard.tsx`](src/components/ConflictCard.tsx).  
   - **WHAT:**  
     1. Ensure `generators.ts` formats clear conflict notes & choice questions for `deadline`, `budget`, `feature`, `deliverable`, and `scope` (e.g., for `C2` include-vs-exclude: `'You asked for "log in" and also wrote "No login". Should this be included or left out?'`), and for `check` findings keeps the category in Unclear/question flow with `"singlePageMayNotFit"` wording.  
