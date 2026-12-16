@@ -13,6 +13,7 @@ export type Quote = {
 export type NoteId =
   | "laterMayBeCorrection"
   | "budgetRange"
+  | "currencyOrMagnitudeMissing"
   | "singlePageMayNotFit";
 
 export type Category =
@@ -92,6 +93,7 @@ export type AnalyzeResult = {
   counts?: AnalyzeCounts;
   mode?: "deterministic" | "ai";
   fallbackReason?: string;
+  languageNotice?: boolean;
 };
 
 export type Question = {

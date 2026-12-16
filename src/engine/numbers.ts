@@ -1,0 +1,203 @@
+import {
+  CURRENCY_WORD_SYMBOLS,
+  EXTENDED_NUMBER_WORDS,
+  MAGNITUDE_MULTIPLIERS,
+  UNREADABLE_MAGNITUDE_RE,
+} from "./lexicons";
+import type { RawCandidate } from "./extractors";
+
+const MAGNITUDE_ALT = Object.keys(MAGNITUDE_MULTIPLIERS).join("|");
+const CURRENCY_WORDS_ALT = Object.keys(CURRENCY_WORD_SYMBOLS).join("|");
+const NUMBER_WORDS_ALT = Object.keys(EXTENDED_NUMBER_WORDS).join("|");
+const CUR_SYMBOL_RE = "(?:₹|rs\\.?\\s*|inr\\s*|\\$|€|£)";
+
+/**
+ * Parses a numeric + magnitude phrase such as "5 hundred", "2 lakh", "3 crore", or "1.5 million".
+ * Returns null if the phrase cannot be cleanly parsed.
+ */
+export function parseNumericMagnitude(
+  phrase: string
+): { numericValue: number; formattedValue: string } | null {
+  const clean = phrase.trim().replace(/,/g, "");
+  const m = new RegExp(
+    `^(${CUR_SYMBOL_RE})?\\s*(\\d+(?:\\.\\d+)?)\\s*(${MAGNITUDE_ALT})(?:\\s+(${CURRENCY_WORDS_ALT}))?$`,
+    "i"
+  ).exec(clean);
+
+  if (!m) return null;
+
+  const base = Number(m[2]);
+  const mult = MAGNITUDE_MULTIPLIERS[m[3].toLowerCase()];
+  if (!Number.isFinite(base) || !mult) return null;
+
+  const numericValue = base * mult;
+  const curPrefix = m[1]?.trim() ?? "";
+  const curWord = m[4]?.trim() ?? "";
+  const magWord = m[3].toLowerCase();
+
+  // Keep Indian units ("2 lakh", "3 crore") & millions readable, and expand "5 hundred" -> "500"
+  let core: string;
+  if (magWord === "hundred" || magWord === "thousand" || magWord === "k") {
+    core = String(numericValue);
+  } else {
+    core = `${m[2]} ${m[3]}`;
+  }
+
+  const formattedValue = curPrefix
+    ? `${curPrefix}${curPrefix.endsWith(".") ? " " : ""}${core}`
+    : curWord
+      ? `${core} ${curWord}`
+      : core;
+
+  return { numericValue, formattedValue: formattedValue.trim() };
+}
+
+/**
+ * Parses spelled-out word numbers with optional magnitude (e.g. "two thousand", "fifty five").
+ */
+export function parseSpelledNumber(wordsPhrase: string): number | null {
+  const tokens = wordsPhrase
+    .toLowerCase()
+    .trim()
+    .split(/[\s-]+/)
+    .filter(Boolean);
+  if (tokens.length === 0) return null;
+
+  let total = 0;
+  let current = 0;
+
+  for (const tok of tokens) {
+    if (tok === "and") continue;
+    if (EXTENDED_NUMBER_WORDS[tok] !== undefined) {
+      current += EXTENDED_NUMBER_WORDS[tok];
+      continue;
+    }
+    const mult = MAGNITUDE_MULTIPLIERS[tok];
+    if (mult) {
+      if (current === 0) current = 1;
+      if (mult >= 1000) {
+        total += current * mult;
+        current = 0;
+      } else {
+        current *= mult;
+      }
+      continue;
+    }
+    return null;
+  }
+
+  const value = total + current;
+  return value > 0 ? value : null;
+}
+
+/**
+ * Extracts N1 (digit + magnitude word, plus unreadable magnitude fallback)
+ * and N4 (spelled-out number + magnitude + currency word) budget candidates.
+ */
+export function extractBudgetNumbers(text: string): RawCandidate[] {
+  const out: RawCandidate[] = [];
+
+  // 1. N1 Unreadable or stacked magnitude after a budget figure -> Unclear, NEVER partial Confirmed
+  const unreadableRe = new RegExp(
+    `\\b(?:budget\\s+(?:is|of|:)\\s*)?(${CUR_SYMBOL_RE}?\\s*\\d[\\d,]*(?:\\.\\d+)?\\s+(?:(?:lakh|lac|crore|hundred|thousand|million)\\s+(?:lakh|lac|crore|hundred|thousand|million)|[a-z-]+))\\b`,
+    "gi"
+  );
+  unreadableRe.lastIndex = 0;
+  let um: RegExpExecArray | null;
+  while ((um = unreadableRe.exec(text)) !== null) {
+    const fullMatch = um[0];
+    const phrase = um[1];
+    const hasBudgetContext = /\bbudget\b/i.test(fullMatch) || new RegExp(CUR_SYMBOL_RE, "i").test(phrase);
+    if (!hasBudgetContext) continue;
+
+    const parts = phrase.trim().split(/\s+/);
+    const tail = parts[parts.length - 1];
+    const isStackedMag =
+      parts.length >= 3 &&
+      MAGNITUDE_MULTIPLIERS[parts[1].toLowerCase()] !== undefined &&
+      MAGNITUDE_MULTIPLIERS[parts[2].toLowerCase()] !== undefined;
+
+    if (isStackedMag || UNREADABLE_MAGNITUDE_RE.test(tail)) {
+      const start = um.index + fullMatch.indexOf(phrase);
+      out.push({
+        label: "unclear",
+        category: "budget",
+        start,
+        end: start + phrase.length,
+        note: "Budget magnitude could not be read unambiguously",
+        noteIds: ["currencyOrMagnitudeMissing"],
+      });
+    }
+  }
+
+  // 2. N1 Digit/decimal + magnitude word in budget context (e.g. "budget is 5 hundred", "budget is 2 lakh", "₹2 lakh", "3 crore", "$1.5 million")
+  const n1BudgetRe = new RegExp(
+    `(?:\\bbudget\\s+(?:is|of|:)\\s*)?((?:${CUR_SYMBOL_RE}\\s*)?\\d[\\d,]*(?:\\.\\d+)?\\s+(?:${MAGNITUDE_ALT})(?:\\s+(?:${CURRENCY_WORDS_ALT}))?)(?=\\s+budget\\b|\\b|\\s*$)`,
+    "gi"
+  );
+  n1BudgetRe.lastIndex = 0;
+  let m1: RegExpExecArray | null;
+  while ((m1 = n1BudgetRe.exec(text)) !== null) {
+    const full = m1[0];
+    const core = m1[1];
+    const start = m1.index + full.indexOf(core);
+    const end = start + core.length;
+
+    const hasBudgetPrefix = /\bbudget\s+(?:is|of|:)/i.test(full);
+    const afterSlice = text.slice(end, Math.min(text.length, end + 16));
+    const hasBudgetSuffix = /^\s+budget\b/i.test(afterSlice);
+    const hasCurrency =
+      new RegExp(CUR_SYMBOL_RE, "i").test(core) ||
+      new RegExp(`\\b(?:${CURRENCY_WORDS_ALT})\\b`, "i").test(core);
+    const isIndianCurrencyMag = /\b(?:lakh|lakhs|lac|lacs|crore|crores)\b/i.test(
+      core
+    );
+
+    if (!hasBudgetPrefix && !hasBudgetSuffix && !hasCurrency && !isIndianCurrencyMag) {
+      continue;
+    }
+
+    // Skip if already flagged as unreadable stacked magnitude
+    if (out.some((o) => start < o.end && o.start < end)) continue;
+
+    const parsed = parseNumericMagnitude(core);
+    if (!parsed) continue;
+
+    out.push({
+      label: "confirmed",
+      category: "budget",
+      start,
+      end,
+      value: parsed.formattedValue,
+      note: "Explicit budget with magnitude word",
+    });
+  }
+
+  // 3. N4 Spelled-out word-number budgets (e.g. "two thousand pounds budget", "fifty thousand rupees")
+  const wordNumGroup = `(?:${NUMBER_WORDS_ALT})(?:[\\s-]+(?:${NUMBER_WORDS_ALT}|${MAGNITUDE_ALT}|and))*`;
+  const n4Re = new RegExp(
+    `\\b(${wordNumGroup})\\s+(${CURRENCY_WORDS_ALT})\\b`,
+    "gi"
+  );
+  n4Re.lastIndex = 0;
+  let m4: RegExpExecArray | null;
+  while ((m4 = n4Re.exec(text)) !== null) {
+    const numVal = parseSpelledNumber(m4[1]);
+    if (numVal === null) continue;
+
+    const start = m4.index;
+    const end = m4.index + m4[0].length;
+    if (out.some((o) => start < o.end && o.start < end)) continue;
+
+    out.push({
+      label: "confirmed",
+      category: "budget",
+      start,
+      end,
+      value: m4[0].replace(/\s+/g, " ").trim(),
+      note: "Explicit spelled-out budget stated",
+    });
+  }
+
+  return out;
+}

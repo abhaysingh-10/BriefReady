@@ -1,0 +1,290 @@
+{
+  "id": "wordpress-godaddy-revisions",
+  "findings": [
+    {
+      "id": "f-1",
+      "label": "confirmed",
+      "category": "deliverable",
+      "quote": "website",
+      "start": 20,
+      "end": 27,
+      "note": "Requested deliverable: Website",
+      "value": "Website"
+    },
+    {
+      "id": "f-2",
+      "label": "confirmed",
+      "category": "technology",
+      "quote": "WordPress",
+      "start": 31,
+      "end": 40,
+      "note": "Requested technology: WordPress",
+      "value": "WordPress"
+    },
+    {
+      "id": "f-3",
+      "label": "confirmed",
+      "category": "scope",
+      "quote": "6 pgs",
+      "start": 42,
+      "end": 47,
+      "note": "Explicit scope quantity: 6 pages",
+      "value": "6 pages"
+    },
+    {
+      "id": "f-4",
+      "label": "confirmed",
+      "category": "feature",
+      "quote": "contact form",
+      "start": 54,
+      "end": 66,
+      "note": "Requested feature: Contact form",
+      "value": "Contact form"
+    },
+    {
+      "id": "f-5",
+      "label": "confirmed",
+      "category": "feature",
+      "quote": "reviews",
+      "start": 71,
+      "end": 78,
+      "note": "Requested feature: Reviews",
+      "value": "Reviews"
+    },
+    {
+      "id": "f-6",
+      "label": "confirmed",
+      "category": "hosting",
+      "quote": "have a domain",
+      "start": 91,
+      "end": 104,
+      "note": "Client stated domain ownership",
+      "value": "Client has domain"
+    },
+    {
+      "id": "f-7",
+      "label": "confirmed",
+      "category": "hosting",
+      "quote": "GoDaddy",
+      "start": 108,
+      "end": 115,
+      "note": "Hosting/domain provider: GoDaddy",
+      "value": "GoDaddy"
+    },
+    {
+      "id": "f-8",
+      "label": "confirmed",
+      "category": "revisions",
+      "quote": "One round of changes",
+      "start": 117,
+      "end": 137,
+      "note": "Explicit revision limit: 1",
+      "value": "1 revision"
+    },
+    {
+      "id": "f-9",
+      "label": "confirmed",
+      "category": "deadline",
+      "quote": "before 15th March",
+      "start": 155,
+      "end": 172,
+      "note": "Absolute deadline date stated",
+      "value": "15 March"
+    },
+    {
+      "id": "m-1",
+      "label": "missing",
+      "category": "budget",
+      "note": "No budget stated"
+    },
+    {
+      "id": "m-2",
+      "label": "missing",
+      "category": "content",
+      "note": "Not stated who will supply text, images, or assets"
+    },
+    {
+      "id": "m-3",
+      "label": "missing",
+      "category": "design",
+      "note": "No design direction or references stated"
+    },
+    {
+      "id": "m-4",
+      "label": "missing",
+      "category": "definition_of_done",
+      "note": "No acceptance criteria or sign-off rule stated"
+    }
+  ],
+  "noDetailsFound": false,
+  "brief": [
+    {
+      "key": "deliverable",
+      "label": "Deliverable",
+      "value": "Website",
+      "isConfirmed": true
+    },
+    {
+      "key": "scope",
+      "label": "Size and scope",
+      "value": "6 pages",
+      "isConfirmed": true
+    },
+    {
+      "key": "feature",
+      "label": "Features",
+      "value": "Contact form, Reviews",
+      "isConfirmed": true
+    },
+    {
+      "key": "deadline",
+      "label": "Deadline",
+      "value": "15 March",
+      "isConfirmed": true
+    },
+    {
+      "key": "budget",
+      "label": "Budget",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "content",
+      "label": "Content supplied by",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "design",
+      "label": "Design direction",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "technology",
+      "label": "Technology",
+      "value": "WordPress",
+      "isConfirmed": true
+    },
+    {
+      "key": "hosting",
+      "label": "Hosting and domain",
+      "value": "Client has domain, GoDaddy",
+      "isConfirmed": true
+    },
+    {
+      "key": "revisions",
+      "label": "Revisions",
+      "value": "1 revision",
+      "isConfirmed": true
+    },
+    {
+      "key": "definition_of_done",
+      "label": "Definition of done",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "exclusion",
+      "label": "Not included",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    }
+  ],
+  "checklist": [
+    {
+      "id": "chk-1",
+      "text": "Website",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "deliverable"
+    },
+    {
+      "id": "chk-2",
+      "text": "6 pages",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "scope"
+    },
+    {
+      "id": "chk-3",
+      "text": "Contact form",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "feature"
+    },
+    {
+      "id": "chk-4",
+      "text": "Reviews",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "feature"
+    },
+    {
+      "id": "chk-5",
+      "text": "1 revision",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "revisions"
+    },
+    {
+      "id": "chk-6",
+      "text": "To be confirmed: Budget",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "budget"
+    },
+    {
+      "id": "chk-7",
+      "text": "To be confirmed: Content ownership",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "content"
+    },
+    {
+      "id": "chk-8",
+      "text": "To be confirmed: Design direction and 2 reference sites",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "design"
+    },
+    {
+      "id": "chk-9",
+      "text": "To be confirmed: Acceptance criteria / sign-off",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "definition_of_done"
+    }
+  ],
+  "greeting": "I've got a good sense of the project. To put together an accurate proposal, could we confirm a few items?",
+  "questions": [
+    {
+      "id": "q-budget",
+      "category": "budget",
+      "text": "What's the budget you've set aside?",
+      "priority": "first",
+      "triggeredBy": "m-1"
+    },
+    {
+      "id": "q-content",
+      "category": "content",
+      "text": "Will you provide the text, images, and logo, or do you need help creating them?",
+      "priority": "next",
+      "triggeredBy": "m-2"
+    },
+    {
+      "id": "q-design",
+      "category": "design",
+      "text": "Do you have design inspiration or reference examples in mind?",
+      "priority": "next",
+      "triggeredBy": "m-3"
+    },
+    {
+      "id": "q-definition_of_done",
+      "category": "definition_of_done",
+      "text": "What criteria define success and sign-off for you?",
+      "priority": "next",
+      "triggeredBy": "m-4"
+    }
+  ]
+}

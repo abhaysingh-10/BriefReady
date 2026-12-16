@@ -1,4 +1,5 @@
 import { NUMBER_WORDS, VAGUE_LEXICON, findLikeBrandMatches } from "./lexicons";
+import { extractBudgetNumbers } from "./numbers";
 import type { Category, NoteId } from "./types";
 
 export type RawCandidate = {
@@ -354,12 +355,16 @@ export function extractBudget(text: string): RawCandidate[] {
     })
   );
 
-  // Never emit a Confirmed single budget figure if it overlaps a detected budget range
+  const numberCandidates = extractBudgetNumbers(text);
+
+  // Never emit a Confirmed single budget figure if it overlaps a detected budget range or N1/N4 magnitude candidate
   const nonOverlappingSingles = singles.filter(
-    (s) => !ranges.some((r) => s.start < r.end && r.start < s.end)
+    (s) =>
+      !ranges.some((r) => s.start < r.end && r.start < s.end) &&
+      !numberCandidates.some((n) => s.start < n.end && n.start < s.end)
   );
 
-  return [...ranges, ...nonOverlappingSingles];
+  return [...ranges, ...numberCandidates, ...nonOverlappingSingles];
 }
 
 /**

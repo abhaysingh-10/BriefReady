@@ -394,4 +394,36 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
     ],
     forbiddenConfirmedCategories: ["budget"],
   },
+  {
+    id: "n1-budget-5-hundred",
+    title: "Magnitude word budget (5 hundred)",
+    kind: "detailed",
+    text: "Need a 5 page website, budget is 5 hundred.",
+    expected: [
+      { category: "scope", label: "confirmed", quoteSubstr: "5 page" },
+      { category: "budget", label: "confirmed", quoteSubstr: "5 hundred" },
+    ],
+  },
+  {
+    id: "n1-budget-2-lakh",
+    title: "Indian magnitude word budget (2 lakh)",
+    kind: "detailed",
+    text: "Need a mobile app, budget is 2 lakh.",
+    expected: [
+      { category: "deliverable", label: "confirmed", quoteSubstr: "mobile app" },
+      { category: "budget", label: "confirmed", quoteSubstr: "2 lakh" },
+    ],
+  },
+  {
+    id: "n4-spelled-out-budget",
+    title: "Spelled-out word-number budget (two thousand pounds)",
+    kind: "detailed",
+    text: "I need this website done in two weeks for two thousand pounds.",
+    expected: [
+      { category: "deliverable", label: "confirmed", quoteSubstr: "website" },
+      { category: "deadline", label: "unclear", quoteSubstr: "two weeks" },
+      { category: "budget", label: "confirmed", quoteSubstr: "two thousand pounds" },
+    ],
+    forbiddenConfirmedCategories: ["deadline"],
+  },
 ];

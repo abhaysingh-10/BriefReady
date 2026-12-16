@@ -1,0 +1,300 @@
+{
+  "id": "restaurant-ordering-multilingual",
+  "findings": [
+    {
+      "id": "f-1",
+      "label": "confirmed",
+      "category": "deliverable",
+      "quote": "website",
+      "start": 22,
+      "end": 29,
+      "note": "Requested deliverable: Website",
+      "value": "Website"
+    },
+    {
+      "id": "f-2",
+      "label": "confirmed",
+      "category": "feature",
+      "quote": "online ordering",
+      "start": 35,
+      "end": 50,
+      "note": "Requested feature: Ordering",
+      "value": "Ordering"
+    },
+    {
+      "id": "f-3",
+      "label": "confirmed",
+      "category": "feature",
+      "quote": "multi-language",
+      "start": 52,
+      "end": 66,
+      "note": "Requested feature: Multi-language",
+      "value": "Multi-language"
+    },
+    {
+      "id": "f-4",
+      "label": "confirmed",
+      "category": "feature",
+      "quote": "payment gateway",
+      "start": 80,
+      "end": 95,
+      "note": "Requested feature: Payment",
+      "value": "Payment"
+    },
+    {
+      "id": "f-5",
+      "label": "confirmed",
+      "category": "technology",
+      "quote": "Shopify",
+      "start": 99,
+      "end": 106,
+      "note": "Requested technology: Shopify",
+      "value": "Shopify"
+    },
+    {
+      "id": "f-6",
+      "label": "confirmed",
+      "category": "hosting",
+      "quote": "Cloudflare",
+      "start": 118,
+      "end": 128,
+      "note": "Hosting/domain provider: Cloudflare",
+      "value": "Cloudflare"
+    },
+    {
+      "id": "f-7",
+      "label": "confirmed",
+      "category": "definition_of_done",
+      "quote": "Must pass mobile speed check",
+      "start": 130,
+      "end": 158,
+      "note": "Acceptance requirement stated",
+      "value": "Must pass mobile speed check"
+    },
+    {
+      "id": "f-8",
+      "label": "confirmed",
+      "category": "revisions",
+      "quote": "Unlimited revisions",
+      "start": 160,
+      "end": 179,
+      "note": "Client requested unlimited revisions",
+      "value": "Unlimited revisions"
+    },
+    {
+      "id": "m-1",
+      "label": "missing",
+      "category": "scope",
+      "note": "No size or scope quantity stated"
+    },
+    {
+      "id": "m-2",
+      "label": "missing",
+      "category": "deadline",
+      "note": "No deadline or timeline stated"
+    },
+    {
+      "id": "m-3",
+      "label": "missing",
+      "category": "budget",
+      "note": "No budget stated"
+    },
+    {
+      "id": "m-4",
+      "label": "missing",
+      "category": "content",
+      "note": "Not stated who will supply text, images, or assets"
+    },
+    {
+      "id": "m-5",
+      "label": "missing",
+      "category": "design",
+      "note": "No design direction or references stated"
+    }
+  ],
+  "noDetailsFound": false,
+  "brief": [
+    {
+      "key": "deliverable",
+      "label": "Deliverable",
+      "value": "Website",
+      "isConfirmed": true
+    },
+    {
+      "key": "scope",
+      "label": "Size and scope",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "feature",
+      "label": "Features",
+      "value": "Ordering, Multi-language, Payment",
+      "isConfirmed": true
+    },
+    {
+      "key": "deadline",
+      "label": "Deadline",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "budget",
+      "label": "Budget",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "content",
+      "label": "Content supplied by",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "design",
+      "label": "Design direction",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "technology",
+      "label": "Technology",
+      "value": "Shopify",
+      "isConfirmed": true
+    },
+    {
+      "key": "hosting",
+      "label": "Hosting and domain",
+      "value": "Cloudflare",
+      "isConfirmed": true
+    },
+    {
+      "key": "revisions",
+      "label": "Revisions",
+      "value": "Unlimited revisions",
+      "isConfirmed": true
+    },
+    {
+      "key": "definition_of_done",
+      "label": "Definition of done",
+      "value": "Must pass mobile speed check",
+      "isConfirmed": true
+    },
+    {
+      "key": "exclusion",
+      "label": "Not included",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    }
+  ],
+  "checklist": [
+    {
+      "id": "chk-1",
+      "text": "Website",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "deliverable"
+    },
+    {
+      "id": "chk-2",
+      "text": "Ordering",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "feature"
+    },
+    {
+      "id": "chk-3",
+      "text": "Multi-language",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "feature"
+    },
+    {
+      "id": "chk-4",
+      "text": "Payment",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "feature"
+    },
+    {
+      "id": "chk-5",
+      "text": "Unlimited revisions",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "revisions"
+    },
+    {
+      "id": "chk-6",
+      "text": "To be confirmed: Size and scope",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "scope"
+    },
+    {
+      "id": "chk-7",
+      "text": "To be confirmed: Target deadline",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "deadline"
+    },
+    {
+      "id": "chk-8",
+      "text": "To be confirmed: Budget",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "budget"
+    },
+    {
+      "id": "chk-9",
+      "text": "To be confirmed: Content ownership",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "content"
+    },
+    {
+      "id": "chk-10",
+      "text": "To be confirmed: Design direction and 2 reference sites",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "design"
+    }
+  ],
+  "greeting": "Great overview—thank you. Before I finalize pricing and timeline, let me verify a few points:",
+  "questions": [
+    {
+      "id": "q-scope",
+      "category": "scope",
+      "text": "How many pages or sections are you envisioning?",
+      "priority": "first",
+      "triggeredBy": "m-1"
+    },
+    {
+      "id": "q-deadline",
+      "category": "deadline",
+      "text": "Is there a timeframe or deadline I should work toward?",
+      "priority": "first",
+      "triggeredBy": "m-2"
+    },
+    {
+      "id": "q-budget",
+      "category": "budget",
+      "text": "What investment range are you comfortable with?",
+      "priority": "first",
+      "triggeredBy": "m-3"
+    },
+    {
+      "id": "q-content",
+      "category": "content",
+      "text": "Do you have all the copy and visuals ready, or should that be part of the scope?",
+      "priority": "next",
+      "triggeredBy": "m-4"
+    },
+    {
+      "id": "q-design",
+      "category": "design",
+      "text": "Do you have a preferred visual style, and could you share 2 reference sites you like?",
+      "priority": "next",
+      "triggeredBy": "m-5"
+    }
+  ]
+}

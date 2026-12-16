@@ -19,6 +19,7 @@ export function App() {
   const [inputText, setInputText] = useState("");
   const [wasTruncated, setWasTruncated] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
 
   const [analysis, setAnalysis] = useState<AnalyzeResult | null>(null);
   const [briefFields, setBriefFields] = useState<BriefField[]>([]);
@@ -32,6 +33,7 @@ export function App() {
   const handleRunReview = async () => {
     if (isAnalyzing) return;
     setIsAnalyzing(true);
+    setAnalysisError(null);
     try {
       const res = await analyzeWithFallback(inputText);
       setAnalysis(res);
@@ -43,6 +45,10 @@ export function App() {
       );
       setHasUnsavedEdits(false);
       setView("results");
+    } catch {
+      setAnalysisError(
+        "Could not complete the review right now. Your pasted request is safe below."
+      );
     } finally {
       setIsAnalyzing(false);
     }
@@ -162,6 +168,8 @@ export function App() {
       wasTruncated={wasTruncated}
       onTruncatedChange={setWasTruncated}
       isAnalyzing={isAnalyzing}
+      analysisError={analysisError}
+      onDismissAnalysisError={() => setAnalysisError(null)}
     />
   );
 }

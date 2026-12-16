@@ -9,6 +9,7 @@ import type {
 import { BriefTab } from "./BriefTab";
 import { ChecklistTab } from "./ChecklistTab";
 import { FindingsTab, type FindingSelection } from "./FindingsTab";
+import { LanguageNotice } from "./LanguageNotice";
 import { OriginalPanel } from "./OriginalPanel";
 import { QuestionsTab, type EditableQuestion } from "./QuestionsTab";
 import { SummaryBar } from "./SummaryBar";
@@ -153,6 +154,8 @@ export function ResultsView({
           mode={analysis.mode}
           fallbackReason={analysis.fallbackReason}
         />
+
+        {analysis.languageNotice && <LanguageNotice />}
 
         <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5 min-w-0">

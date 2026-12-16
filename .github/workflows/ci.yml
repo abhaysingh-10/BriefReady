@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Run unit & contract tests
+        run: npm test
+
+      - name: Verify production build
+        run: npm run build
+
+      - name: Verify Code Review Graph is fresh
+        run: npm run graph:check
+
+      - name: Run evaluation benchmark report
+        run: npm run test:report | tee evaluation-report.txt
+
+      - name: Upload evaluation report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: briefready-evaluation-report
+          path: evaluation-report.txt
+          retention-days: 30

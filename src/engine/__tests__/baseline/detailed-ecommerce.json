@@ -1,0 +1,284 @@
+{
+  "id": "detailed-ecommerce",
+  "findings": [
+    {
+      "id": "f-1",
+      "label": "confirmed",
+      "category": "deliverable",
+      "quote": "e-commerce store",
+      "start": 15,
+      "end": 31,
+      "note": "Requested deliverable: E-commerce store",
+      "value": "E-commerce store"
+    },
+    {
+      "id": "f-2",
+      "label": "confirmed",
+      "category": "scope",
+      "quote": "10 screens",
+      "start": 37,
+      "end": 47,
+      "note": "Explicit scope quantity: 10 screens",
+      "value": "10 screens"
+    },
+    {
+      "id": "f-3",
+      "label": "confirmed",
+      "category": "feature",
+      "quote": "checkout",
+      "start": 49,
+      "end": 57,
+      "note": "Requested feature: Checkout",
+      "value": "Checkout"
+    },
+    {
+      "id": "f-4",
+      "label": "confirmed",
+      "category": "feature",
+      "quote": "cart",
+      "start": 59,
+      "end": 63,
+      "note": "Requested feature: Cart",
+      "value": "Cart"
+    },
+    {
+      "id": "f-5",
+      "label": "confirmed",
+      "category": "feature",
+      "quote": "search",
+      "start": 69,
+      "end": 75,
+      "note": "Requested feature: Search",
+      "value": "Search"
+    },
+    {
+      "id": "f-6",
+      "label": "confirmed",
+      "category": "technology",
+      "quote": "Next.js",
+      "start": 86,
+      "end": 93,
+      "note": "Requested technology: Next.js",
+      "value": "Next.js"
+    },
+    {
+      "id": "f-7",
+      "label": "confirmed",
+      "category": "hosting",
+      "quote": "Vercel",
+      "start": 108,
+      "end": 114,
+      "note": "Hosting/domain provider: Vercel",
+      "value": "Vercel"
+    },
+    {
+      "id": "f-8",
+      "label": "confirmed",
+      "category": "budget",
+      "quote": "Budget is ₹45,000",
+      "start": 116,
+      "end": 133,
+      "note": "Explicit budget stated",
+      "value": "₹45,000"
+    },
+    {
+      "id": "f-9",
+      "label": "confirmed",
+      "category": "deadline",
+      "quote": "2027-01-20",
+      "start": 144,
+      "end": 154,
+      "note": "Absolute ISO deadline date stated",
+      "value": "2027-01-20"
+    },
+    {
+      "id": "f-10",
+      "label": "confirmed",
+      "category": "content",
+      "quote": "I'll send all photos and copy",
+      "start": 156,
+      "end": 185,
+      "note": "Client responsible for supplying content",
+      "value": "Client (I'll send all photos and copy)"
+    },
+    {
+      "id": "f-11",
+      "label": "confirmed",
+      "category": "revisions",
+      "quote": "2 revisions",
+      "start": 187,
+      "end": 198,
+      "note": "Explicit revision limit: 2",
+      "value": "2 revisions"
+    },
+    {
+      "id": "m-1",
+      "label": "missing",
+      "category": "design",
+      "note": "No design direction or references stated"
+    },
+    {
+      "id": "m-2",
+      "label": "missing",
+      "category": "definition_of_done",
+      "note": "No acceptance criteria or sign-off rule stated"
+    }
+  ],
+  "noDetailsFound": false,
+  "brief": [
+    {
+      "key": "deliverable",
+      "label": "Deliverable",
+      "value": "E-commerce store",
+      "isConfirmed": true
+    },
+    {
+      "key": "scope",
+      "label": "Size and scope",
+      "value": "10 screens",
+      "isConfirmed": true
+    },
+    {
+      "key": "feature",
+      "label": "Features",
+      "value": "Checkout, Cart, Search",
+      "isConfirmed": true
+    },
+    {
+      "key": "deadline",
+      "label": "Deadline",
+      "value": "2027-01-20",
+      "isConfirmed": true
+    },
+    {
+      "key": "budget",
+      "label": "Budget",
+      "value": "₹45,000",
+      "isConfirmed": true
+    },
+    {
+      "key": "content",
+      "label": "Content supplied by",
+      "value": "Client (I'll send all photos and copy)",
+      "isConfirmed": true
+    },
+    {
+      "key": "design",
+      "label": "Design direction",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "technology",
+      "label": "Technology",
+      "value": "Next.js",
+      "isConfirmed": true
+    },
+    {
+      "key": "hosting",
+      "label": "Hosting and domain",
+      "value": "Vercel",
+      "isConfirmed": true
+    },
+    {
+      "key": "revisions",
+      "label": "Revisions",
+      "value": "2 revisions",
+      "isConfirmed": true
+    },
+    {
+      "key": "definition_of_done",
+      "label": "Definition of done",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "exclusion",
+      "label": "Not included",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    }
+  ],
+  "checklist": [
+    {
+      "id": "chk-1",
+      "text": "E-commerce store",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "deliverable"
+    },
+    {
+      "id": "chk-2",
+      "text": "10 screens",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "scope"
+    },
+    {
+      "id": "chk-3",
+      "text": "Checkout",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "feature"
+    },
+    {
+      "id": "chk-4",
+      "text": "Cart",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "feature"
+    },
+    {
+      "id": "chk-5",
+      "text": "Search",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "feature"
+    },
+    {
+      "id": "chk-6",
+      "text": "Client (I'll send all photos and copy)",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "content"
+    },
+    {
+      "id": "chk-7",
+      "text": "2 revisions",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "revisions"
+    },
+    {
+      "id": "chk-8",
+      "text": "To be confirmed: Design direction and 2 reference sites",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "design"
+    },
+    {
+      "id": "chk-9",
+      "text": "To be confirmed: Acceptance criteria / sign-off",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "definition_of_done"
+    }
+  ],
+  "greeting": "Thanks for walking me through this. To make sure my quote is spot-on, I'd like to confirm a few specifics:",
+  "questions": [
+    {
+      "id": "q-design",
+      "category": "design",
+      "text": "What look and feel are you after—any reference websites?",
+      "priority": "next",
+      "triggeredBy": "m-1"
+    },
+    {
+      "id": "q-definition_of_done",
+      "category": "definition_of_done",
+      "text": "What does 'done' mean in your eyes?",
+      "priority": "next",
+      "triggeredBy": "m-2"
+    }
+  ]
+}

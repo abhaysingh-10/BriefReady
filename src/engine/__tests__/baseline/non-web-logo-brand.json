@@ -1,0 +1,334 @@
+{
+  "id": "non-web-logo-brand",
+  "findings": [
+    {
+      "id": "f-1",
+      "label": "unclear",
+      "category": "design",
+      "quote": "clean",
+      "start": 14,
+      "end": 19,
+      "note": "Vague style term"
+    },
+    {
+      "id": "f-2",
+      "label": "confirmed",
+      "category": "deliverable",
+      "quote": "logo",
+      "start": 20,
+      "end": 24,
+      "note": "Requested deliverable: Logo",
+      "value": "Logo"
+    },
+    {
+      "id": "f-3",
+      "label": "confirmed",
+      "category": "deliverable",
+      "quote": "brand identity",
+      "start": 29,
+      "end": 43,
+      "note": "Requested deliverable: Brand identity",
+      "value": "Brand identity"
+    },
+    {
+      "id": "f-4",
+      "label": "confirmed",
+      "category": "scope",
+      "quote": "3 logo concepts",
+      "start": 49,
+      "end": 64,
+      "note": "Explicit scope quantity: 3 logo concepts",
+      "value": "3 logo concepts"
+    },
+    {
+      "id": "f-5",
+      "label": "unclear",
+      "category": "deadline",
+      "quote": "asap",
+      "start": 74,
+      "end": 78,
+      "note": "No specific deadline date"
+    },
+    {
+      "id": "f-6",
+      "label": "unclear",
+      "category": "budget",
+      "quote": "around $500",
+      "start": 87,
+      "end": 98,
+      "note": "Hedged by \"around\""
+    },
+    {
+      "id": "m-1",
+      "label": "missing",
+      "category": "feature",
+      "note": "No features or functionality stated"
+    },
+    {
+      "id": "m-2",
+      "label": "missing",
+      "category": "content",
+      "note": "Not stated who will supply text, images, or assets"
+    },
+    {
+      "id": "m-3",
+      "label": "missing",
+      "category": "technology",
+      "note": "No technology or platform stated"
+    },
+    {
+      "id": "m-4",
+      "label": "missing",
+      "category": "hosting",
+      "note": "No hosting or domain details stated"
+    },
+    {
+      "id": "m-5",
+      "label": "missing",
+      "category": "revisions",
+      "note": "No revision allowance stated"
+    },
+    {
+      "id": "m-6",
+      "label": "missing",
+      "category": "definition_of_done",
+      "note": "No acceptance criteria or sign-off rule stated"
+    }
+  ],
+  "noDetailsFound": false,
+  "brief": [
+    {
+      "key": "deliverable",
+      "label": "Deliverable",
+      "value": "Logo, Brand identity",
+      "isConfirmed": true
+    },
+    {
+      "key": "scope",
+      "label": "Size and scope",
+      "value": "3 logo concepts",
+      "isConfirmed": true
+    },
+    {
+      "key": "feature",
+      "label": "Features",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "deadline",
+      "label": "Deadline",
+      "value": "To be confirmed",
+      "isConfirmed": false,
+      "unclearHints": [
+        "Client wrote \"asap\""
+      ]
+    },
+    {
+      "key": "budget",
+      "label": "Budget",
+      "value": "To be confirmed",
+      "isConfirmed": false,
+      "unclearHints": [
+        "Client wrote \"around $500\""
+      ]
+    },
+    {
+      "key": "content",
+      "label": "Content supplied by",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "design",
+      "label": "Design direction",
+      "value": "To be confirmed",
+      "isConfirmed": false,
+      "unclearHints": [
+        "Client wrote \"clean\""
+      ]
+    },
+    {
+      "key": "technology",
+      "label": "Technology",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "hosting",
+      "label": "Hosting and domain",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "revisions",
+      "label": "Revisions",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "definition_of_done",
+      "label": "Definition of done",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "exclusion",
+      "label": "Not included",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    }
+  ],
+  "checklist": [
+    {
+      "id": "chk-1",
+      "text": "Logo",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "deliverable"
+    },
+    {
+      "id": "chk-2",
+      "text": "Brand identity",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "deliverable"
+    },
+    {
+      "id": "chk-3",
+      "text": "3 logo concepts",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "scope"
+    },
+    {
+      "id": "chk-4",
+      "text": "To be confirmed: Required features",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "feature"
+    },
+    {
+      "id": "chk-5",
+      "text": "To be confirmed: Target deadline",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "deadline"
+    },
+    {
+      "id": "chk-6",
+      "text": "To be confirmed: Budget",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "budget"
+    },
+    {
+      "id": "chk-7",
+      "text": "To be confirmed: Content ownership",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "content"
+    },
+    {
+      "id": "chk-8",
+      "text": "To be confirmed: Design direction and 2 reference sites",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "design"
+    },
+    {
+      "id": "chk-9",
+      "text": "To be confirmed: Technology / platform",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "technology"
+    },
+    {
+      "id": "chk-10",
+      "text": "To be confirmed: Hosting and domain",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "hosting"
+    },
+    {
+      "id": "chk-11",
+      "text": "To be confirmed: Revision rounds",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "revisions"
+    },
+    {
+      "id": "chk-12",
+      "text": "To be confirmed: Acceptance criteria / sign-off",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "definition_of_done"
+    }
+  ],
+  "greeting": "Thanks for sharing the details. Before I put together a final quote and timeline, could you clarify a few quick points?",
+  "questions": [
+    {
+      "id": "q-feature",
+      "category": "feature",
+      "text": "What features are essential to this project?",
+      "priority": "first",
+      "triggeredBy": "m-1"
+    },
+    {
+      "id": "q-deadline",
+      "category": "deadline",
+      "text": "You mentioned \"asap\". What date do you need this completed and launched by?",
+      "priority": "first",
+      "triggeredBy": "f-5"
+    },
+    {
+      "id": "q-budget",
+      "category": "budget",
+      "text": "You mentioned \"around $500\". What budget figure or firm range are you working with?",
+      "priority": "first",
+      "triggeredBy": "f-6"
+    },
+    {
+      "id": "q-content",
+      "category": "content",
+      "text": "Do you have all the copy and visuals ready, or should that be part of the scope?",
+      "priority": "next",
+      "triggeredBy": "m-2"
+    },
+    {
+      "id": "q-design",
+      "category": "design",
+      "text": "You mentioned \"clean\". Could you share 2 reference websites or designs you like and what you like about them?",
+      "priority": "next",
+      "triggeredBy": "f-1"
+    },
+    {
+      "id": "q-technology",
+      "category": "technology",
+      "text": "Do you have technical constraints or preferences I should know about?",
+      "priority": "next",
+      "triggeredBy": "m-3"
+    },
+    {
+      "id": "q-hosting",
+      "category": "hosting",
+      "text": "Should I handle hosting setup, or do you have that covered?",
+      "priority": "next",
+      "triggeredBy": "m-4"
+    },
+    {
+      "id": "q-definition_of_done",
+      "category": "definition_of_done",
+      "text": "What criteria define success and sign-off for you?",
+      "priority": "next",
+      "triggeredBy": "m-6"
+    },
+    {
+      "id": "q-revisions",
+      "category": "revisions",
+      "text": "Should I include a specific number of revision rounds?",
+      "priority": "later",
+      "triggeredBy": "m-5"
+    }
+  ]
+}

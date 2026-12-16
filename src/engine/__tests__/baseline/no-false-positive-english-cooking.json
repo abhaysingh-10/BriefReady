@@ -1,0 +1,295 @@
+{
+  "id": "no-false-positive-english-cooking",
+  "findings": [
+    {
+      "id": "f-1",
+      "label": "confirmed",
+      "category": "deliverable",
+      "quote": "website",
+      "start": 15,
+      "end": 22,
+      "note": "Requested deliverable: Website",
+      "value": "Website"
+    },
+    {
+      "id": "f-2",
+      "label": "confirmed",
+      "category": "feature",
+      "quote": "appointment scheduling",
+      "start": 54,
+      "end": 76,
+      "note": "Requested feature: Appointment booking",
+      "value": "Appointment booking"
+    },
+    {
+      "id": "f-3",
+      "label": "confirmed",
+      "category": "scope",
+      "quote": "5-page",
+      "start": 83,
+      "end": 89,
+      "note": "Explicit scope quantity: 5 pages",
+      "value": "5 pages"
+    },
+    {
+      "id": "f-4",
+      "label": "unclear",
+      "category": "hosting",
+      "quote": "Hosting",
+      "start": 98,
+      "end": 105,
+      "note": "Hosting/domain mentioned without provider or ownership details"
+    },
+    {
+      "id": "f-5",
+      "label": "confirmed",
+      "category": "hosting",
+      "quote": "Netlify",
+      "start": 109,
+      "end": 116,
+      "note": "Hosting/domain provider: Netlify",
+      "value": "Netlify"
+    },
+    {
+      "id": "m-1",
+      "label": "missing",
+      "category": "deadline",
+      "note": "No deadline or timeline stated"
+    },
+    {
+      "id": "m-2",
+      "label": "missing",
+      "category": "budget",
+      "note": "No budget stated"
+    },
+    {
+      "id": "m-3",
+      "label": "missing",
+      "category": "content",
+      "note": "Not stated who will supply text, images, or assets"
+    },
+    {
+      "id": "m-4",
+      "label": "missing",
+      "category": "design",
+      "note": "No design direction or references stated"
+    },
+    {
+      "id": "m-5",
+      "label": "missing",
+      "category": "technology",
+      "note": "No technology or platform stated"
+    },
+    {
+      "id": "m-6",
+      "label": "missing",
+      "category": "revisions",
+      "note": "No revision allowance stated"
+    },
+    {
+      "id": "m-7",
+      "label": "missing",
+      "category": "definition_of_done",
+      "note": "No acceptance criteria or sign-off rule stated"
+    }
+  ],
+  "noDetailsFound": false,
+  "brief": [
+    {
+      "key": "deliverable",
+      "label": "Deliverable",
+      "value": "Website",
+      "isConfirmed": true
+    },
+    {
+      "key": "scope",
+      "label": "Size and scope",
+      "value": "5 pages",
+      "isConfirmed": true
+    },
+    {
+      "key": "feature",
+      "label": "Features",
+      "value": "Appointment booking",
+      "isConfirmed": true
+    },
+    {
+      "key": "deadline",
+      "label": "Deadline",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "budget",
+      "label": "Budget",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "content",
+      "label": "Content supplied by",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "design",
+      "label": "Design direction",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "technology",
+      "label": "Technology",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "hosting",
+      "label": "Hosting and domain",
+      "value": "Netlify",
+      "isConfirmed": true
+    },
+    {
+      "key": "revisions",
+      "label": "Revisions",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "definition_of_done",
+      "label": "Definition of done",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "exclusion",
+      "label": "Not included",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    }
+  ],
+  "checklist": [
+    {
+      "id": "chk-1",
+      "text": "Website",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "deliverable"
+    },
+    {
+      "id": "chk-2",
+      "text": "Appointment booking",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "feature"
+    },
+    {
+      "id": "chk-3",
+      "text": "5 pages",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "scope"
+    },
+    {
+      "id": "chk-4",
+      "text": "To be confirmed: Target deadline",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "deadline"
+    },
+    {
+      "id": "chk-5",
+      "text": "To be confirmed: Budget",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "budget"
+    },
+    {
+      "id": "chk-6",
+      "text": "To be confirmed: Content ownership",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "content"
+    },
+    {
+      "id": "chk-7",
+      "text": "To be confirmed: Design direction and 2 reference sites",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "design"
+    },
+    {
+      "id": "chk-8",
+      "text": "To be confirmed: Technology / platform",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "technology"
+    },
+    {
+      "id": "chk-9",
+      "text": "To be confirmed: Revision rounds",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "revisions"
+    },
+    {
+      "id": "chk-10",
+      "text": "To be confirmed: Acceptance criteria / sign-off",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "definition_of_done"
+    }
+  ],
+  "greeting": "This is really helpful. To ensure I quote accurately, could you help me nail down a few details?",
+  "questions": [
+    {
+      "id": "q-deadline",
+      "category": "deadline",
+      "text": "When ideally would you like this finished?",
+      "priority": "first",
+      "triggeredBy": "m-1"
+    },
+    {
+      "id": "q-budget",
+      "category": "budget",
+      "text": "What's the budget you've set aside?",
+      "priority": "first",
+      "triggeredBy": "m-2"
+    },
+    {
+      "id": "q-content",
+      "category": "content",
+      "text": "Do you need content creation services, or is that handled?",
+      "priority": "next",
+      "triggeredBy": "m-3"
+    },
+    {
+      "id": "q-design",
+      "category": "design",
+      "text": "Could you describe your design preferences or share a few inspiration links?",
+      "priority": "next",
+      "triggeredBy": "m-4"
+    },
+    {
+      "id": "q-technology",
+      "category": "technology",
+      "text": "Do you have an existing system this needs to integrate with?",
+      "priority": "next",
+      "triggeredBy": "m-5"
+    },
+    {
+      "id": "q-definition_of_done",
+      "category": "definition_of_done",
+      "text": "How should we define project completion?",
+      "priority": "next",
+      "triggeredBy": "m-7"
+    },
+    {
+      "id": "q-revisions",
+      "category": "revisions",
+      "text": "How many rounds of revisions would you like included in the scope?",
+      "priority": "later",
+      "triggeredBy": "m-6"
+    }
+  ]
+}

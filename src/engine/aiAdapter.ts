@@ -1,5 +1,6 @@
 import { computeCounts } from "./analyze";
 import { guard } from "./guard";
+import { hasNonEnglishNotice } from "./language";
 import { VAGUE_LEXICON, findHedgesInClause } from "./lexicons";
 import { buildMissingFindings } from "./requiredDecisions";
 import { segmentClauses } from "./segment";
@@ -328,11 +329,15 @@ export function buildAnalyzeResultFromAi(
   const combined: Finding[] = [...conflicts, ...resolvedPresent, ...missing];
   const guardResult = guard(text, combined);
 
+  const quotedCount = guardResult.valid.filter((f) => f.label !== "missing").length;
+  const languageNotice = hasNonEnglishNotice(text, quotedCount);
+
   return {
     findings: guardResult.valid,
     guard: guardResult,
     noDetailsFound,
     counts: computeCounts(guardResult.valid, guardResult.dropped),
     mode: "ai",
+    ...(languageNotice ? { languageNotice: true } : {}),
   };
 }

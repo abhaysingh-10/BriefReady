@@ -1,0 +1,301 @@
+{
+  "id": "relative-vs-absolute-dates",
+  "findings": [
+    {
+      "id": "f-1",
+      "label": "confirmed",
+      "category": "deliverable",
+      "quote": "landing page",
+      "start": 16,
+      "end": 28,
+      "note": "Requested deliverable: Landing page",
+      "value": "Landing page"
+    },
+    {
+      "id": "f-2",
+      "label": "unclear",
+      "category": "deadline",
+      "quote": "by Friday",
+      "start": 29,
+      "end": 38,
+      "note": "Relative timeframe; reference date is unknown"
+    },
+    {
+      "id": "f-3",
+      "label": "confirmed",
+      "category": "deadline",
+      "quote": "by 20 January",
+      "start": 59,
+      "end": 72,
+      "note": "Absolute deadline date stated",
+      "value": "20 January"
+    },
+    {
+      "id": "m-1",
+      "label": "missing",
+      "category": "scope",
+      "note": "No size or scope quantity stated"
+    },
+    {
+      "id": "m-2",
+      "label": "missing",
+      "category": "feature",
+      "note": "No features or functionality stated"
+    },
+    {
+      "id": "m-3",
+      "label": "missing",
+      "category": "budget",
+      "note": "No budget stated"
+    },
+    {
+      "id": "m-4",
+      "label": "missing",
+      "category": "content",
+      "note": "Not stated who will supply text, images, or assets"
+    },
+    {
+      "id": "m-5",
+      "label": "missing",
+      "category": "design",
+      "note": "No design direction or references stated"
+    },
+    {
+      "id": "m-6",
+      "label": "missing",
+      "category": "technology",
+      "note": "No technology or platform stated"
+    },
+    {
+      "id": "m-7",
+      "label": "missing",
+      "category": "hosting",
+      "note": "No hosting or domain details stated"
+    },
+    {
+      "id": "m-8",
+      "label": "missing",
+      "category": "revisions",
+      "note": "No revision allowance stated"
+    },
+    {
+      "id": "m-9",
+      "label": "missing",
+      "category": "definition_of_done",
+      "note": "No acceptance criteria or sign-off rule stated"
+    }
+  ],
+  "noDetailsFound": false,
+  "brief": [
+    {
+      "key": "deliverable",
+      "label": "Deliverable",
+      "value": "Landing page",
+      "isConfirmed": true
+    },
+    {
+      "key": "scope",
+      "label": "Size and scope",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "feature",
+      "label": "Features",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "deadline",
+      "label": "Deadline",
+      "value": "20 January",
+      "isConfirmed": true
+    },
+    {
+      "key": "budget",
+      "label": "Budget",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "content",
+      "label": "Content supplied by",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "design",
+      "label": "Design direction",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "technology",
+      "label": "Technology",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "hosting",
+      "label": "Hosting and domain",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "revisions",
+      "label": "Revisions",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "definition_of_done",
+      "label": "Definition of done",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "exclusion",
+      "label": "Not included",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    }
+  ],
+  "checklist": [
+    {
+      "id": "chk-1",
+      "text": "Landing page",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "deliverable"
+    },
+    {
+      "id": "chk-2",
+      "text": "To be confirmed: Size and scope",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "scope"
+    },
+    {
+      "id": "chk-3",
+      "text": "To be confirmed: Required features",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "feature"
+    },
+    {
+      "id": "chk-4",
+      "text": "To be confirmed: Budget",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "budget"
+    },
+    {
+      "id": "chk-5",
+      "text": "To be confirmed: Content ownership",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "content"
+    },
+    {
+      "id": "chk-6",
+      "text": "To be confirmed: Design direction and 2 reference sites",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "design"
+    },
+    {
+      "id": "chk-7",
+      "text": "To be confirmed: Technology / platform",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "technology"
+    },
+    {
+      "id": "chk-8",
+      "text": "To be confirmed: Hosting and domain",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "hosting"
+    },
+    {
+      "id": "chk-9",
+      "text": "To be confirmed: Revision rounds",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "revisions"
+    },
+    {
+      "id": "chk-10",
+      "text": "To be confirmed: Acceptance criteria / sign-off",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "definition_of_done"
+    }
+  ],
+  "greeting": "Thanks for the context. Before I draft a formal estimate, I need to clarify a few things:",
+  "questions": [
+    {
+      "id": "q-scope",
+      "category": "scope",
+      "text": "How many pages or sections are you envisioning?",
+      "priority": "first",
+      "triggeredBy": "m-1"
+    },
+    {
+      "id": "q-feature",
+      "category": "feature",
+      "text": "What key functionality should this include?",
+      "priority": "first",
+      "triggeredBy": "m-2"
+    },
+    {
+      "id": "q-budget",
+      "category": "budget",
+      "text": "Do you have a ballpark budget in mind?",
+      "priority": "first",
+      "triggeredBy": "m-3"
+    },
+    {
+      "id": "q-content",
+      "category": "content",
+      "text": "Are you providing written and visual content, or should I include that?",
+      "priority": "next",
+      "triggeredBy": "m-4"
+    },
+    {
+      "id": "q-design",
+      "category": "design",
+      "text": "Could you describe your design preferences or share a few inspiration links?",
+      "priority": "next",
+      "triggeredBy": "m-5"
+    },
+    {
+      "id": "q-technology",
+      "category": "technology",
+      "text": "Do you have an existing system this needs to integrate with?",
+      "priority": "next",
+      "triggeredBy": "m-6"
+    },
+    {
+      "id": "q-hosting",
+      "category": "hosting",
+      "text": "Do you already have a domain and hosting provider, or do you need help setting them up?",
+      "priority": "next",
+      "triggeredBy": "m-7"
+    },
+    {
+      "id": "q-definition_of_done",
+      "category": "definition_of_done",
+      "text": "How should we define project completion?",
+      "priority": "next",
+      "triggeredBy": "m-9"
+    },
+    {
+      "id": "q-revisions",
+      "category": "revisions",
+      "text": "Should I include a specific number of revision rounds?",
+      "priority": "later",
+      "triggeredBy": "m-8"
+    }
+  ]
+}

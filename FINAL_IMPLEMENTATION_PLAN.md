@@ -139,7 +139,7 @@ If time runs short, cut in this exact order:
   - **HOW:** `git checkout main; git pull origin main; npm test; npm run test:report; npm run build`. Record exact baseline output numbers in `PROJECT_STATUS.md`.  
   - **VERIFY:** `npm test` prints `18 passed` (0 failed); `npm run build` exits 0.
 
-- [ ] **0A.2 Freeze 22-sample baseline outputs + regression gate 4 test** · `MUST` · Needs: `0A.1`  
+- [x] **0A.2 Freeze 22-sample baseline outputs + regression gate 4 test** · `MUST` · Needs: `0A.1`  
   - **Files:** `scripts/freeze-baseline.ts` (new), `src/engine/__tests__/baseline/*.json` (new, 22 files), `src/engine/__tests__/baseline.test.ts` (new).  
   - **WHAT:** Create a script to snapshot `analyze(sample.text)` + `buildBrief` + `buildChecklist` + `buildQuestions` for all 22 `SAMPLE_REQUESTS` into JSON, plus a Vitest suite comparing live output against snapshots with an explicit `INTENTIONAL_DIFFS: Record<string, string>` allowlist (empty initially).  
   - **WHY:** Protects against silent regressions when extractors and number rules change in Phases 1–4 (`PRD_v3.md` Gate 4).  
@@ -147,14 +147,14 @@ If time runs short, cut in this exact order:
   - **VERIFY:** `npm test` passes; temporarily alter one rule in `extractors.ts`, confirm `baseline.test.ts` fails with a clear diff, revert.
 
 #### Dev B (Config, CI & Security Gate Lane)
-- [ ] **0B.1 Centralize limits in `src/config.ts`** · `MUST` · Needs: `0A.1`  
+- [x] **0B.1 Centralize limits in `src/config.ts`** · `MUST` · Needs: `0A.1`  
   - **Files:** `src/config.ts` (new), [`src/components/InputView.tsx`](src/components/InputView.tsx), [`src/engine/samples.ts`](src/engine/samples.ts) (if referenced).  
   - **WHAT:** Create `src/config.ts` exporting `MAX_INPUT_CHARS = 5000`, `MIN_INPUT_CHARS = 15`, `COUNTER_WARN_RATIO = 0.9`, `BARE_BUDGET_THRESHOLD = 1000`. Replace hardcoded `5000` and `15` in `InputView.tsx`. Also add a near-limit counter warning style when `text.length >= MAX_INPUT_CHARS * COUNTER_WARN_RATIO`.  
   - **WHY:** Keeps all numeric thresholds in one auditable file (`ARCHITECTURE .md` §9, `PLAN.md` 0.5).  
   - **HOW:** Import constants via `@/config`. Keep `export const MAX_INPUT_CHARS` re-exported or updated cleanly in `InputView.tsx` if any tests import it.  
   - **VERIFY:** Search `src/` for literal `5000` (only `src/config.ts` should define it); `npm run build` & `npm test` pass; `npm run graph:update`.
 
-- [ ] **0B.2 Add GitHub Actions CI workflow & `noNetwork.test.ts` (Gate 5)** · `MUST` · Needs: `0A.1`  
+- [x] **0B.2 Add GitHub Actions CI workflow & `noNetwork.test.ts` (Gate 5)** · `MUST` · Needs: `0A.1`  
   - **Files:** `.github/workflows/ci.yml` (new), `src/engine/__tests__/noNetwork.test.ts` (new).  
   - **WHAT:**  
     1. `.github/workflows/ci.yml`: trigger on `push` & `pull_request` to `main` and `feat/**`; run `npm ci`, `npx tsc --noEmit`, `npm test`, `npm run build`, `npm run graph:check`, `npm run test:report` (upload stdout as CI artifact).  
@@ -163,7 +163,7 @@ If time runs short, cut in this exact order:
   - **HOW:** Walk `src/` with `node:fs` in `noNetwork.test.ts` excluding `__tests__/`.  
   - **VERIFY:** `npm test` passes; temporarily add `fetch("https://x")` in a file, run `npm test` to confirm failure, revert.
 
-- [ ] **0B.3 Dependency & Design Token Audit (`@fontsource`, Tailwind `@theme`)** · `ASK` / `MUST` · Needs: `0A.1`  
+- [x] **0B.3 Dependency & Design Token Audit (`@fontsource`, Tailwind `@theme`)** · `ASK` / `MUST` · Needs: `0A.1` *(semantic tokens added in `src/index.css`; `@fontsource` install remains pending team approval in Phase 4)*  
   - **Files:** [`src/index.css`](src/index.css), [`src/components/statusStyles.ts`](src/components/statusStyles.ts).  
   - **WHAT:**  
     1. Add semantic `@theme` color tokens in `src/index.css` for `confirmed`, `unclear`, `missing`, `conflict`, and `check` (warning amber/plum contrast >= 4.5:1) matching the existing palette (`#713B4B`, `#A65F70`, `#DDAEAD`, `#F7EEE5`, `#221216`, `#3B6B4A`, `#A86D28`).  
@@ -192,7 +192,7 @@ If time runs short, cut in this exact order:
   - **VERIFY:** `npm test` (`baseline.test.ts` shows **0 diffs**), `npm run test:report` (100% integrity), `npm run build`, `npm run graph:update`.
 
 #### Dev A (Numbers Engine Lane — `N1`, `N4`)
-- [ ] **1A.1 Add magnitude & number-word lexicons** · `MUST` · Needs: `1.0`  
+- [x] **1A.1 Add magnitude & number-word lexicons** · `MUST` · Needs: `1.0`  
   - **Files:** [`src/engine/lexicons.ts`](src/engine/lexicons.ts) (or `src/engine/numberLexicon.ts` imported by `lexicons.ts`).  
   - **WHAT:** Define data tables for:  
     - `MAGNITUDE_MULTIPLIERS`: `hundred` (100), `thousand` (1_000), `k` (1_000), `lakh`/`lakhs`/`lac`/`lacs` (100_000), `crore`/`crores` (10_000_000), `million`/`m` (1_000_000).  
@@ -202,7 +202,7 @@ If time runs short, cut in this exact order:
   - **HOW:** Pure exported `Record` / `Set` constants with zero side effects.  
   - **VERIFY:** `npx tsc --noEmit`, `npm run graph:update`.
 
-- [ ] **1A.2 Build `src/engine/numbers.ts` (`readNumber` for `N1` & `N4`)** · `MUST` · Needs: `1A.1`  
+- [x] **1A.2 Build `src/engine/numbers.ts` (`readNumber` for `N1` & `N4`)** · `MUST` · Needs: `1A.1`  
   - **Files:** `src/engine/numbers.ts` (new), `src/engine/__tests__/numbers.test.ts` (new).  
   - **WHAT:** Export pure `parseBudgetPhrase(text, matchStart)` and `extractSpelledOutBudgets(text)` that:  
     1. **N1:** When a digit/decimal (`5`, `1.5`, `2`) is followed by a magnitude word (`5 hundred`, `2 lakh`, `3 crore`, `1.5 million`), returns the **full phrase span `[start, end)`** and normalized value (`500` or `2 lakh` / `₹2 lakh`), **never** partial `"5"` or `"2"`.  
@@ -212,7 +212,7 @@ If time runs short, cut in this exact order:
   - **HOW:** Match currency/keyword prefix + numeric/word core + optional magnitude suffix as one contiguous span so `text.slice(start, end)` equals the exact phrase.  
   - **VERIFY:** Unit tests in `numbers.test.ts`: `"budget is 5 hundred"` (never `"5"`), `"budget is 2 lakh"` (never `"2"`), `"3 crore"`, `"1.5 million"`, `"two thousand pounds budget"` (`Confirmed`), `"I need this done in two weeks for two thousand pounds"` (`budget` Confirmed, `deadline` Unclear), `"5 pages and 5 days"` (no budget flag), `"we have 500 for this"` (still not matched per `V2-9`).
 
-- [ ] **1A.3 Wire `numbers.ts` into `extractBudget()` + guard multi-quote test** · `MUST` · Needs: `1A.2`  
+- [x] **1A.3 Wire `numbers.ts` into `extractBudget()` + guard multi-quote test** · `MUST` · Needs: `1A.2`  
   - **Files:** [`src/engine/extractors.ts`](src/engine/extractors.ts), [`src/engine/__tests__/guard.test.ts`](src/engine/__tests__/guard.test.ts), [`src/engine/samples.ts`](src/engine/samples.ts).  
   - **WHAT:** Update `extractBudget()` to delegate magnitude/spelled-out parsing to `numbers.ts` (preventing `keywordBudgetRe` from capturing only `"5"` ahead of `"hundred"` or `"2"` ahead of `"lakh"`). Add samples `n1-budget-5-hundred`, `n1-budget-2-lakh`, `n4-spelled-out-budget` and multi-quote guard test (2nd quote off by 1 char drops finding).  
   - **WHY:** Prevents `keywordBudgetRe` regex in `extractors.ts` line 340 from greedily matching `\d+` without the trailing magnitude word.  
@@ -227,14 +227,14 @@ If time runs short, cut in this exact order:
   - **HOW:** Pure presentational component using `@theme` tokens and `aria-label` clarity; keep keyboard focus order unchanged.  
   - **VERIFY:** Component renders note chip cleanly; `npm run build` passes; `npm run graph:update`.
 
-- [ ] **1B.2 Add Copy-Failure `role="alert"` notice in `CopyButton.tsx`** · `MUST` · Needs: `0B.1`  
+- [x] **1B.2 Add Copy-Failure `role="alert"` notice in `CopyButton.tsx`** · `MUST` · Needs: `0B.1`  
   - **Files:** `src/hooks/useCopy.ts` (new), [`src/components/CopyButton.tsx`](src/components/CopyButton.tsx).  
   - **WHAT:** Extract `useCopy` hook tracking `status: "idle" | "copied" | "failed"`. Keep `navigator.clipboard.writeText` + `execCommand("copy")` fallback; if both fail, set `"failed"` and show an inline `role="alert"` message beneath/beside the button (`"Could not copy automatically. Select the text and copy manually."`), clearing on next successful copy or unmount.  
   - **WHY:** `PRD_v3.md` §4.1 R3-5 requires honest visible failure handling instead of silent failure.  
   - **HOW:** Add a Vitest unit test (`src/components/__tests__/useCopy.test.ts` or mocking clipboard failure) verifying `"failed"` state triggers.  
   - **VERIFY:** `npm test`, `npm run build`, `npm run graph:update`.
 
-- [ ] **1B.3 Add Root Error Boundary & Safe Analysis Error Banner** · `MUST` · Needs: `0B.1`  
+- [x] **1B.3 Add Root Error Boundary & Safe Analysis Error Banner** · `MUST` · Needs: `0B.1`  
   - **Files:** `src/components/ErrorBoundary.tsx` (new), [`src/main.tsx`](src/main.tsx), [`src/App.tsx`](src/App.tsx), [`src/components/ResultsView.tsx`](src/components/ResultsView.tsx).  
   - **WHAT:**  
     1. Wrap `<App />` in `ErrorBoundary` displaying `"Something went wrong. Your text has not left this browser. Reload to start again."` (`ARCHITECTURE .md` §7.2).  
@@ -361,7 +361,7 @@ If time runs short, cut in this exact order:
   - **HOW:** Reuse `QuotePair.tsx` inside `CheckThisCard.tsx` so highlight/keyboard logic is zero-duplication.  
   - **VERIFY:** Unit tests per category (`deadline`, `budget`, `feature`); visual check of `CheckThisCard` in Unclear group.
 
-- [ ] **3B.2 Non-Latin Language Detection & `LanguageNotice.tsx` (`D10`, `Q3`)** · `MUST` · Needs: `1B.1`  
+- [x] **3B.2 Non-Latin Language Detection & `LanguageNotice.tsx` (`D10`, `Q3`)** · `MUST` · Needs: `1B.1`  
   - **Files:** `src/engine/language.ts` (new), [`src/engine/analyze.ts`](src/engine/analyze.ts) (add `languageNotice: boolean` on `AnalyzeResult`), `src/components/LanguageNotice.tsx` (new), [`src/components/ResultsView.tsx`](src/components/ResultsView.tsx).  
   - **WHAT:**  
     1. `hasNonEnglishNotice(text, presentFindingsCount)`: returns `true` if `> 50%` of letter characters (`\p{L}`) are outside Latin script (`\p{Script=Latin}`), OR if `presentFindingsCount === 0` and any non-Latin letter is present (`PRD_v3.md` Q3).  
@@ -370,7 +370,7 @@ If time runs short, cut in this exact order:
   - **HOW:** Pure Unicode property regex (`/\p{L}/gu`, `/\p{Script=Latin}/u`) — zero dependencies.  
   - **VERIFY:** Unit test: Hindi-script input sets `languageNotice: true`; English `"asdf qwerty"` sets `languageNotice: false`.
 
-- [ ] **3B.3 Replace Home Presets with 3 Judge-Ready Examples (`R3-7`)** · `MUST` · Needs: `1A.3`, `2B.3`  
+- [x] **3B.3 Replace Home Presets with 3 Judge-Ready Examples (`R3-7`)** · `MUST` · Needs: `1A.3`, `2B.3`  
   - **Files:** `src/engine/examples.ts` (new, or updated `PRESET_EXAMPLES` in [`src/components/InputView.tsx`](src/components/InputView.tsx)).  
   - **WHAT:** Provide 3 one-click examples showcasing each Round 3 improvement:  
     1. **Contradiction example** (C1/C2 conflict + correction wording)  

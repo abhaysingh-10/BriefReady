@@ -1,0 +1,360 @@
+{
+  "id": "vague-design-comparisons",
+  "findings": [
+    {
+      "id": "f-1",
+      "label": "unclear",
+      "category": "design",
+      "quote": "sleek",
+      "start": 8,
+      "end": 13,
+      "note": "Vague style term"
+    },
+    {
+      "id": "f-2",
+      "label": "unclear",
+      "category": "design",
+      "quote": "minimal",
+      "start": 15,
+      "end": 22,
+      "note": "Vague style term"
+    },
+    {
+      "id": "f-3",
+      "label": "unclear",
+      "category": "design",
+      "quote": "user-friendly",
+      "start": 24,
+      "end": 37,
+      "note": "Vague UX term without criteria"
+    },
+    {
+      "id": "f-4",
+      "label": "confirmed",
+      "category": "deliverable",
+      "quote": "web app",
+      "start": 38,
+      "end": 45,
+      "note": "Requested deliverable: Web app",
+      "value": "Web app"
+    },
+    {
+      "id": "f-5",
+      "label": "unclear",
+      "category": "design",
+      "quote": "similar to",
+      "start": 46,
+      "end": 56,
+      "note": "Vague reference comparison"
+    },
+    {
+      "id": "f-6",
+      "label": "unclear",
+      "category": "design",
+      "quote": "like Stripe",
+      "start": 68,
+      "end": 79,
+      "note": "Reference comparison without concrete specification"
+    },
+    {
+      "id": "f-7",
+      "label": "unclear",
+      "category": "budget",
+      "quote": "cheap",
+      "start": 91,
+      "end": 96,
+      "note": "Vague budget term without a number"
+    },
+    {
+      "id": "f-8",
+      "label": "unclear",
+      "category": "deadline",
+      "quote": "fast",
+      "start": 101,
+      "end": 105,
+      "note": "No specific deadline date"
+    },
+    {
+      "id": "m-1",
+      "label": "missing",
+      "category": "scope",
+      "note": "No size or scope quantity stated"
+    },
+    {
+      "id": "m-2",
+      "label": "missing",
+      "category": "feature",
+      "note": "No features or functionality stated"
+    },
+    {
+      "id": "m-3",
+      "label": "missing",
+      "category": "content",
+      "note": "Not stated who will supply text, images, or assets"
+    },
+    {
+      "id": "m-4",
+      "label": "missing",
+      "category": "technology",
+      "note": "No technology or platform stated"
+    },
+    {
+      "id": "m-5",
+      "label": "missing",
+      "category": "hosting",
+      "note": "No hosting or domain details stated"
+    },
+    {
+      "id": "m-6",
+      "label": "missing",
+      "category": "revisions",
+      "note": "No revision allowance stated"
+    },
+    {
+      "id": "m-7",
+      "label": "missing",
+      "category": "definition_of_done",
+      "note": "No acceptance criteria or sign-off rule stated"
+    }
+  ],
+  "noDetailsFound": false,
+  "brief": [
+    {
+      "key": "deliverable",
+      "label": "Deliverable",
+      "value": "Web app",
+      "isConfirmed": true
+    },
+    {
+      "key": "scope",
+      "label": "Size and scope",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "feature",
+      "label": "Features",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "deadline",
+      "label": "Deadline",
+      "value": "To be confirmed",
+      "isConfirmed": false,
+      "unclearHints": [
+        "Client wrote \"fast\""
+      ]
+    },
+    {
+      "key": "budget",
+      "label": "Budget",
+      "value": "To be confirmed",
+      "isConfirmed": false,
+      "unclearHints": [
+        "Client wrote \"cheap\""
+      ]
+    },
+    {
+      "key": "content",
+      "label": "Content supplied by",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "design",
+      "label": "Design direction",
+      "value": "To be confirmed",
+      "isConfirmed": false,
+      "unclearHints": [
+        "Client wrote \"sleek\"",
+        "Client wrote \"minimal\"",
+        "Client wrote \"user-friendly\"",
+        "Client wrote \"similar to\"",
+        "Client wrote \"like Stripe\""
+      ]
+    },
+    {
+      "key": "technology",
+      "label": "Technology",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "hosting",
+      "label": "Hosting and domain",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "revisions",
+      "label": "Revisions",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "definition_of_done",
+      "label": "Definition of done",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "exclusion",
+      "label": "Not included",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    }
+  ],
+  "checklist": [
+    {
+      "id": "chk-1",
+      "text": "Web app",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "deliverable"
+    },
+    {
+      "id": "chk-2",
+      "text": "To be confirmed: Size and scope",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "scope"
+    },
+    {
+      "id": "chk-3",
+      "text": "To be confirmed: Required features",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "feature"
+    },
+    {
+      "id": "chk-4",
+      "text": "To be confirmed: Target deadline",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "deadline"
+    },
+    {
+      "id": "chk-5",
+      "text": "To be confirmed: Budget",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "budget"
+    },
+    {
+      "id": "chk-6",
+      "text": "To be confirmed: Content ownership",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "content"
+    },
+    {
+      "id": "chk-7",
+      "text": "To be confirmed: Design direction and 2 reference sites",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "design"
+    },
+    {
+      "id": "chk-8",
+      "text": "To be confirmed: Technology / platform",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "technology"
+    },
+    {
+      "id": "chk-9",
+      "text": "To be confirmed: Hosting and domain",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "hosting"
+    },
+    {
+      "id": "chk-10",
+      "text": "To be confirmed: Revision rounds",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "revisions"
+    },
+    {
+      "id": "chk-11",
+      "text": "To be confirmed: Acceptance criteria / sign-off",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "definition_of_done"
+    }
+  ],
+  "greeting": "I appreciate you outlining this. Before finalizing a proposal, I'd like to confirm a few specifics:",
+  "questions": [
+    {
+      "id": "q-scope",
+      "category": "scope",
+      "text": "Roughly how many pages, screens, or deliverables should this include?",
+      "priority": "first",
+      "triggeredBy": "m-1"
+    },
+    {
+      "id": "q-feature",
+      "category": "feature",
+      "text": "Are there must-have features I should plan for?",
+      "priority": "first",
+      "triggeredBy": "m-2"
+    },
+    {
+      "id": "q-deadline",
+      "category": "deadline",
+      "text": "You mentioned \"fast\". Is there a hard deadline I should plan around?",
+      "priority": "first",
+      "triggeredBy": "f-8"
+    },
+    {
+      "id": "q-budget",
+      "category": "budget",
+      "text": "You mentioned \"cheap\". Could you share the budget range you have in mind?",
+      "priority": "first",
+      "triggeredBy": "f-7"
+    },
+    {
+      "id": "q-content",
+      "category": "content",
+      "text": "Will you be supplying content, or do you need that produced?",
+      "priority": "next",
+      "triggeredBy": "m-3"
+    },
+    {
+      "id": "q-design",
+      "category": "design",
+      "text": "You mentioned \"sleek\", \"minimal\", and \"user-friendly\". What design style resonates with you—any reference examples?",
+      "priority": "next",
+      "triggeredBy": "f-1"
+    },
+    {
+      "id": "q-technology",
+      "category": "technology",
+      "text": "Do you have a preferred platform or tech stack, or are you open to a recommendation?",
+      "priority": "next",
+      "triggeredBy": "m-4"
+    },
+    {
+      "id": "q-hosting",
+      "category": "hosting",
+      "text": "Is hosting and domain part of what you need, or already in place?",
+      "priority": "next",
+      "triggeredBy": "m-5"
+    },
+    {
+      "id": "q-definition_of_done",
+      "category": "definition_of_done",
+      "text": "What needs to happen for you to approve the final deliverable?",
+      "priority": "next",
+      "triggeredBy": "m-7"
+    },
+    {
+      "id": "q-revisions",
+      "category": "revisions",
+      "text": "How many rounds of changes are you expecting?",
+      "priority": "later",
+      "triggeredBy": "m-6"
+    }
+  ]
+}

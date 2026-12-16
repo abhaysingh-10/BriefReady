@@ -3,6 +3,7 @@ import type { Category, NoteId } from "./types";
 export const NOTE_TEXTS: Record<NoteId, string> = {
   laterMayBeCorrection: "The later statement may be a correction.",
   budgetRange: "Budget range.",
+  currencyOrMagnitudeMissing: "Currency or magnitude not stated.",
   singlePageMayNotFit: "A single page may not fit these. Confirm with the client.",
 };
 
@@ -30,6 +31,70 @@ export const SINGLE_PAGE_TENSION_ITEMS = new Set([
   "members area",
   "blog",
 ]);
+
+export const MAGNITUDE_MULTIPLIERS: Record<string, number> = {
+  hundred: 100,
+  thousand: 1_000,
+  k: 1_000,
+  lakh: 100_000,
+  lakhs: 100_000,
+  lac: 100_000,
+  lacs: 100_000,
+  million: 1_000_000,
+  millions: 1_000_000,
+  crore: 10_000_000,
+  crores: 10_000_000,
+};
+
+export const EXTENDED_NUMBER_WORDS: Record<string, number> = {
+  zero: 0,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
+  thirty: 30,
+  forty: 40,
+  fifty: 50,
+  sixty: 60,
+  seventy: 70,
+  eighty: 80,
+  ninety: 90,
+};
+
+export const CURRENCY_WORD_SYMBOLS: Record<string, string> = {
+  rupee: "₹",
+  rupees: "₹",
+  inr: "INR",
+  rs: "Rs.",
+  dollar: "$",
+  dollars: "$",
+  usd: "$",
+  pound: "£",
+  pounds: "£",
+  gbp: "£",
+  euro: "€",
+  euros: "€",
+  eur: "€",
+};
+
+export const UNREADABLE_MAGNITUDE_RE =
+  /^(?:gazillion|bazillion|zillion|something|ish|lakh-?ish|k-?ish)$/i;
 
 export const NUMBER_WORDS: Record<string, number> = {
   one: 1,

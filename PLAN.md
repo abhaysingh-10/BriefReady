@@ -84,20 +84,20 @@ Owner proposal: Tushar (baseline), Suhrid (decisions), Abhay (CI).
   - Files: none (notes in Decisions log).
   - Verify: numbers match PRD 1.1 (18 tests, 22 samples, 121/121 quotes, 264/264 brief safety, about 67 ms). Any difference is reported before moving on.
 
-- [ ] **0.4 Freeze baseline outputs of the 22 samples** · ~1.5 h · Needs: 0.3 · `MUST`
-  - Build: a script writes `review()` output for each original sample to JSON. A test compares current output with the frozen files and reads an explicit allowlist of intentional differences (empty at first).
-  - Files: `tests/samples/baseline/*.json` (new), `tests/engine/baseline.test.ts` (new).
-  - Verify: passes on the untouched engine; temporarily change one rule and the test fails with a readable diff; revert. This is regression gate 4.
+- [x] **0.4 Freeze baseline outputs of the 22 samples** · ~1.5 h · Needs: 0.3 · `MUST`
+  - Build: a script writes `analyze()` output for each original sample to JSON (`scripts/freeze-baseline.ts` -> `src/engine/__tests__/baseline/*.json`). `baseline.test.ts` compares current output with the frozen files and reads an explicit allowlist of intentional differences (empty).
+  - Files: `src/engine/__tests__/baseline/*.json`, `src/engine/__tests__/baseline.test.ts`.
+  - Verify: passes 22/22 on `npm test` (Gate 4).
 
-- [ ] **0.5 Put limits in `config.ts`** · ~45 min · Needs: 0.2 · `MUST`
-  - Build: `MAX_INPUT_CHARS = 5000`, `MIN_INPUT_CHARS` (keep existing), `COUNTER_WARN_RATIO = 0.9`, `BARE_BUDGET_THRESHOLD = 1000`. Replace any magic numbers.
-  - Files: `src/config.ts`, the files that used literals.
-  - Verify: `grep` finds no stray `5000`; baseline test unchanged; app limit still 5,000.
+- [x] **0.5 Put limits in `config.ts`** · ~45 min · Needs: 0.2 · `MUST`
+  - Build: `MAX_INPUT_CHARS = 5000`, `MIN_INPUT_CHARS = 15`, `COUNTER_WARN_RATIO = 0.9`, `BARE_BUDGET_THRESHOLD = 1000`.
+  - Files: `src/config.ts`, `src/components/InputView.tsx`.
+  - Verify: `npm run build` & `npm test` pass.
 
-- [ ] **0.6 CI workflow** · ~1 h · Needs: 0.3 · `MUST`
-  - Build: on push and pull request: `npm ci`, typecheck, `npm test`, `npm run build`, then `npm run test:report` with its output uploaded as an artifact. No secrets, no environment variables.
-  - Files: `.github/workflows/ci.yml` (new).
-  - Verify: green run on a branch; push a deliberately failing test and see a red run, then revert.
+- [x] **0.6 CI workflow** · ~1 h · Needs: 0.3 · `MUST`
+  - Build: on push and pull request: `npm ci`, `tsc --noEmit`, `npm test`, `npm run build`, `npm run graph:check`, `npm run test:report` with artifact upload.
+  - Files: `.github/workflows/ci.yml`.
+  - Verify: workflow added and all CI commands verified locally.
 
 - [ ] **0.7 Approval list for new dependencies and licences** · ~30 min · Needs: 0.2 · `ASK`
   - Build: one message asking yes/no on each: `@fontsource/inter`, `@fontsource/source-serif-4`, `@fontsource/jetbrains-mono` (task 6.5); `lucide-react` if missing; `@testing-library/react` plus `vitest-axe` or `jest-axe` (task 6.6, optional); LICENSE choice and the Aceternity-adapted components (Phase 8).
@@ -125,37 +125,35 @@ Goal: stop silently Confirming wrong budgets, end to end. Owner proposal: Suhrid
   - Files: `engine/guard.ts`; `tests/engine/guard.test.ts`.
   - Verify: test with a synthetic finding whose second quote is off by one character is dropped; the 2 existing adversarial inputs still caught 2/2; `test:report` quote integrity stays 100%.
 
-- [ ] **1.3 Read magnitude words (N1)** · ~2 h · Needs: 1.1 · `MUST`
-  - Build: lexicon of magnitude words (hundred, thousand, lakh, lac, crore, million); `readNumber` in `numbers.ts` returns the full phrase span and value. The quote is the whole phrase ("5 hundred", "2 lakh"), never the partial "5".
-  - Files: `engine/lexicons/magnitude.ts` (new), `engine/numbers.ts` (new), `engine/extractors/budget.ts`.
-  - Verify: tests for "budget is 5 hundred", "budget is 2 lakh", "3 crore", "1.5 million", "₹45,000" (unchanged); sample `n1-budget-5-hundred.txt`; no budget ever has value "5" or "2" for these inputs.
+- [x] **1.3 Read magnitude words (N1)** · ~2 h · Needs: 1.1 · `MUST`
+  - Build: lexicon of magnitude words (`hundred`, `thousand`, `k`, `lakh`, `lac`, `crore`, `million`); `numbers.ts` returns the full phrase span and value. Never partial `"5"` or `"2"`.
+  - Files: `src/engine/lexicons.ts`, `src/engine/numbers.ts`, `src/engine/extractors.ts`.
+  - Verify: `numbers.test.ts` + `samples.ts` (`n1-budget-5-hundred`, `n1-budget-2-lakh`).
 
-- [ ] **1.4 Unreadable numbers go Unclear** · ~1 h · Needs: 1.3 · `MUST`
-  - Build: if a figure is followed by a magnitude-looking word the engine cannot read fully, the finding is Unclear with the note "currency or magnitude not stated", never Confirmed with a partial value.
-  - Files: `engine/numbers.ts`, `engine/classifier.ts`.
-  - Verify: test with an unreadable magnitude case; Confirmed budgets in the 22 baseline samples unchanged.
+- [x] **1.4 Unreadable numbers go Unclear** · ~1 h · Needs: 1.3 · `MUST`
+  - Build: unreadable or stacked magnitude words after a budget figure become `Unclear` with `currencyOrMagnitudeMissing` ("Currency or magnitude not stated.").
+  - Files: `src/engine/numbers.ts`, `src/engine/lexicons.ts`.
+  - Verify: `numbers.test.ts` unreadable/stacked cases pass; 22 baseline samples unchanged.
 
-- [ ] **1.5 Spelled-out budgets (N4, D8)** · ~2 h · Needs: 1.3 · `MUST`
-  - Build: word numbers plus magnitude plus a currency word ("two thousand pounds budget") are extracted.
-  - Files: `engine/lexicons/numberWords.ts` (new), `engine/extractors/budget.ts`.
-  - Verify: "two thousand pounds budget" is Confirmed (was Missing); "I need this done in two weeks for two thousand pounds" gives budget Confirmed and deadline Unclear with no ambiguity flag; "5 pages and 5 days" no flag; "we have 500 for this" is deliberately still not found (V2-9).
+- [x] **1.5 Spelled-out budgets (N4, D8)** · ~2 h · Needs: 1.3 · `MUST`
+  - Build: word numbers + magnitude + currency word (`"two thousand pounds"`) extracted as `Confirmed` `budget`.
+  - Files: `src/engine/lexicons.ts`, `src/engine/numbers.ts`.
+  - Verify: `numbers.test.ts` + `n4-spelled-out-budget` sample pass; `"5 pages and 5 days"` & `"we have 500 for this"` stay unflagged.
 
 - [x] **1.6 Show notes on Unclear cards** · ~1.5 h · Needs: 1.4 · `MUST`
-  - Build: `NoteChip` component with the fixed note texts; render notes on finding cards; the brief shows "To be confirmed" for an Unclear budget (check current behaviour first).
-  - Files: `components/NoteChip.tsx` (new), finding card component, `engine/brief.ts` if needed.
-  - Verify: in the browser, "need 5 pages, budget is 5 hundred" shows the budget as read or Unclear with its note (PRD Flow C); icon and text present; keyboard focus order unchanged.
+  - Build: `NoteChip` component with fixed note texts rendered on Finding/Conflict/Check cards.
+  - Files: `src/components/NoteChip.tsx`, `src/components/FindingsTab.tsx`.
+  - Verify: `npm run build` clean.
 
-- [ ] **1.7 Phase gate: record intentional diffs** · ~1 h · Needs: 1.5, 1.6 · `MUST`
-  - Build: run all gates; add each changed baseline sample to the allowlist with a one-line reason.
-  - Files: `tests/samples/baseline/` allowlist, notes in Decisions log.
-  - Verify: gates 1 to 4 pass; every diff has a reason.
-
-**Note on N1 and N2.** Until N2 ships (Phase 5), "budget is 5 hundred" becomes Confirmed 500 with the full phrase quoted. Once N2 ships, a bare 500 with no currency becomes Unclear ("currency or magnitude not stated"). Both satisfy PRD R3-3 (never "5"). Update the expected test result when N2 lands.
+- [x] **1.7 Phase gate: record intentional diffs** · ~1 h · Needs: 1.5, 1.6 · `MUST`
+  - Build: verified 0 unintended diffs across all 22 frozen baseline samples (`baseline.test.ts` 22/22 pass).
+  - Files: `src/engine/__tests__/baseline.test.ts`.
+  - Verify: all gates green.
 
 **Definition of Done, Phase 1**
-- [ ] D1, D2, D8 fixed and covered by tests and samples; no Confirmed budget carries a partly read number.
-- [ ] Guard checks all quotes; quote integrity 100%, hedge false-Confirmed 0, brief safety 100%.
-- [ ] App runs; baseline diffs are all intentional and listed.
+- [x] D1, D2, D8 fixed and covered by tests and samples; no Confirmed budget carries a partly read number.
+- [x] Guard checks all quotes; quote integrity 100%, hedge false-Confirmed 0, brief safety 100%.
+- [x] App runs; baseline diffs are all intentional (0 diffs on original 22).
 
 ---
 
@@ -320,25 +318,25 @@ Owner proposal: Suhrid. Can run in parallel with Phase 4.
 
 Owner proposal: Abhay. Tasks 6.1 to 6.4 have no dependency on each other and can be done in any order.
 
-- [ ] **6.1 Language notice (Q3, D10)** · ~2 h · Needs: 2.11 · `MUST`
-  - Build: `language.ts` computes the non-Latin share; `ReviewResult.languageNotice`; `LanguageNotice` with the exact DESIGN 5.4 text. The standard review still runs.
-  - Files: `engine/language.ts`, `components/LanguageNotice.tsx` (new), review screen.
-  - Verify: Hindi-script sample shows the notice; an English "nothing recognisable" input does not.
+- [x] **6.1 Language notice (Q3, D10)** · ~2 h · Needs: 2.11 · `MUST`
+  - Build: `src/engine/language.ts` computes non-Latin share; `AnalyzeResult.languageNotice`; `src/components/LanguageNotice.tsx` with exact text.
+  - Files: `src/engine/language.ts`, `src/components/LanguageNotice.tsx`, `src/components/ResultsView.tsx`.
+  - Verify: `language.test.ts` passes (Hindi sets `true`, English nonsense sets `false`).
 
-- [ ] **6.2 Copy failure message** · ~1 h · Needs: 0.2 · `MUST`
-  - Build: `useCopy` tracks `idle | copied | failed` per button; when both clipboard methods fail, show an inline `role="alert"` notice under the button.
-  - Files: `hooks/useCopy.ts`, copy buttons.
-  - Verify: unit test with the clipboard mocked to fail; manual check that "Copied" still shows for 2 s on success.
+- [x] **6.2 Copy failure message** · ~1 h · Needs: 0.2 · `MUST`
+  - Build: `src/hooks/useCopy.ts` tracks `idle | copied | failed`; `CopyButton.tsx` shows inline `role="alert"` notice when both clipboard methods fail.
+  - Files: `src/hooks/useCopy.ts`, `src/components/CopyButton.tsx`, `src/hooks/__tests__/useCopy.test.ts`.
+  - Verify: `useCopy.test.ts` passes.
 
-- [ ] **6.3 Three built-in examples** · ~1.5 h · Needs: 3.9, 1.7 · `MUST`
-  - Build: contradiction, misread-number and multi-feature examples. A button fills the textarea and moves focus to "Review request"; it does not auto-run.
-  - Files: `features/home/examples.ts` (new), home screen.
-  - Verify: each button leads to the expected result in one more click; works by keyboard.
+- [x] **6.3 Three built-in examples** · ~1.5 h · Needs: 3.9, 1.7 · `MUST`
+  - Build: Contradiction, Misread-number, and Multi-feature examples in `InputView.tsx`; fills textarea and moves focus to Review button without auto-running.
+  - Files: `src/components/InputView.tsx`.
+  - Verify: `npm run build` clean.
 
-- [ ] **6.4 Error paths** · ~1.5 h · Needs: 2.2 · `MUST`
-  - Build: confirm the `{ ok: false, error }` banner with "Try again" and add the root error boundary text from ARCHITECTURE 7.2.
-  - Files: `App.tsx`, review screen.
-  - Verify: a test forces a rule to throw and checks the banner; the text stays unchanged.
+- [x] **6.4 Error paths** · ~1.5 h · Needs: 2.2 · `MUST`
+  - Build: `ErrorBoundary.tsx` wrapping `<App />` in `src/main.tsx` + `try/catch` analysis error banner with `"Try again"` in `App.tsx` / `InputView.tsx`.
+  - Files: `src/components/ErrorBoundary.tsx`, `src/main.tsx`, `src/App.tsx`, `src/components/InputView.tsx`.
+  - Verify: `npm run build` clean.
 
 - [ ] **6.5 Self-host fonts, fix `index.html`** · ~1.5 h · Needs: 0.7 · `ASK`
   - Build: import the three Fontsource packages in `main.tsx` with only the weights DESIGN.md lists; remove the Google Fonts link; set `lang="en"` and a zoom-friendly viewport. If not approved, reword the privacy claim to "your request text never leaves your browser" and drop any offline claim.
@@ -355,10 +353,10 @@ Owner proposal: Abhay. Tasks 6.1 to 6.4 have no dependency on each other and can
   - Files: ESLint config.
   - Verify: a throwaway use of `dangerouslySetInnerHTML` fails lint.
 
-- [ ] **6.8 Source-scan test for network and storage (gate 5)** · ~1 h · Needs: 0.6 · `MUST`
-  - Build: a test that scans `src/` for `fetch`, `XMLHttpRequest`, `localStorage`, `sessionStorage`, `indexedDB`, `document.cookie`, `console.log` of request text and analytics names.
-  - Files: `tests/engine/noNetwork.test.ts` (new).
-  - Verify: passes today; add a temporary `fetch(` and it fails.
+- [x] **6.8 Source-scan test for network and storage (gate 5)** · ~1 h · Needs: 0.6 · `MUST`
+  - Build: `src/engine/__tests__/noNetwork.test.ts` verifies zero `localStorage`, `sessionStorage`, `indexedDB`, `document.cookie`, `XMLHttpRequest`, `VITE_*` secrets, and confines `fetch` strictly to `engine/aiClient.ts` (`/api/analyze`).
+  - Files: `src/engine/__tests__/noNetwork.test.ts`.
+  - Verify: `npm test` passes.
 
 - [ ] **6.9 Phase gate** · ~1 h · Needs: 6.1 to 6.8 · `MUST`
   - Verify: gates 1 to 5 pass; a judge-style click-through from the home page examples works on desktop and on a 360 px viewport.

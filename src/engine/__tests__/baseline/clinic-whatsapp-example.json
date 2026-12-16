@@ -1,0 +1,351 @@
+{
+  "id": "clinic-whatsapp-example",
+  "findings": [
+    {
+      "id": "f-1",
+      "label": "unclear",
+      "category": "design",
+      "quote": "professional",
+      "start": 14,
+      "end": 26,
+      "note": "Vague style term"
+    },
+    {
+      "id": "f-2",
+      "label": "confirmed",
+      "category": "deliverable",
+      "quote": "website",
+      "start": 27,
+      "end": 34,
+      "note": "Requested deliverable: Website",
+      "value": "Website"
+    },
+    {
+      "id": "f-3",
+      "label": "confirmed",
+      "category": "scope",
+      "quote": "five pages",
+      "start": 40,
+      "end": 50,
+      "note": "Explicit scope quantity: 5 pages",
+      "value": "5 pages"
+    },
+    {
+      "id": "f-4",
+      "label": "confirmed",
+      "category": "feature",
+      "quote": "WhatsApp button",
+      "start": 52,
+      "end": 67,
+      "note": "Requested feature: WhatsApp button",
+      "value": "WhatsApp button"
+    },
+    {
+      "id": "f-5",
+      "label": "confirmed",
+      "category": "feature",
+      "quote": "map",
+      "start": 69,
+      "end": 72,
+      "note": "Requested feature: Map",
+      "value": "Map"
+    },
+    {
+      "id": "f-6",
+      "label": "confirmed",
+      "category": "feature",
+      "quote": "appointment booking",
+      "start": 78,
+      "end": 97,
+      "note": "Requested feature: Appointment booking",
+      "value": "Appointment booking"
+    },
+    {
+      "id": "f-7",
+      "label": "confirmed",
+      "category": "exclusion",
+      "quote": "No shop",
+      "start": 99,
+      "end": 106,
+      "note": "Explicitly excluded: E-commerce store",
+      "value": "No e-commerce store"
+    },
+    {
+      "id": "f-8",
+      "label": "unclear",
+      "category": "feature",
+      "quote": "Maybe a gallery",
+      "start": 115,
+      "end": 130,
+      "note": "Hedged by \"Maybe\""
+    },
+    {
+      "id": "f-9",
+      "label": "unclear",
+      "category": "deadline",
+      "quote": "next week",
+      "start": 139,
+      "end": 148,
+      "note": "Relative timeframe; reference date is unknown"
+    },
+    {
+      "id": "f-10",
+      "label": "confirmed",
+      "category": "budget",
+      "quote": "₹15000",
+      "start": 157,
+      "end": 163,
+      "note": "Explicit budget stated",
+      "value": "₹15000"
+    },
+    {
+      "id": "m-1",
+      "label": "missing",
+      "category": "content",
+      "note": "Not stated who will supply text, images, or assets"
+    },
+    {
+      "id": "m-2",
+      "label": "missing",
+      "category": "technology",
+      "note": "No technology or platform stated"
+    },
+    {
+      "id": "m-3",
+      "label": "missing",
+      "category": "hosting",
+      "note": "No hosting or domain details stated"
+    },
+    {
+      "id": "m-4",
+      "label": "missing",
+      "category": "revisions",
+      "note": "No revision allowance stated"
+    },
+    {
+      "id": "m-5",
+      "label": "missing",
+      "category": "definition_of_done",
+      "note": "No acceptance criteria or sign-off rule stated"
+    }
+  ],
+  "noDetailsFound": false,
+  "brief": [
+    {
+      "key": "deliverable",
+      "label": "Deliverable",
+      "value": "Website",
+      "isConfirmed": true
+    },
+    {
+      "key": "scope",
+      "label": "Size and scope",
+      "value": "5 pages",
+      "isConfirmed": true
+    },
+    {
+      "key": "feature",
+      "label": "Features",
+      "value": "WhatsApp button, Map, Appointment booking",
+      "isConfirmed": true
+    },
+    {
+      "key": "deadline",
+      "label": "Deadline",
+      "value": "To be confirmed",
+      "isConfirmed": false,
+      "unclearHints": [
+        "Client wrote \"next week\""
+      ]
+    },
+    {
+      "key": "budget",
+      "label": "Budget",
+      "value": "₹15000",
+      "isConfirmed": true
+    },
+    {
+      "key": "content",
+      "label": "Content supplied by",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "design",
+      "label": "Design direction",
+      "value": "To be confirmed",
+      "isConfirmed": false,
+      "unclearHints": [
+        "Client wrote \"professional\""
+      ]
+    },
+    {
+      "key": "technology",
+      "label": "Technology",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "hosting",
+      "label": "Hosting and domain",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "revisions",
+      "label": "Revisions",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "definition_of_done",
+      "label": "Definition of done",
+      "value": "To be confirmed",
+      "isConfirmed": false
+    },
+    {
+      "key": "exclusion",
+      "label": "Not included",
+      "value": "No e-commerce store",
+      "isConfirmed": true
+    }
+  ],
+  "checklist": [
+    {
+      "id": "chk-1",
+      "text": "Website",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "deliverable"
+    },
+    {
+      "id": "chk-2",
+      "text": "5 pages",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "scope"
+    },
+    {
+      "id": "chk-3",
+      "text": "WhatsApp button",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "feature"
+    },
+    {
+      "id": "chk-4",
+      "text": "Map",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "feature"
+    },
+    {
+      "id": "chk-5",
+      "text": "Appointment booking",
+      "checked": false,
+      "isConfirmed": true,
+      "category": "feature"
+    },
+    {
+      "id": "chk-6",
+      "text": "To be confirmed: Target deadline",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "deadline"
+    },
+    {
+      "id": "chk-7",
+      "text": "To be confirmed: Content ownership",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "content"
+    },
+    {
+      "id": "chk-8",
+      "text": "To be confirmed: Design direction and 2 reference sites",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "design"
+    },
+    {
+      "id": "chk-9",
+      "text": "To be confirmed: Technology / platform",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "technology"
+    },
+    {
+      "id": "chk-10",
+      "text": "To be confirmed: Hosting and domain",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "hosting"
+    },
+    {
+      "id": "chk-11",
+      "text": "To be confirmed: Revision rounds",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "revisions"
+    },
+    {
+      "id": "chk-12",
+      "text": "To be confirmed: Acceptance criteria / sign-off",
+      "checked": false,
+      "isConfirmed": false,
+      "category": "definition_of_done"
+    }
+  ],
+  "greeting": "Great overview—thank you. Before I finalize pricing and timeline, let me verify a few points:",
+  "questions": [
+    {
+      "id": "q-deadline",
+      "category": "deadline",
+      "text": "You mentioned \"next week\". What date do you need this completed and launched by?",
+      "priority": "first",
+      "triggeredBy": "f-9"
+    },
+    {
+      "id": "q-content",
+      "category": "content",
+      "text": "Do you have all the copy and visuals ready, or should that be part of the scope?",
+      "priority": "next",
+      "triggeredBy": "m-1"
+    },
+    {
+      "id": "q-design",
+      "category": "design",
+      "text": "You mentioned \"professional\". Which websites inspire the look and feel you're after?",
+      "priority": "next",
+      "triggeredBy": "f-1"
+    },
+    {
+      "id": "q-technology",
+      "category": "technology",
+      "text": "Are there technology requirements, or should I suggest the best fit?",
+      "priority": "next",
+      "triggeredBy": "m-2"
+    },
+    {
+      "id": "q-hosting",
+      "category": "hosting",
+      "text": "Do you already have a domain and hosting provider, or do you need help setting them up?",
+      "priority": "next",
+      "triggeredBy": "m-3"
+    },
+    {
+      "id": "q-definition_of_done",
+      "category": "definition_of_done",
+      "text": "What criteria define success and sign-off for you?",
+      "priority": "next",
+      "triggeredBy": "m-5"
+    },
+    {
+      "id": "q-revisions",
+      "category": "revisions",
+      "text": "What revision count feels right for this project?",
+      "priority": "later",
+      "triggeredBy": "m-4"
+    }
+  ]
+}

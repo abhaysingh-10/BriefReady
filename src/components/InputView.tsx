@@ -1,28 +1,32 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
+import {
+  COUNTER_WARN_RATIO,
+  MAX_INPUT_CHARS,
+  MIN_INPUT_CHARS,
+} from "@/config";
 
-export const MAX_INPUT_CHARS = 5000;
-export const MIN_INPUT_CHARS = 15;
+export { MAX_INPUT_CHARS, MIN_INPUT_CHARS };
 
 export const EXAMPLE_REQUEST =
   "Hi, we need a modern, clean website for our dental clinic with about 5 pages and a contact form. Maybe an appointment booking option too, no blog needed. Can you launch it by Friday or asap? Budget is around ₹25,000. I'll send all photos and clinic text.";
 
 const PRESET_EXAMPLES: { title: string; summary: string; text: string }[] = [
   {
-    title: "Contradictory scope & login",
-    summary: "Flags conflicting page counts and include-vs-exclude login",
+    title: "Contradiction example",
+    summary: "Conflicting page counts, correction wording, and login vs. no login",
     text: "I need a 5 page website with a contact form, no login. Actually make it 12 pages, and users must be able to log in. Budget is ₹45,000, deadline 2027-01-20.",
   },
   {
-    title: "Vague clinic request",
-    summary: "Mix of confirmed scope, hedged features, and relative dates",
-    text: EXAMPLE_REQUEST,
+    title: "Misread-number example",
+    summary: "Magnitude word budget ('5 hundred' & '2 lakh') without partial-digit guesses",
+    text: "I need 5 pages for a clinic site. The budget is 5 hundred, or we can check 2 lakh options later. Need it by Friday.",
   },
   {
-    title: "Hedged budget and revisions",
-    summary: "Budget range, subjective design terms, and unclear sign-off",
-    text: "Looking for a sleek, minimal portfolio website with maybe 6 pages and a gallery. Budget is Rs. 15,000 - 20,000, launch next week. Revisions until I am happy.",
+    title: "Multi-feature example",
+    summary: "Multiple features, role-labelled deposit/total budgets, and clear deadline",
+    text: "I need a contact form. Photo gallery would be great. Also a blog section. 5 pages, by 20 January. Need a deposit of ₹10,000 and total budget of ₹50,000.",
   },
 ];
 
@@ -49,6 +53,8 @@ type InputViewProps = {
   wasTruncated: boolean;
   onTruncatedChange: (truncated: boolean) => void;
   isAnalyzing: boolean;
+  analysisError?: string | null;
+  onDismissAnalysisError?: () => void;
 };
 
 export function InputView({
@@ -59,9 +65,12 @@ export function InputView({
   wasTruncated,
   onTruncatedChange,
   isAnalyzing,
+  analysisError,
+  onDismissAnalysisError,
 }: InputViewProps) {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
+  const reviewButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     const raw = e.target.value;
@@ -80,8 +89,11 @@ export function InputView({
   const applyPreset = (presetText: string) => {
     setValidationError(null);
     setConfirmOverwrite(false);
+    onDismissAnalysisError?.();
     onTruncatedChange(false);
     onTextChange(presetText);
+    // Move keyboard focus to Review button without auto-running (R3-7)
+    window.setTimeout(() => reviewButtonRef.current?.focus(), 0);
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -175,8 +187,20 @@ export function InputView({
                   >
                     Client message
                   </label>
-                  <span className="font-mono text-xs font-medium text-[#713B4B]">
+                  <span
+                    className={`font-mono text-xs font-medium ${
+                      text.length >= MAX_INPUT_CHARS
+                        ? "text-[#B4232C]"
+                        : text.length >= MAX_INPUT_CHARS * COUNTER_WARN_RATIO
+                          ? "text-warning"
+                          : "text-[#713B4B]"
+                    }`}
+                  >
                     {text.length.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()}
+                    {text.length >= MAX_INPUT_CHARS * COUNTER_WARN_RATIO &&
+                    text.length < MAX_INPUT_CHARS
+                      ? " (Approaching limit)"
+                      : ""}
                   </span>
                 </div>
 
@@ -205,6 +229,22 @@ export function InputView({
                   >
                     {validationError}
                   </p>
+                )}
+
+                {analysisError && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B4232C]/60 bg-[#FDE8E8] px-4 py-2.5 text-xs font-medium text-[#B4232C]"
+                  >
+                    <span>{analysisError}</span>
+                    <button
+                      type="button"
+                      onClick={() => onSubmitReview()}
+                      className="rounded-lg bg-[#713B4B] px-3 py-1 font-semibold text-white hover:bg-[#5B2D3B] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                    >
+                      Try again
+                    </button>
+                  </div>
                 )}
 
                 {confirmOverwrite && (
@@ -239,6 +279,7 @@ export function InputView({
               <div className="space-y-3 pt-1">
                 <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
                   <button
+                    ref={reviewButtonRef}
                     type="submit"
                     disabled={isAnalyzing}
                     aria-busy={isAnalyzing}
