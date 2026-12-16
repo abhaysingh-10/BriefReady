@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { AnimatedTabs, type TabItem } from "@/components/ui/animated-tabs";
 import type {
@@ -8,7 +8,7 @@ import type {
 } from "@/engine/types";
 import { BriefTab } from "./BriefTab";
 import { ChecklistTab } from "./ChecklistTab";
-import { FindingsTab } from "./FindingsTab";
+import { FindingsTab, type FindingSelection } from "./FindingsTab";
 import { OriginalPanel } from "./OriginalPanel";
 import { QuestionsTab, type EditableQuestion } from "./QuestionsTab";
 import { SummaryBar } from "./SummaryBar";
@@ -55,9 +55,10 @@ export function ResultsView({
   onStartOver,
 }: ResultsViewProps) {
   const [activeTab, setActiveTab] = useState<ResultTabId>("findings");
-  const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<FindingSelection | null>(null);
   const [originalScrollTrigger, setOriginalScrollTrigger] = useState(0);
   const [cardScrollTrigger, setCardScrollTrigger] = useState(0);
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (analysis.guard.dropped.length > 0) {
@@ -68,14 +69,34 @@ export function ResultsView({
     }
   }, [analysis.guard.dropped]);
 
-  const handleSelectFromOriginal = (id: string) => {
-    setSelectedFindingId(id);
+  useEffect(() => {
+    if (!selection) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelection(null);
+        lastTriggerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selection]);
+
+  const captureFocusTrigger = () => {
+    if (document.activeElement instanceof HTMLElement) {
+      lastTriggerRef.current = document.activeElement;
+    }
+  };
+
+  const handleSelectFromOriginal = (next: FindingSelection) => {
+    captureFocusTrigger();
+    setSelection(next);
     setActiveTab("findings");
     setCardScrollTrigger((c) => c + 1);
   };
 
-  const handleSelectFromFindings = (id: string) => {
-    setSelectedFindingId(id);
+  const handleSelectFromFindings = (next: FindingSelection) => {
+    captureFocusTrigger();
+    setSelection(next);
     setOriginalScrollTrigger((c) => c + 1);
   };
 
@@ -96,6 +117,16 @@ export function ResultsView({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            {selection && (
+              <button
+                type="button"
+                onClick={() => setSelection(null)}
+                className="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold text-[#5A3E46] hover:text-[#713B4B] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+              >
+                Clear selection
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onEditRequest}
@@ -116,14 +147,19 @@ export function ResultsView({
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 space-y-6">
-        <SummaryBar findings={analysis.findings} guard={analysis.guard} />
+        <SummaryBar
+          findings={analysis.findings}
+          guard={analysis.guard}
+          mode={analysis.mode}
+          fallbackReason={analysis.fallbackReason}
+        />
 
         <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5 min-w-0">
             <OriginalPanel
               text={text}
               findings={analysis.findings}
-              selectedFindingId={selectedFindingId}
+              selection={selection}
               scrollTrigger={originalScrollTrigger}
               onSelectFinding={handleSelectFromOriginal}
             />
@@ -145,9 +181,10 @@ export function ResultsView({
                 <FindingsTab
                   findings={analysis.findings}
                   noDetailsFound={analysis.noDetailsFound}
-                  selectedFindingId={selectedFindingId}
+                  selection={selection}
                   scrollTrigger={cardScrollTrigger}
                   onSelectFinding={handleSelectFromFindings}
+                  onJumpToQuestions={() => setActiveTab("questions")}
                 />
               )}
 

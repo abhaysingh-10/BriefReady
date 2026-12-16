@@ -1,0 +1,946 @@
+{
+  "schemaVersion": 1,
+  "moduleCount": 44,
+  "modules": [
+    {
+      "filePath": "api/analyze.ts",
+      "role": "api",
+      "lines": 314,
+      "exports": [
+        "RawAiFinding",
+        "RawAiConflict",
+        "RawAiResponse",
+        "analyzeWithGroqServer",
+        "handler"
+      ],
+      "internalImports": [],
+      "externalImports": [
+        "node:http"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/App.tsx",
+      "role": "app-entry",
+      "lines": 170,
+      "exports": [
+        "App",
+        "default"
+      ],
+      "internalImports": [
+        "src/components/InputView.tsx",
+        "src/components/QuestionsTab.tsx",
+        "src/components/ResultsView.tsx",
+        "src/engine/index.ts"
+      ],
+      "externalImports": [
+        "react"
+      ],
+      "importedBy": [
+        "src/main.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/BrandLogo.tsx",
+      "role": "ui-component",
+      "lines": 120,
+      "exports": [
+        "BrandLogo"
+      ],
+      "internalImports": [
+        "src/lib/useReducedMotion.ts",
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "motion/react"
+      ],
+      "importedBy": [
+        "src/components/InputView.tsx",
+        "src/components/ResultsView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/BriefTab.tsx",
+      "role": "ui-component",
+      "lines": 83,
+      "exports": [
+        "BriefTab"
+      ],
+      "internalImports": [
+        "src/components/CopyButton.tsx",
+        "src/engine/generators.ts",
+        "src/engine/types.ts",
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "lucide-react"
+      ],
+      "importedBy": [
+        "src/components/ResultsView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/ChecklistTab.tsx",
+      "role": "ui-component",
+      "lines": 114,
+      "exports": [
+        "ChecklistTab"
+      ],
+      "internalImports": [
+        "src/components/CopyButton.tsx",
+        "src/engine/generators.ts",
+        "src/engine/types.ts",
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "react"
+      ],
+      "importedBy": [
+        "src/components/ResultsView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/CheckThisCard.tsx",
+      "role": "ui-component",
+      "lines": 96,
+      "exports": [
+        "CheckThisCard"
+      ],
+      "internalImports": [
+        "src/components/NoteChip.tsx",
+        "src/components/QuotePair.tsx",
+        "src/components/statusStyles.ts",
+        "src/engine/types.ts",
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "lucide-react"
+      ],
+      "importedBy": [
+        "src/components/FindingsTab.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/ConflictCard.tsx",
+      "role": "ui-component",
+      "lines": 99,
+      "exports": [
+        "ConflictCard"
+      ],
+      "internalImports": [
+        "src/components/NoteChip.tsx",
+        "src/components/QuotePair.tsx",
+        "src/components/statusStyles.ts",
+        "src/engine/types.ts",
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "lucide-react"
+      ],
+      "importedBy": [
+        "src/components/FindingsTab.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/CopyButton.tsx",
+      "role": "ui-component",
+      "lines": 80,
+      "exports": [
+        "CopyButton"
+      ],
+      "internalImports": [
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "react"
+      ],
+      "importedBy": [
+        "src/components/BriefTab.tsx",
+        "src/components/ChecklistTab.tsx",
+        "src/components/QuestionsTab.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/FindingsTab.tsx",
+      "role": "ui-component",
+      "lines": 272,
+      "exports": [
+        "FindingSelection",
+        "FindingsTab"
+      ],
+      "internalImports": [
+        "src/components/CheckThisCard.tsx",
+        "src/components/ConflictCard.tsx",
+        "src/components/NoteChip.tsx",
+        "src/components/statusStyles.ts",
+        "src/components/ui/card-spotlight.tsx",
+        "src/engine/types.ts",
+        "src/lib/useReducedMotion.ts",
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "react"
+      ],
+      "importedBy": [
+        "src/components/OriginalPanel.tsx",
+        "src/components/ResultsView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/InputView.tsx",
+      "role": "ui-component",
+      "lines": 430,
+      "exports": [
+        "MAX_INPUT_CHARS",
+        "MIN_INPUT_CHARS",
+        "EXAMPLE_REQUEST",
+        "InputView"
+      ],
+      "internalImports": [
+        "src/components/BrandLogo.tsx",
+        "src/components/ui/text-generate-effect.tsx"
+      ],
+      "externalImports": [
+        "react"
+      ],
+      "importedBy": [
+        "src/App.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/NoteChip.tsx",
+      "role": "ui-component",
+      "lines": 20,
+      "exports": [
+        "NoteChip"
+      ],
+      "internalImports": [
+        "src/engine/index.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "lucide-react"
+      ],
+      "importedBy": [
+        "src/components/CheckThisCard.tsx",
+        "src/components/ConflictCard.tsx",
+        "src/components/FindingsTab.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/OriginalPanel.tsx",
+      "role": "ui-component",
+      "lines": 248,
+      "exports": [
+        "OriginalPanel"
+      ],
+      "internalImports": [
+        "src/components/FindingsTab.tsx",
+        "src/components/statusStyles.ts",
+        "src/engine/types.ts",
+        "src/lib/useReducedMotion.ts",
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "react"
+      ],
+      "importedBy": [
+        "src/components/ResultsView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/QuestionsTab.tsx",
+      "role": "ui-component",
+      "lines": 169,
+      "exports": [
+        "EditableQuestion",
+        "QuestionsTab"
+      ],
+      "internalImports": [
+        "src/components/CopyButton.tsx",
+        "src/components/statusStyles.ts",
+        "src/engine/generators.ts",
+        "src/engine/types.ts",
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/App.tsx",
+        "src/components/ResultsView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/QuotePair.tsx",
+      "role": "ui-component",
+      "lines": 63,
+      "exports": [
+        "QuotePair"
+      ],
+      "internalImports": [
+        "src/engine/types.ts",
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "lucide-react"
+      ],
+      "importedBy": [
+        "src/components/CheckThisCard.tsx",
+        "src/components/ConflictCard.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/ResultsView.tsx",
+      "role": "ui-component",
+      "lines": 225,
+      "exports": [
+        "ResultTabId",
+        "ResultsView"
+      ],
+      "internalImports": [
+        "src/components/BrandLogo.tsx",
+        "src/components/BriefTab.tsx",
+        "src/components/ChecklistTab.tsx",
+        "src/components/FindingsTab.tsx",
+        "src/components/OriginalPanel.tsx",
+        "src/components/QuestionsTab.tsx",
+        "src/components/SummaryBar.tsx",
+        "src/components/ui/animated-tabs.tsx",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "react"
+      ],
+      "importedBy": [
+        "src/App.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/statusStyles.ts",
+      "role": "ui-component",
+      "lines": 62,
+      "exports": [
+        "CATEGORY_DISPLAY_NAMES",
+        "STATUS_CONFIG"
+      ],
+      "internalImports": [
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/components/CheckThisCard.tsx",
+        "src/components/ConflictCard.tsx",
+        "src/components/FindingsTab.tsx",
+        "src/components/OriginalPanel.tsx",
+        "src/components/QuestionsTab.tsx",
+        "src/components/SummaryBar.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/SummaryBar.tsx",
+      "role": "ui-component",
+      "lines": 129,
+      "exports": [
+        "SummaryBar"
+      ],
+      "internalImports": [
+        "src/components/statusStyles.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "lucide-react"
+      ],
+      "importedBy": [
+        "src/components/ResultsView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/ui/animated-tabs.tsx",
+      "role": "ui-primitive",
+      "lines": 104,
+      "exports": [
+        "TabItem",
+        "AnimatedTabs"
+      ],
+      "internalImports": [
+        "src/lib/useReducedMotion.ts",
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "motion/react",
+        "react"
+      ],
+      "importedBy": [
+        "src/components/ResultsView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/ui/card-spotlight.tsx",
+      "role": "ui-primitive",
+      "lines": 32,
+      "exports": [
+        "CardSpotlight"
+      ],
+      "internalImports": [
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "react"
+      ],
+      "importedBy": [
+        "src/components/FindingsTab.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/ui/text-generate-effect.tsx",
+      "role": "ui-primitive",
+      "lines": 42,
+      "exports": [
+        "TextGenerateEffect"
+      ],
+      "internalImports": [
+        "src/lib/useReducedMotion.ts",
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "motion/react"
+      ],
+      "importedBy": [
+        "src/components/InputView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/engine/__tests__/aiAdapter.test.ts",
+      "role": "test",
+      "lines": 210,
+      "exports": [],
+      "internalImports": [
+        "src/engine/aiAdapter.ts",
+        "src/engine/aiClient.ts",
+        "src/engine/generators.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/engine/__tests__/conflicts.test.ts",
+      "role": "test",
+      "lines": 122,
+      "exports": [],
+      "internalImports": [
+        "src/engine/analyze.ts",
+        "src/engine/samples.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/engine/__tests__/engine.test.ts",
+      "role": "test",
+      "lines": 176,
+      "exports": [],
+      "internalImports": [
+        "src/engine/analyze.ts",
+        "src/engine/samples.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/engine/__tests__/generators.test.ts",
+      "role": "test",
+      "lines": 157,
+      "exports": [],
+      "internalImports": [
+        "src/engine/index.ts",
+        "src/engine/samples.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/engine/__tests__/guard.test.ts",
+      "role": "test",
+      "lines": 158,
+      "exports": [],
+      "internalImports": [
+        "src/engine/guard.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/engine/__tests__/report.ts",
+      "role": "test",
+      "lines": 215,
+      "exports": [],
+      "internalImports": [
+        "src/engine/guard.ts",
+        "src/engine/index.ts",
+        "src/engine/samples.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "node:perf_hooks"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/engine/__tests__/setup.test.ts",
+      "role": "test",
+      "lines": 71,
+      "exports": [],
+      "internalImports": [
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/engine/aiAdapter.ts",
+      "role": "engine",
+      "lines": 339,
+      "exports": [
+        "RawAiFinding",
+        "RawAiConflict",
+        "RawAiResponse",
+        "buildAnalyzeResultFromAi"
+      ],
+      "internalImports": [
+        "src/engine/analyze.ts",
+        "src/engine/guard.ts",
+        "src/engine/lexicons.ts",
+        "src/engine/requiredDecisions.ts",
+        "src/engine/segment.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/__tests__/aiAdapter.test.ts",
+        "src/engine/aiClient.ts",
+        "src/engine/index.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/aiClient.ts",
+      "role": "engine",
+      "lines": 84,
+      "exports": [
+        "analyzeWithFallback"
+      ],
+      "internalImports": [
+        "src/engine/aiAdapter.ts",
+        "src/engine/analyze.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/__tests__/aiAdapter.test.ts",
+        "src/engine/index.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/analyze.ts",
+      "role": "engine",
+      "lines": 75,
+      "exports": [
+        "computeCounts",
+        "analyze"
+      ],
+      "internalImports": [
+        "src/engine/classify.ts",
+        "src/engine/conflicts.ts",
+        "src/engine/guard.ts",
+        "src/engine/requiredDecisions.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/__tests__/conflicts.test.ts",
+        "src/engine/__tests__/engine.test.ts",
+        "src/engine/aiAdapter.ts",
+        "src/engine/aiClient.ts",
+        "src/engine/index.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/classify.ts",
+      "role": "engine",
+      "lines": 375,
+      "exports": [
+        "resolveOverlaps",
+        "ClassifyOutput",
+        "classifyText"
+      ],
+      "internalImports": [
+        "src/engine/extractors.ts",
+        "src/engine/lexicons.ts",
+        "src/engine/segment.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/analyze.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/conflicts.ts",
+      "role": "engine",
+      "lines": 381,
+      "exports": [
+        "DetectConflictsResult",
+        "detectConflicts"
+      ],
+      "internalImports": [
+        "src/engine/lexicons.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/analyze.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/extractors.ts",
+      "role": "engine",
+      "lines": 768,
+      "exports": [
+        "RawCandidate",
+        "extractDeliverables",
+        "extractScope",
+        "extractDeadlines",
+        "extractBudget",
+        "extractContentResponsibilities",
+        "extractFeatures",
+        "extractTechAndHosting",
+        "extractRevisions",
+        "extractDefinitionOfDone",
+        "extractExplicitExclusions",
+        "extractVagueTerms",
+        "extractAllCandidates"
+      ],
+      "internalImports": [
+        "src/engine/lexicons.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/classify.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/generators.ts",
+      "role": "engine",
+      "lines": 675,
+      "exports": [
+        "buildBrief",
+        "formatBriefForCopy",
+        "buildChecklist",
+        "formatChecklistForCopy",
+        "buildQuestions",
+        "QUESTIONS_GREETING_VARIATIONS",
+        "DEFAULT_QUESTIONS_GREETING",
+        "getQuestionsGreeting",
+        "formatQuestionsForCopy"
+      ],
+      "internalImports": [
+        "src/engine/requiredDecisions.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/components/BriefTab.tsx",
+        "src/components/ChecklistTab.tsx",
+        "src/components/QuestionsTab.tsx",
+        "src/engine/__tests__/aiAdapter.test.ts",
+        "src/engine/index.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/guard.ts",
+      "role": "engine",
+      "lines": 99,
+      "exports": [
+        "guard"
+      ],
+      "internalImports": [
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/__tests__/guard.test.ts",
+        "src/engine/__tests__/report.ts",
+        "src/engine/aiAdapter.ts",
+        "src/engine/analyze.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/index.ts",
+      "role": "engine",
+      "lines": 34,
+      "exports": [
+        "analyze",
+        "buildAnalyzeResultFromAi",
+        "analyzeWithFallback",
+        "isConflictOrCheckFinding",
+        "isPresentFinding",
+        "buildBrief",
+        "buildChecklist",
+        "buildQuestions",
+        "DEFAULT_QUESTIONS_GREETING",
+        "formatBriefForCopy",
+        "formatChecklistForCopy",
+        "formatQuestionsForCopy",
+        "getQuestionsGreeting",
+        "NOTE_TEXTS",
+        "AnalyzeCounts",
+        "AnalyzeResult",
+        "BriefField",
+        "BriefFieldKey",
+        "Category",
+        "ChecklistItem",
+        "ConflictFinding",
+        "Finding",
+        "GuardResult",
+        "Label",
+        "MissingFinding",
+        "NoteId",
+        "PresentFinding",
+        "Question",
+        "Quote",
+        "Span"
+      ],
+      "internalImports": [
+        "src/engine/aiAdapter.ts",
+        "src/engine/aiClient.ts",
+        "src/engine/analyze.ts",
+        "src/engine/generators.ts",
+        "src/engine/lexicons.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/App.tsx",
+        "src/components/NoteChip.tsx",
+        "src/engine/__tests__/generators.test.ts",
+        "src/engine/__tests__/report.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/lexicons.ts",
+      "role": "engine",
+      "lines": 234,
+      "exports": [
+        "NOTE_TEXTS",
+        "CORRECTION_TRIGGERS_RE",
+        "BUDGET_ROLE_PATTERNS",
+        "BUDGET_RANGE_PREFIX_RE",
+        "SINGLE_PAGE_TENSION_ITEMS",
+        "NUMBER_WORDS",
+        "VagueLexiconEntry",
+        "VAGUE_LEXICON",
+        "HedgeMatch",
+        "findHedgesInClause",
+        "findLikeBrandMatches",
+        "NEGATION_PREFIX_TRIGGERS"
+      ],
+      "internalImports": [
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/aiAdapter.ts",
+        "src/engine/classify.ts",
+        "src/engine/conflicts.ts",
+        "src/engine/extractors.ts",
+        "src/engine/index.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/requiredDecisions.ts",
+      "role": "engine",
+      "lines": 79,
+      "exports": [
+        "REQUIRED_DECISION_CATEGORIES",
+        "buildMissingFindings",
+        "combineFindings"
+      ],
+      "internalImports": [
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/aiAdapter.ts",
+        "src/engine/analyze.ts",
+        "src/engine/generators.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/samples.ts",
+      "role": "engine",
+      "lines": 398,
+      "exports": [
+        "SampleExpectation",
+        "SampleRequest",
+        "SAMPLE_REQUESTS"
+      ],
+      "internalImports": [
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/__tests__/conflicts.test.ts",
+        "src/engine/__tests__/engine.test.ts",
+        "src/engine/__tests__/generators.test.ts",
+        "src/engine/__tests__/report.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/segment.ts",
+      "role": "engine",
+      "lines": 185,
+      "exports": [
+        "Clause",
+        "segmentClauses"
+      ],
+      "internalImports": [],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/aiAdapter.ts",
+        "src/engine/classify.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/types.ts",
+      "role": "engine",
+      "lines": 136,
+      "exports": [
+        "Label",
+        "Span",
+        "Quote",
+        "NoteId",
+        "Category",
+        "PresentFinding",
+        "MissingFinding",
+        "ConflictFinding",
+        "Finding",
+        "isPresentFinding",
+        "isConflictOrCheckFinding",
+        "GuardResult",
+        "AnalyzeCounts",
+        "AnalyzeResult",
+        "Question",
+        "BriefFieldKey",
+        "BriefField",
+        "ChecklistItem"
+      ],
+      "internalImports": [],
+      "externalImports": [],
+      "importedBy": [
+        "src/components/BriefTab.tsx",
+        "src/components/CheckThisCard.tsx",
+        "src/components/ChecklistTab.tsx",
+        "src/components/ConflictCard.tsx",
+        "src/components/FindingsTab.tsx",
+        "src/components/NoteChip.tsx",
+        "src/components/OriginalPanel.tsx",
+        "src/components/QuestionsTab.tsx",
+        "src/components/QuotePair.tsx",
+        "src/components/ResultsView.tsx",
+        "src/components/SummaryBar.tsx",
+        "src/components/statusStyles.ts",
+        "src/engine/__tests__/engine.test.ts",
+        "src/engine/__tests__/guard.test.ts",
+        "src/engine/__tests__/report.ts",
+        "src/engine/__tests__/setup.test.ts",
+        "src/engine/aiAdapter.ts",
+        "src/engine/aiClient.ts",
+        "src/engine/analyze.ts",
+        "src/engine/classify.ts",
+        "src/engine/conflicts.ts",
+        "src/engine/extractors.ts",
+        "src/engine/generators.ts",
+        "src/engine/guard.ts",
+        "src/engine/index.ts",
+        "src/engine/lexicons.ts",
+        "src/engine/requiredDecisions.ts",
+        "src/engine/samples.ts"
+      ]
+    },
+    {
+      "filePath": "src/lib/useReducedMotion.ts",
+      "role": "lib",
+      "lines": 19,
+      "exports": [
+        "useReducedMotion"
+      ],
+      "internalImports": [],
+      "externalImports": [
+        "react"
+      ],
+      "importedBy": [
+        "src/components/BrandLogo.tsx",
+        "src/components/FindingsTab.tsx",
+        "src/components/OriginalPanel.tsx",
+        "src/components/ui/animated-tabs.tsx",
+        "src/components/ui/text-generate-effect.tsx"
+      ]
+    },
+    {
+      "filePath": "src/lib/utils.ts",
+      "role": "lib",
+      "lines": 7,
+      "exports": [
+        "cn"
+      ],
+      "internalImports": [],
+      "externalImports": [
+        "clsx",
+        "tailwind-merge"
+      ],
+      "importedBy": [
+        "src/components/BrandLogo.tsx",
+        "src/components/BriefTab.tsx",
+        "src/components/CheckThisCard.tsx",
+        "src/components/ChecklistTab.tsx",
+        "src/components/ConflictCard.tsx",
+        "src/components/CopyButton.tsx",
+        "src/components/FindingsTab.tsx",
+        "src/components/OriginalPanel.tsx",
+        "src/components/QuestionsTab.tsx",
+        "src/components/QuotePair.tsx",
+        "src/components/ui/animated-tabs.tsx",
+        "src/components/ui/card-spotlight.tsx",
+        "src/components/ui/text-generate-effect.tsx"
+      ]
+    },
+    {
+      "filePath": "src/main.tsx",
+      "role": "app-entry",
+      "lines": 11,
+      "exports": [],
+      "internalImports": [
+        "src/App.tsx",
+        "src/index.css"
+      ],
+      "externalImports": [
+        "react",
+        "react-dom/client"
+      ],
+      "importedBy": []
+    }
+  ]
+}

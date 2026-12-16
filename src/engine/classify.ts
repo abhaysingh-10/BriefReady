@@ -1,5 +1,9 @@
 import { extractAllCandidates, type RawCandidate } from "./extractors";
-import { findHedgesInClause } from "./lexicons";
+import {
+  BUDGET_RANGE_PREFIX_RE,
+  BUDGET_ROLE_PATTERNS,
+  findHedgesInClause,
+} from "./lexicons";
 import { segmentClauses, type Clause } from "./segment";
 import type { Category, PresentFinding } from "./types";
 
@@ -98,6 +102,151 @@ export type ClassifyOutput = {
   settledCategories: Set<Category>;
 };
 
+const MONTH_MAP: Record<string, number> = {
+  january: 1, jan: 1,
+  february: 2, feb: 2,
+  march: 3, mar: 3,
+  april: 4, apr: 4,
+  may: 5,
+  june: 6, jun: 6,
+  july: 7, jul: 7,
+  august: 8, aug: 8,
+  september: 9, sept: 9, sep: 9,
+  october: 10, oct: 10,
+  november: 11, nov: 11,
+  december: 12, dec: 12,
+};
+
+function normalizeConfirmedDedupeKey(cand: RawCandidate): string | null {
+  if (cand.label !== "confirmed" || !cand.value) return null;
+  const val = cand.value.trim();
+
+  if (cand.category === "deadline") {
+    const dm = /^(\d{1,2})\s+([a-z]+)(?:\s+(\d{4}))?$/i.exec(val);
+    if (dm && MONTH_MAP[dm[2].toLowerCase()]) {
+      return `deadline:${MONTH_MAP[dm[2].toLowerCase()]}-${Number(dm[1])}-${dm[3] ?? ""}`;
+    }
+    const md = /^([a-z]+)\s+(\d{1,2})(?:,\s*(\d{4}))?$/i.exec(val);
+    if (md && MONTH_MAP[md[1].toLowerCase()]) {
+      return `deadline:${MONTH_MAP[md[1].toLowerCase()]}-${Number(md[2])}-${md[3] ?? ""}`;
+    }
+    return `deadline:${val.toLowerCase()}`;
+  }
+
+  if (cand.category === "budget") {
+    const rolePrefix = cand.budgetRole ? `${cand.budgetRole.toLowerCase()}:` : "";
+    return `budget:${rolePrefix}${val.toLowerCase().replace(/[\s,]+/g, "")}`;
+  }
+
+  if (cand.category === "scope") {
+    return `scope:${val.toLowerCase()}`;
+  }
+
+  return null;
+}
+
+function applyBudgetRolesAndRanges(
+  candidates: RawCandidate[],
+  clauses: Clause[],
+  text: string
+): RawCandidate[] {
+  const result = candidates.map((c) => ({ ...c }));
+
+  // Tag role words (deposit, advance, retainer, total, etc.) on Confirmed budgets
+  let lastBudgetEndInClause = -1;
+  let lastClauseStart = -1;
+
+  for (const cand of result) {
+    if (cand.category !== "budget" || cand.label !== "confirmed") continue;
+    const clause = findContainingClause(clauses, cand.start, cand.end);
+    const clauseStart = clause ? clause.start : 0;
+    if (clauseStart !== lastClauseStart) {
+      lastClauseStart = clauseStart;
+      lastBudgetEndInClause = -1;
+    }
+
+    const searchFrom = Math.max(clauseStart, lastBudgetEndInClause, cand.start - 32);
+    const prefix = text.slice(searchFrom, cand.start);
+    lastBudgetEndInClause = cand.end;
+
+    for (const { pattern, role } of BUDGET_ROLE_PATTERNS) {
+      if (pattern.test(prefix)) {
+        cand.budgetRole = role;
+        const base = (cand.value ?? text.slice(cand.start, cand.end)).trim();
+        cand.value = `${role} ${base}`;
+        break;
+      }
+    }
+  }
+
+  // Handle cross-clause / prefix range wording ("Budget is ₹45,000. We can go up to ₹80,000.")
+  const budgetIndices = result
+    .map((c, idx) => ({ c, idx }))
+    .filter(({ c }) => c.category === "budget" && c.label === "confirmed");
+
+  const toDrop = new Set<number>();
+
+  for (let i = 0; i < budgetIndices.length; i++) {
+    const { c: curr, idx: currIdx } = budgetIndices[i];
+    if (toDrop.has(currIdx)) continue;
+    const clause = findContainingClause(clauses, curr.start, curr.end);
+    const clauseStart = clause ? clause.start : 0;
+    const prefix = text.slice(Math.max(clauseStart, curr.start - 28), curr.start);
+
+    if (!BUDGET_RANGE_PREFIX_RE.test(prefix)) continue;
+
+    curr.label = "unclear";
+    curr.value = undefined;
+    curr.budgetRole = undefined;
+    curr.note = "Budget range given; exact figure is unclear";
+    curr.noteIds = ["budgetRange"];
+
+    if (i > 0) {
+      const { c: prev, idx: prevIdx } = budgetIndices[i - 1];
+      if (!toDrop.has(prevIdx) && !prev.budgetRole && prev.label === "confirmed") {
+        const hasBetween = result.some(
+          (other, oIdx) =>
+            oIdx !== prevIdx &&
+            oIdx !== currIdx &&
+            !toDrop.has(oIdx) &&
+            other.start >= prev.end &&
+            other.end <= curr.start
+        );
+
+        if (!hasBetween && curr.end - prev.start <= 80) {
+          prev.label = "unclear";
+          prev.end = curr.end;
+          prev.value = undefined;
+          prev.note = "Budget range given; exact figure is unclear";
+          prev.noteIds = ["budgetRange"];
+          toDrop.add(currIdx);
+        } else {
+          prev.label = "unclear";
+          prev.value = undefined;
+          prev.note = "Budget range given; exact figure is unclear";
+          prev.noteIds = ["budgetRange"];
+        }
+      }
+    }
+  }
+
+  return result.filter((_, idx) => !toDrop.has(idx));
+}
+
+function deduplicateConfirmed(candidates: RawCandidate[]): RawCandidate[] {
+  const seen = new Set<string>();
+  const out: RawCandidate[] = [];
+  for (const cand of candidates) {
+    const key = normalizeConfirmedDedupeKey(cand);
+    if (key) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+    }
+    out.push(cand);
+  }
+  return out;
+}
+
 /**
  * Runs deterministic extraction, clause-level negation & hedge classification,
  * and overlap resolution on the raw input string.
@@ -189,9 +338,11 @@ export function classifyText(text: string): ClassifyOutput {
   });
 
   const resolved = resolveOverlaps(classified);
+  const withBudgetRolesAndRanges = applyBudgetRolesAndRanges(resolved, clauses, text);
+  const deduped = deduplicateConfirmed(withBudgetRolesAndRanges);
   const settledCategories = new Set<Category>();
 
-  const findings: PresentFinding[] = resolved.map((cand, idx) => {
+  const findings: PresentFinding[] = deduped.map((cand, idx) => {
     if (cand.label === "confirmed" && cand.category === "exclusion" && cand.excludesCategory) {
       settledCategories.add(cand.excludesCategory);
     }
@@ -208,6 +359,12 @@ export function classifyText(text: string): ClassifyOutput {
 
     if (cand.label === "confirmed" && cand.value) {
       base.value = cand.value;
+    }
+    if (cand.noteIds && cand.noteIds.length > 0) {
+      base.noteIds = cand.noteIds;
+    }
+    if (cand.budgetRole) {
+      base.budgetRole = cand.budgetRole;
     }
 
     return base;

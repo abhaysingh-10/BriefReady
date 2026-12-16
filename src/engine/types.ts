@@ -1,4 +1,19 @@
-export type Label = "confirmed" | "unclear" | "missing";
+export type Label = "confirmed" | "unclear" | "missing" | "conflict" | "check";
+
+export type Span = {
+  start: number;
+  end: number;
+};
+
+export type Quote = {
+  span: Span;
+  text: string;
+};
+
+export type NoteId =
+  | "laterMayBeCorrection"
+  | "budgetRange"
+  | "singlePageMayNotFit";
 
 export type Category =
   | "deliverable"
@@ -21,8 +36,11 @@ export type PresentFinding = {
   quote: string; // exact substring of the input
   start: number; // char offset, inclusive
   end: number; // char offset, exclusive
+  quotes?: Quote[];
   value?: string; // normalised value, e.g. "5 pages" (confirmed only)
   note: string; // short human explanation, e.g. "Vague style term"
+  noteIds?: NoteId[];
+  budgetRole?: string;
 };
 
 export type MissingFinding = {
@@ -32,17 +50,48 @@ export type MissingFinding = {
   note: string; // e.g. "No deadline stated"
 };
 
-export type Finding = PresentFinding | MissingFinding;
+export type ConflictFinding = {
+  id: string;
+  label: "conflict" | "check";
+  category: Category;
+  quotes: [Quote, Quote]; // ordered chronologically by span.start
+  reason: string;
+  noteIds?: NoteId[];
+  sourceIds: [string, string];
+  conflictKind?: "value" | "include_exclude" | "tension";
+};
+
+export type Finding = PresentFinding | MissingFinding | ConflictFinding;
+
+export function isPresentFinding(f: Finding): f is PresentFinding {
+  return f.label === "confirmed" || f.label === "unclear";
+}
+
+export function isConflictOrCheckFinding(f: Finding): f is ConflictFinding {
+  return f.label === "conflict" || f.label === "check";
+}
 
 export type GuardResult = {
   valid: Finding[];
   dropped: { finding: Finding; reason: string }[];
 };
 
+export type AnalyzeCounts = {
+  confirmed: number;
+  unclear: number; // includes "check" findings
+  missing: number;
+  conflict: number;
+  quotesVerified: number;
+  totalQuotesChecked: number;
+};
+
 export type AnalyzeResult = {
   findings: Finding[];
   guard: GuardResult;
   noDetailsFound: boolean;
+  counts?: AnalyzeCounts;
+  mode?: "deterministic" | "ai";
+  fallbackReason?: string;
 };
 
 export type Question = {
@@ -51,6 +100,7 @@ export type Question = {
   text: string;
   priority: "first" | "next" | "later";
   triggeredBy: string; // Finding id
+  kind?: "conflict" | "check";
 };
 
 export type BriefFieldKey =
@@ -73,6 +123,7 @@ export type BriefField = {
   value: string;
   isConfirmed: boolean;
   unclearHints?: string[];
+  conflictNote?: string;
 };
 
 export type ChecklistItem = {

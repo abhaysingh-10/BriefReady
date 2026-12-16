@@ -21,6 +21,7 @@ pnpm-debug.log*
 # Environment & local files
 .env
 .env.*
+!.env.example
 *.local
 
 # Test coverage

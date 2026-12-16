@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  analyze,
+  analyzeWithFallback,
   buildBrief,
   buildChecklist,
   buildQuestions,
@@ -18,6 +18,7 @@ export function App() {
   const [view, setView] = useState<"input" | "results">("input");
   const [inputText, setInputText] = useState("");
   const [wasTruncated, setWasTruncated] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const [analysis, setAnalysis] = useState<AnalyzeResult | null>(null);
   const [briefFields, setBriefFields] = useState<BriefField[]>([]);
@@ -28,17 +29,23 @@ export function App() {
   const [questions, setQuestions] = useState<EditableQuestion[]>([]);
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false);
 
-  const handleRunReview = () => {
-    const res = analyze(inputText);
-    setAnalysis(res);
-    setBriefFields(buildBrief(res.findings));
-    setChecklistItems(buildChecklist(res.findings));
-    setQuestionsGreeting(getQuestionsGreeting(res.findings));
-    setQuestions(
-      buildQuestions(res.findings).map((q) => ({ ...q, selected: true }))
-    );
-    setHasUnsavedEdits(false);
-    setView("results");
+  const handleRunReview = async () => {
+    if (isAnalyzing) return;
+    setIsAnalyzing(true);
+    try {
+      const res = await analyzeWithFallback(inputText);
+      setAnalysis(res);
+      setBriefFields(buildBrief(res.findings));
+      setChecklistItems(buildChecklist(res.findings));
+      setQuestionsGreeting(getQuestionsGreeting(res.findings));
+      setQuestions(
+        buildQuestions(res.findings).map((q) => ({ ...q, selected: true }))
+      );
+      setHasUnsavedEdits(false);
+      setView("results");
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   const handleEditRequest = () => {
@@ -154,6 +161,7 @@ export function App() {
       hasUnsavedEdits={hasUnsavedEdits}
       wasTruncated={wasTruncated}
       onTruncatedChange={setWasTruncated}
+      isAnalyzing={isAnalyzing}
     />
   );
 }

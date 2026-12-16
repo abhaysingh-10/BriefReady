@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:report": "tsx src/engine/__tests__/report.ts"
+    "test:report": "tsx src/engine/__tests__/report.ts",
+    "graph:update": "tsx scripts/update-review-graph.ts",
+    "graph:check": "tsx scripts/update-review-graph.ts --check"
   },
   "dependencies": {
     "clsx": "^2.1.1",

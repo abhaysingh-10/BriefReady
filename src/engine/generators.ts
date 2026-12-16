@@ -1,12 +1,14 @@
 import { REQUIRED_DECISION_CATEGORIES } from "./requiredDecisions";
-import type {
-  BriefField,
-  BriefFieldKey,
-  Category,
-  ChecklistItem,
-  Finding,
-  PresentFinding,
-  Question,
+import {
+  isPresentFinding,
+  type BriefField,
+  type BriefFieldKey,
+  type Category,
+  type ChecklistItem,
+  type ConflictFinding,
+  type Finding,
+  type PresentFinding,
+  type Question,
 } from "./types";
 
 const BRIEF_FIELD_DEFINITIONS: readonly { key: BriefFieldKey; label: string }[] = [
@@ -80,11 +82,13 @@ function pickDeterministicIndex(seed: string, length: number): number {
 
 function buildFindingsSeed(findings: Finding[]): string {
   return findings
-    .map((f) =>
-      f.label === "missing"
-        ? `m:${f.category}`
-        : `${f.label}:${f.category}:${f.quote}`
-    )
+    .map((f) => {
+      if (f.label === "missing") return `m:${f.category}`;
+      if (isPresentFinding(f)) {
+        return `${f.label}:${f.category}:${f.quote}`;
+      }
+      return `${f.label}:${f.category}:${f.quotes[0].text}/${f.quotes[1].text}`;
+    })
     .join("|");
 }
 
@@ -103,6 +107,7 @@ function joinQuotesForClient(quotes: string[]): string {
 export function buildBrief(findings: Finding[]): BriefField[] {
   const confirmedByCategory = new Map<Category, string[]>();
   const unclearByCategory = new Map<Category, PresentFinding[]>();
+  const conflictsByCategory = new Map<Category, ConflictFinding[]>();
 
   for (const f of findings) {
     if (f.label === "confirmed") {
@@ -113,10 +118,26 @@ export function buildBrief(findings: Finding[]): BriefField[] {
       const list = unclearByCategory.get(f.category) ?? [];
       list.push(f);
       unclearByCategory.set(f.category, list);
+    } else if (f.label === "conflict") {
+      const list = conflictsByCategory.get(f.category) ?? [];
+      list.push(f);
+      conflictsByCategory.set(f.category, list);
     }
   }
 
   return BRIEF_FIELD_DEFINITIONS.map(({ key, label }) => {
+    const conflicts = conflictsByCategory.get(key) ?? [];
+    if (conflicts.length > 0) {
+      const c = conflicts[0];
+      return {
+        key,
+        label,
+        value: "To be confirmed",
+        isConfirmed: false,
+        conflictNote: `Client gave conflicting details: "${c.quotes[0].text}" and "${c.quotes[1].text}"`,
+      };
+    }
+
     const confirmedValues = deduplicateStrings(confirmedByCategory.get(key) ?? []);
     if (confirmedValues.length > 0) {
       return {
@@ -151,10 +172,15 @@ export function buildBrief(findings: Finding[]): BriefField[] {
 
 /**
  * Formats the draft brief into clean plain text suitable for pasting.
- * UI-only unclearHints are intentionally excluded.
+ * UI-only unclearHints are intentionally excluded; conflict notes are included
+ * for conflicted fields only because they report conflicting client statements.
  */
 export function formatBriefForCopy(fields: BriefField[]): string {
-  return fields.map((f) => `${f.label}: ${f.value}`).join("\n");
+  return fields
+    .map((f) =>
+      f.conflictNote ? `${f.label}: ${f.value} (${f.conflictNote})` : `${f.label}: ${f.value}`
+    )
+    .join("\n");
 }
 
 /**
@@ -166,6 +192,12 @@ export function buildChecklist(findings: Finding[]): ChecklistItem[] {
   const seenConfirmed = new Set<string>();
   let idx = 1;
 
+  const conflictCats = new Set<Category>(
+    findings
+      .filter((f): f is ConflictFinding => f.label === "conflict")
+      .map((f) => f.category)
+  );
+
   const confirmedCategoriesForChecklist = new Set<Category>([
     "deliverable",
     "scope",
@@ -175,7 +207,11 @@ export function buildChecklist(findings: Finding[]): ChecklistItem[] {
   ]);
 
   for (const f of findings) {
-    if (f.label === "confirmed" && confirmedCategoriesForChecklist.has(f.category)) {
+    if (
+      f.label === "confirmed" &&
+      confirmedCategoriesForChecklist.has(f.category) &&
+      !conflictCats.has(f.category)
+    ) {
       const text = (f.value ?? f.quote).trim();
       const dedupeKey = `${f.category}:${text.toLowerCase()}`;
       if (!seenConfirmed.has(dedupeKey)) {
@@ -202,6 +238,17 @@ export function buildChecklist(findings: Finding[]): ChecklistItem[] {
   );
 
   for (const category of REQUIRED_DECISION_CATEGORIES) {
+    if (conflictCats.has(category)) {
+      items.push({
+        id: `chk-${idx++}`,
+        text: `To be confirmed: ${TOPIC_LABELS[category]} (conflicting)`,
+        checked: false,
+        isConfirmed: false,
+        category,
+      });
+      continue;
+    }
+
     if (confirmedCats.has(category)) continue;
     // Only add To be confirmed if the category is still unresolved (Missing or Unclear)
     if (missingCats.has(category) || unclearCats.has(category)) {
@@ -480,6 +527,8 @@ export function buildQuestions(findings: Finding[]): Question[] {
 
   const unclearByCategory = new Map<Category, PresentFinding[]>();
   const missingByCategory = new Map<Category, Finding>();
+  const conflictsByCategory = new Map<Category, ConflictFinding>();
+  const checks: ConflictFinding[] = [];
 
   for (const f of findings) {
     if (f.label === "unclear") {
@@ -490,6 +539,12 @@ export function buildQuestions(findings: Finding[]): Question[] {
       if (!missingByCategory.has(f.category)) {
         missingByCategory.set(f.category, f);
       }
+    } else if (f.label === "conflict") {
+      if (!conflictsByCategory.has(f.category)) {
+        conflictsByCategory.set(f.category, f);
+      }
+    } else if (f.label === "check") {
+      checks.push(f);
     }
   }
 
@@ -503,15 +558,29 @@ export function buildQuestions(findings: Finding[]): Question[] {
   const questions: Question[] = [];
 
   for (const category of REQUIRED_DECISION_CATEGORIES) {
+    const conflictItem = conflictsByCategory.get(category);
+    if (conflictItem) {
+      const q1 = conflictItem.quotes[0].text;
+      const q2 = conflictItem.quotes[1].text;
+      const text =
+        conflictItem.conflictKind === "include_exclude"
+          ? `You wrote "${q1}" and also "${q2}". Should this be included or left out?`
+          : `You wrote "${q1}" and also "${q2}". Which one should we go with?`;
+
+      questions.push({
+        id: `q-${category}`,
+        category,
+        text,
+        priority: "first",
+        triggeredBy: conflictItem.id,
+        kind: "conflict",
+      });
+      continue;
+    }
+
     const unclearList = unclearByCategory.get(category) ?? [];
     const missingItem = missingByCategory.get(category);
 
-    // If Confirmed already exists and there are no Unclear items, no question needed.
-    // DECISION: Even if a category has a Confirmed item, if it ALSO has Unclear items
-    // (e.g. a conflicting relative date alongside an absolute date), keep questions clean
-    // by skipping only when fully settled without unresolved Unclear items? Wait: if client
-    // wrote "by Friday? Wait, by 20 January", deadline IS confirmed as 20 January — asking
-    // when Confirmed exists is redundant unless unconfirmed. So skip if Confirmed exists.
     if (confirmedCategories.has(category)) continue;
 
     if (unclearList.length > 0) {
@@ -535,6 +604,17 @@ export function buildQuestions(findings: Finding[]): Question[] {
         triggeredBy: missingItem.id,
       });
     }
+  }
+
+  for (const chk of checks) {
+    questions.push({
+      id: `q-${chk.id}`,
+      category: chk.category,
+      text: `You wrote "${chk.quotes[0].text}" alongside "${chk.quotes[1].text}". A single page may not fit these—should we plan multiple pages or keep everything on one page?`,
+      priority: "first",
+      triggeredBy: chk.id,
+      kind: "check",
+    });
   }
 
   return questions.sort(

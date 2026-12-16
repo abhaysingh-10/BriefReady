@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyze } from "../analyze";
 import { SAMPLE_REQUESTS } from "../samples";
+import { isPresentFinding, type PresentFinding } from "../types";
 
 describe("Deterministic analysis engine", () => {
   it("achieves 100% quote integrity and zero overlaps across all samples", () => {
@@ -8,7 +9,10 @@ describe("Deterministic analysis engine", () => {
       const result = analyze(sample.text);
       expect(result.guard.dropped).toHaveLength(0);
 
-      const present = result.findings.filter((f) => f.label !== "missing");
+      const present = result.findings.filter(
+        (f): f is PresentFinding =>
+          f.label === "confirmed" || f.label === "unclear"
+      );
       for (let i = 0; i < present.length; i++) {
         const f = present[i];
         expect(sample.text.slice(f.start, f.end)).toBe(f.quote);
@@ -25,7 +29,12 @@ describe("Deterministic analysis engine", () => {
         const matched = result.findings.some((f) => {
           if (f.category !== exp.category || f.label !== exp.label) return false;
           if (!exp.quoteSubstr || f.label === "missing") return true;
-          return f.quote.toLowerCase().includes(exp.quoteSubstr.toLowerCase());
+          if (isPresentFinding(f)) {
+            return f.quote.toLowerCase().includes(exp.quoteSubstr.toLowerCase());
+          }
+          return f.quotes.some((q) =>
+            q.text.toLowerCase().includes(exp.quoteSubstr!.toLowerCase())
+          );
         });
         expect(
           matched,
@@ -52,7 +61,9 @@ describe("Deterministic analysis engine", () => {
 
     const scope = res.findings.find((f) => f.category === "scope");
     const blog = res.findings.find(
-      (f) => f.label !== "missing" && f.quote.toLowerCase().includes("blog")
+      (f): f is PresentFinding =>
+        (f.label === "confirmed" || f.label === "unclear") &&
+        f.quote.toLowerCase().includes("blog")
     );
     const budget = res.findings.find((f) => f.category === "budget");
     expect(scope?.label).toBe("unclear");
@@ -116,7 +127,7 @@ describe("Deterministic analysis engine", () => {
     const longRes = analyze(longText);
     expect(longRes.guard.dropped).toHaveLength(0);
     for (const f of longRes.findings) {
-      if (f.label !== "missing") {
+      if (f.label === "confirmed" || f.label === "unclear") {
         expect(longText.slice(f.start, f.end)).toBe(f.quote);
       }
     }
@@ -126,7 +137,10 @@ describe("Deterministic analysis engine", () => {
     const text = "I would like a website in English with appointment booking.";
     const res = analyze(text);
     const categories = res.findings
-      .filter((f) => f.label !== "missing")
+      .filter(
+        (f): f is PresentFinding =>
+          f.label === "confirmed" || f.label === "unclear"
+      )
       .map((f) => `${f.label}:${f.category}:${f.quote}`);
 
     expect(categories.some((c) => c.includes("like"))).toBe(false);

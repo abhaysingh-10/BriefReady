@@ -120,4 +120,37 @@ describe("Generators: Brief, Checklist, and Questions", () => {
     expect(copied).toContain("Can wait:");
     expect(copied).toContain("1. ");
   });
+
+  it("keeps conflicted fields To be confirmed, adds conflictNote to copy, and asks one choice question", () => {
+    const res = analyze("I need a 5 page website. Actually make it 12 pages.");
+    const brief = buildBrief(res.findings);
+    const scopeField = brief.find((f) => f.key === "scope");
+
+    expect(scopeField?.isConfirmed).toBe(false);
+    expect(scopeField?.value).toBe("To be confirmed");
+    expect(scopeField?.conflictNote).toContain('"5 page"');
+    expect(scopeField?.conflictNote).toContain('"12 pages"');
+
+    const copiedBrief = formatBriefForCopy(brief);
+    expect(copiedBrief).toContain("Size and scope: To be confirmed");
+    expect(copiedBrief).toContain("Client gave conflicting details");
+
+    const checklist = buildChecklist(res.findings);
+    expect(
+      checklist.some(
+        (c) => !c.isConfirmed && c.text === "To be confirmed: Size and scope (conflicting)"
+      )
+    ).toBe(true);
+    expect(
+      checklist.some((c) => c.isConfirmed && c.category === "scope")
+    ).toBe(false);
+
+    const questions = buildQuestions(res.findings);
+    const scopeQuestions = questions.filter((q) => q.category === "scope");
+    expect(scopeQuestions).toHaveLength(1);
+    expect(scopeQuestions[0].priority).toBe("first");
+    expect(scopeQuestions[0].kind).toBe("conflict");
+    expect(scopeQuestions[0].text).toContain("Which one should we go with?");
+    expect(buildQuestions(res.findings)).toEqual(questions);
+  });
 });

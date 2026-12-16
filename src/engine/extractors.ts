@@ -1,5 +1,5 @@
 import { NUMBER_WORDS, VAGUE_LEXICON, findLikeBrandMatches } from "./lexicons";
-import type { Category } from "./types";
+import type { Category, NoteId } from "./types";
 
 export type RawCandidate = {
   label: "confirmed" | "unclear";
@@ -8,6 +8,8 @@ export type RawCandidate = {
   end: number;
   value?: string;
   note: string;
+  noteIds?: NoteId[];
+  budgetRole?: string;
   excludesCategory?: Category;
 };
 
@@ -311,6 +313,7 @@ export function extractBudget(text: string): RawCandidate[] {
       label: "unclear",
       category: "budget",
       note: "Budget range given; exact figure is unclear",
+      noteIds: ["budgetRange"],
     }))
   );
 
@@ -437,9 +440,10 @@ export function extractFeatures(text: string): RawCandidate[] {
     { re: /\bcheckout\b/gi, value: "Checkout" },
     { re: /\bshopping\s+cart\b/gi, value: "Cart" },
     { re: /\bcart\b/gi, value: "Cart" },
-    { re: /\blogin\b/gi, value: "Login" },
+    { re: /\blogin\b|\blog\s+in\b|\bsign[\s-]?in\b/gi, value: "Login" },
     { re: /\bsign[\s-]?up\b/gi, value: "Sign up" },
-    { re: /\bregistration\b/gi, value: "Sign up" },
+    { re: /\bregistration\b|\bregister\b/gi, value: "Sign up" },
+    { re: /\bmembers?\s+area\b|\bmembership\b/gi, value: "Members area" },
     { re: /\badmin\s+(?:panel|dashboard)\b/gi, value: "Admin panel" },
     { re: /\b(?:photo\s+)?gallery\b/gi, value: "Gallery" },
     { re: /\bsearch\b/gi, value: "Search" },
@@ -679,7 +683,8 @@ export function extractExplicitExclusions(text: string): RawCandidate[] {
     { pattern: "payment(?:\\s+gateway)?", label: "Payment", settles: "feature" },
     { pattern: "checkout", label: "Checkout", settles: "feature" },
     { pattern: "booking|appointment", label: "Booking", settles: "feature" },
-    { pattern: "login|sign[\\s-]?up|registration", label: "Login", settles: "feature" },
+    { pattern: "login|log\\s+in|sign[\\s-]?in|sign[\\s-]?up|registration|register", label: "Login", settles: "feature" },
+    { pattern: "members?\\s+area|membership", label: "Members area", settles: "feature" },
     { pattern: "blog", label: "Blog", settles: "feature" },
     { pattern: "newsletter", label: "Newsletter", settles: "feature" },
     { pattern: "gallery", label: "Gallery", settles: "feature" },

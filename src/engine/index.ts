@@ -1,4 +1,7 @@
 export { analyze } from "./analyze";
+export { buildAnalyzeResultFromAi } from "./aiAdapter";
+export { analyzeWithFallback } from "./aiClient";
+export { isConflictOrCheckFinding, isPresentFinding } from "./types";
 export {
   buildBrief,
   buildChecklist,
@@ -9,16 +12,22 @@ export {
   formatQuestionsForCopy,
   getQuestionsGreeting,
 } from "./generators";
+export { NOTE_TEXTS } from "./lexicons";
 export type {
+  AnalyzeCounts,
   AnalyzeResult,
   BriefField,
   BriefFieldKey,
   Category,
   ChecklistItem,
+  ConflictFinding,
   Finding,
   GuardResult,
   Label,
   MissingFinding,
+  NoteId,
   PresentFinding,
   Question,
+  Quote,
+  Span,
 } from "./types";

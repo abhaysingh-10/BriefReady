@@ -37,18 +37,23 @@ const MISSING_NOTES: Record<Category, string> = {
  */
 export function buildMissingFindings(
   presentFindings: PresentFinding[],
-  settledCategories: Set<Category>
+  settledCategories: Set<Category>,
+  extraPresentCategories?: Set<Category>,
+  irrelevantCategories?: Set<Category>
 ): { missing: MissingFinding[]; noDetailsFound: boolean } {
   const missing: MissingFinding[] = [];
   let missingIndex = 1;
 
   for (const category of REQUIRED_DECISION_CATEGORIES) {
+    if (irrelevantCategories?.has(category)) continue;
+
     const hasConfirmedOrUnclear = presentFindings.some(
       (f) => f.category === category
     );
     const isSettledByExclusion = settledCategories.has(category);
+    const hasConflict = extraPresentCategories?.has(category) ?? false;
 
-    if (!hasConfirmedOrUnclear && !isSettledByExclusion) {
+    if (!hasConfirmedOrUnclear && !isSettledByExclusion && !hasConflict) {
       missing.push({
         id: `m-${missingIndex++}`,
         label: "missing",
@@ -60,7 +65,8 @@ export function buildMissingFindings(
 
   return {
     missing,
-    noDetailsFound: presentFindings.length === 0,
+    noDetailsFound:
+      presentFindings.length === 0 && (extraPresentCategories?.size ?? 0) === 0,
   };
 }
 

@@ -1,4 +1,35 @@
-import type { Category } from "./types";
+import type { Category, NoteId } from "./types";
+
+export const NOTE_TEXTS: Record<NoteId, string> = {
+  laterMayBeCorrection: "The later statement may be a correction.",
+  budgetRange: "Budget range.",
+  singlePageMayNotFit: "A single page may not fit these. Confirm with the client.",
+};
+
+export const CORRECTION_TRIGGERS_RE =
+  /\b(?:actually|instead|change\s+that\s+to|make\s+it|scrap\s+that|updated)\b/i;
+
+export const BUDGET_ROLE_PATTERNS: { pattern: RegExp; role: string }[] = [
+  { pattern: /\bfirst\s+payment\b/i, role: "First payment" },
+  { pattern: /\bper\s+month\b/i, role: "Monthly" },
+  { pattern: /\bmonthly\b/i, role: "Monthly" },
+  { pattern: /\bdeposit\b/i, role: "Deposit" },
+  { pattern: /\badvance\b/i, role: "Advance" },
+  { pattern: /\bupfront\b/i, role: "Upfront" },
+  { pattern: /\bmilestone\b/i, role: "Milestone" },
+  { pattern: /\bbalance\b/i, role: "Balance" },
+  { pattern: /\bretainer\b/i, role: "Retainer" },
+  { pattern: /\btotal(?:\s+budget)?\b/i, role: "Total" },
+];
+
+export const BUDGET_RANGE_PREFIX_RE =
+  /\b(?:can\s+go\s+up\s+to|up\s+to|at\s+most|max(?:imum)?)\s*$/i;
+
+export const SINGLE_PAGE_TENSION_ITEMS = new Set([
+  "e-commerce store",
+  "members area",
+  "blog",
+]);
 
 export const NUMBER_WORDS: Record<string, number> = {
   one: 1,

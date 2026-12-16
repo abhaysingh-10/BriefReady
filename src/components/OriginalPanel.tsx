@@ -1,50 +1,125 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Finding, PresentFinding } from "@/engine/types";
+import {
+  isPresentFinding,
+  type Category,
+  type Finding,
+  type Label,
+} from "@/engine/types";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/useReducedMotion";
+import type { FindingSelection } from "./FindingsTab";
 import { CATEGORY_DISPLAY_NAMES, STATUS_CONFIG } from "./statusStyles";
+
+type HighlightSpan = {
+  start: number;
+  end: number;
+  quote: string;
+  findingId: string;
+  quoteIndex?: 0 | 1;
+  label: Label;
+  category: Category;
+  note: string;
+  priority: number;
+};
 
 type Segment =
   | { kind: "text"; key: string; text: string }
-  | { kind: "finding"; key: string; finding: PresentFinding };
+  | { kind: "finding"; key: string; span: HighlightSpan };
 
 type OriginalPanelProps = {
   text: string;
   findings: Finding[];
-  selectedFindingId: string | null;
+  selection: FindingSelection | null;
   scrollTrigger: number;
-  onSelectFinding: (id: string) => void;
+  onSelectFinding: (selection: FindingSelection) => void;
+};
+
+const LABEL_PRIORITY: Record<Label, number> = {
+  missing: 0,
+  confirmed: 1,
+  unclear: 2,
+  check: 3,
+  conflict: 4,
 };
 
 /**
- * Builds alternating plain-text and finding segments strictly from non-overlapping
- * [start, end) spans. Rendered via React text/element nodes only (never dangerouslySetInnerHTML).
+ * Builds alternating plain-text and highlight segments from verified spans.
+ * Conflict and Check spans take visual precedence over overlapping single-finding spans.
+ * Rendered via React text/element nodes only (never dangerouslySetInnerHTML).
  */
 function buildHighlightSegments(text: string, findings: Finding[]): Segment[] {
-  const present = findings
-    .filter((f): f is PresentFinding => f.label !== "missing")
-    .sort((a, b) => a.start - b.start);
+  const rawSpans: HighlightSpan[] = [];
+
+  for (const f of findings) {
+    if (f.label === "missing") continue;
+
+    if (isPresentFinding(f)) {
+      rawSpans.push({
+        start: f.start,
+        end: f.end,
+        quote: f.quote,
+        findingId: f.id,
+        label: f.label,
+        category: f.category,
+        note: f.note,
+        priority: LABEL_PRIORITY[f.label],
+      });
+      continue;
+    }
+
+    f.quotes.forEach((q, idx) => {
+      rawSpans.push({
+        start: q.span.start,
+        end: q.span.end,
+        quote: q.text,
+        findingId: f.id,
+        quoteIndex: idx as 0 | 1,
+        label: f.label,
+        category: f.category,
+        note: f.reason,
+        priority: LABEL_PRIORITY[f.label],
+      });
+    });
+  }
+
+  // Keep highest-priority non-overlapping spans (Conflict/Check > Unclear > Confirmed)
+  const sortedByPriority = [...rawSpans].sort((a, b) => {
+    if (b.priority !== a.priority) return b.priority - a.priority;
+    const lenDiff = b.end - b.start - (a.end - a.start);
+    if (lenDiff !== 0) return lenDiff;
+    return a.start - b.start;
+  });
+
+  const kept: HighlightSpan[] = [];
+  for (const cand of sortedByPriority) {
+    if (cand.start < 0 || cand.end > text.length || cand.start >= cand.end) {
+      continue;
+    }
+    const overlaps = kept.some((k) => cand.start < k.end && k.start < cand.end);
+    if (!overlaps) {
+      kept.push(cand);
+    }
+  }
+
+  kept.sort((a, b) => a.start - b.start);
 
   const segments: Segment[] = [];
   let cursor = 0;
 
-  for (const f of present) {
-    if (f.start < cursor || f.start < 0 || f.end > text.length || f.start >= f.end) {
-      continue;
-    }
-    if (f.start > cursor) {
+  for (const span of kept) {
+    if (span.start > cursor) {
       segments.push({
         kind: "text",
-        key: `txt-${cursor}-${f.start}`,
-        text: text.slice(cursor, f.start),
+        key: `txt-${cursor}-${span.start}`,
+        text: text.slice(cursor, span.start),
       });
     }
     segments.push({
       kind: "finding",
-      key: `mark-${f.id}`,
-      finding: f,
+      key: `mark-${span.findingId}-${span.quoteIndex ?? 0}-${span.start}`,
+      span,
     });
-    cursor = f.end;
+    cursor = span.end;
   }
 
   if (cursor < text.length) {
@@ -61,7 +136,7 @@ function buildHighlightSegments(text: string, findings: Finding[]): Segment[] {
 export function OriginalPanel({
   text,
   findings,
-  selectedFindingId,
+  selection,
   scrollTrigger,
   onSelectFinding,
 }: OriginalPanelProps) {
@@ -75,15 +150,16 @@ export function OriginalPanel({
   );
 
   useEffect(() => {
-    if (!selectedFindingId || scrollTrigger === 0) return;
-    const el = markRefs.current[selectedFindingId];
+    if (!selection?.findingId || scrollTrigger === 0) return;
+    const targetKey = `${selection.findingId}:${selection.quoteIndex ?? 0}`;
+    const el = markRefs.current[targetKey];
     if (el) {
       el.scrollIntoView({
         behavior: reducedMotion ? "auto" : "smooth",
         block: "center",
       });
     }
-  }, [selectedFindingId, scrollTrigger, reducedMotion]);
+  }, [selection, scrollTrigger, reducedMotion]);
 
   return (
     <aside
@@ -95,12 +171,15 @@ export function OriginalPanel({
           <h2 className="font-display text-lg font-bold text-[#221216]">
             Original message
           </h2>
-          <div className="flex items-center gap-5 text-[11px] font-semibold">
+          <div className="flex flex-wrap items-center gap-4 text-[11px] font-semibold">
             <span className="text-[#1D472B] border-b-2 border-[#3B6B4A] pb-0.5">
               Confirmed
             </span>
-            <span className="text-[#6B4214] border-b-2 border-[#A86D28] pb-0.5">
+            <span className="text-[#6B4214] border-b-2 border-dashed border-[#A86D28] pb-0.5">
               Unclear
+            </span>
+            <span className="text-conflict underline decoration-conflict decoration-double decoration-2 underline-offset-4 pb-0.5">
+              Conflict
             </span>
           </div>
         </div>
@@ -126,21 +205,30 @@ export function OriginalPanel({
             return <span key={seg.key}>{seg.text}</span>;
           }
 
-          const f = seg.finding;
-          const status = STATUS_CONFIG[f.label];
-          const isSelected = f.id === selectedFindingId;
-          const catLabel = CATEGORY_DISPLAY_NAMES[f.category];
+          const s = seg.span;
+          const status = STATUS_CONFIG[s.label];
+          const isSelected =
+            selection?.findingId === s.findingId &&
+            (selection.quoteIndex === undefined ||
+              selection.quoteIndex === s.quoteIndex);
+          const catLabel = CATEGORY_DISPLAY_NAMES[s.category];
+          const refKey = `${s.findingId}:${s.quoteIndex ?? 0}`;
 
           return (
             <button
               key={seg.key}
               ref={(el) => {
-                markRefs.current[f.id] = el;
+                markRefs.current[refKey] = el;
               }}
               type="button"
-              onClick={() => onSelectFinding(f.id)}
-              title={`${status.label} - ${catLabel}: ${f.note}`}
-              aria-label={`${status.label} ${catLabel}: ${f.quote}. ${f.note}`}
+              onClick={() =>
+                onSelectFinding({
+                  findingId: s.findingId,
+                  quoteIndex: s.quoteIndex,
+                })
+              }
+              title={`${status.label} - ${catLabel}: ${s.note}`}
+              aria-label={`${status.label} ${catLabel}: ${s.quote}. ${s.note}`}
               aria-pressed={isSelected}
               className={cn(
                 "inline rounded-xs px-1 py-0 text-left font-normal transition-colors duration-150 ease-out cursor-pointer",
@@ -149,7 +237,7 @@ export function OriginalPanel({
                 isSelected && "ring-2 ring-[#713B4B] ring-offset-1"
               )}
             >
-              {f.quote}
+              {s.quote}
             </button>
           );
         })}

@@ -95,4 +95,63 @@ describe("Evidence Guard", () => {
       "bad-neg",
     ]);
   });
+
+  it("checks both quotes of a Conflict and restores valid source findings if one quote fails", () => {
+    const conflictText = "I need a 5 page website. Actually make it 12 pages.";
+    const s1 = conflictText.indexOf("5 page");
+    const e1 = s1 + "5 page".length;
+    const s2 = conflictText.indexOf("12 pages");
+    const e2 = s2 + "12 pages".length;
+
+    const src1: Finding = {
+      id: "f-1",
+      label: "confirmed",
+      category: "scope",
+      quote: "5 page",
+      start: s1,
+      end: e1,
+      value: "5 pages",
+      note: "Explicit scope quantity",
+    };
+    const src2: Finding = {
+      id: "f-2",
+      label: "confirmed",
+      category: "scope",
+      quote: "12 pages",
+      start: s2,
+      end: e2,
+      value: "12 pages",
+      note: "Explicit scope quantity",
+    };
+
+    const validConflict: Finding = {
+      id: "c-1",
+      label: "conflict",
+      category: "scope",
+      quotes: [
+        { span: { start: s1, end: e1 }, text: "5 page" },
+        { span: { start: s2, end: e2 }, text: "12 pages" },
+      ],
+      reason: "Conflicting scope counts",
+      sourceIds: ["f-1", "f-2"],
+    };
+
+    const goodRes = guard(conflictText, [validConflict]);
+    expect(goodRes.valid).toHaveLength(1);
+    expect(goodRes.dropped).toHaveLength(0);
+
+    const badConflict: Finding = {
+      ...validConflict,
+      quotes: [
+        { span: { start: s1, end: e1 }, text: "5 page" },
+        { span: { start: s2, end: e2 }, text: "99 pages" },
+      ],
+    };
+
+    const sourcesMap = new Map([["c-1", [src1, src2] as [typeof src1, typeof src2]]]);
+    const badRes = guard(conflictText, [badConflict], sourcesMap);
+    expect(badRes.dropped).toHaveLength(1);
+    expect(badRes.valid).toHaveLength(2);
+    expect(badRes.valid.map((f) => f.id)).toEqual(["f-1", "f-2"]);
+  });
 });

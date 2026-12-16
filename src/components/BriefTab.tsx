@@ -1,3 +1,4 @@
+import { Diff } from "lucide-react";
 import { formatBriefForCopy } from "@/engine/generators";
 import type { BriefField } from "@/engine/types";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,13 @@ export function BriefTab({ fields, onUpdateField }: BriefTabProps) {
                       : "text-[#221216] font-semibold"
                   )}
                 />
+
+                {isUnresolved && field.conflictNote && (
+                  <p className="inline-flex items-center gap-1.5 rounded-md border border-conflict-border bg-conflict-subtle px-2.5 py-1 text-[11px] font-medium text-conflict">
+                    <Diff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{field.conflictNote}</span>
+                  </p>
+                )}
 
                 {isUnresolved &&
                   field.unclearHints &&

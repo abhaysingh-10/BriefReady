@@ -10,6 +10,11 @@ export const EXAMPLE_REQUEST =
 
 const PRESET_EXAMPLES: { title: string; summary: string; text: string }[] = [
   {
+    title: "Contradictory scope & login",
+    summary: "Flags conflicting page counts and include-vs-exclude login",
+    text: "I need a 5 page website with a contact form, no login. Actually make it 12 pages, and users must be able to log in. Budget is ₹45,000, deadline 2027-01-20.",
+  },
+  {
     title: "Vague clinic request",
     summary: "Mix of confirmed scope, hedged features, and relative dates",
     text: EXAMPLE_REQUEST,
@@ -18,11 +23,6 @@ const PRESET_EXAMPLES: { title: string; summary: string; text: string }[] = [
     title: "Hedged budget and revisions",
     summary: "Budget range, subjective design terms, and unclear sign-off",
     text: "Looking for a sleek, minimal portfolio website with maybe 6 pages and a gallery. Budget is Rs. 15,000 - 20,000, launch next week. Revisions until I am happy.",
-  },
-  {
-    title: "Detailed e-commerce brief",
-    summary: "Explicit stack, hosting, absolute date, budget, and exclusions",
-    text: "We need an e-commerce store with 10 screens, checkout, cart, and search. Built in Next.js and hosted on Vercel, no blog needed. Budget is ₹45,000, deadline 2027-01-20. I'll send all photos and copy. 2 revisions included.",
   },
 ];
 
@@ -48,6 +48,7 @@ type InputViewProps = {
   hasUnsavedEdits: boolean;
   wasTruncated: boolean;
   onTruncatedChange: (truncated: boolean) => void;
+  isAnalyzing: boolean;
 };
 
 export function InputView({
@@ -57,6 +58,7 @@ export function InputView({
   hasUnsavedEdits,
   wasTruncated,
   onTruncatedChange,
+  isAnalyzing,
 }: InputViewProps) {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
@@ -238,15 +240,18 @@ export function InputView({
                 <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
                   <button
                     type="submit"
-                    className="w-full sm:w-auto rounded-lg bg-[#713B4B] hover:bg-[#5B2D3B] text-white px-7 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                    disabled={isAnalyzing}
+                    aria-busy={isAnalyzing}
+                    className="w-full sm:w-auto rounded-lg bg-[#713B4B] hover:bg-[#5B2D3B] disabled:opacity-60 disabled:cursor-wait text-white px-7 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
                   >
-                    Review
+                    {isAnalyzing ? "Reviewing…" : "Review"}
                   </button>
 
                   <button
                     type="button"
+                    disabled={isAnalyzing}
                     onClick={() => applyPreset(EXAMPLE_REQUEST)}
-                    className="w-full sm:w-auto rounded-lg border border-[#A65F70] bg-white hover:bg-[#F7EEE5] text-[#713B4B] px-5 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                    className="w-full sm:w-auto rounded-lg border border-[#A65F70] bg-white hover:bg-[#F7EEE5] disabled:opacity-50 text-[#713B4B] px-5 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
                   >
                     Try an example
                   </button>
@@ -254,6 +259,7 @@ export function InputView({
                   {text.length > 0 && (
                     <button
                       type="button"
+                      disabled={isAnalyzing}
                       onClick={() => {
                         onTextChange("");
                         onTruncatedChange(false);
@@ -266,10 +272,6 @@ export function InputView({
                     </button>
                   )}
                 </div>
-
-                <p className="border-t border-[#DDAEAD]/50 pt-3 text-xs text-[#5A3E46]">
-                  Processed strictly inside your browser. Zero server uploads, zero cookies, zero local storage.
-                </p>
               </div>
             </form>
 

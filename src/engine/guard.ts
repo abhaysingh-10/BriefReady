@@ -1,11 +1,58 @@
-import type { Finding, GuardResult } from "./types";
+import {
+  isPresentFinding,
+  type Finding,
+  type GuardResult,
+  type PresentFinding,
+  type Quote,
+} from "./types";
+
+function verifyQuote(text: string, quoteObj: Quote): string | null {
+  const { start, end } = quoteObj.span;
+  const quote = quoteObj.text;
+
+  if (!Number.isInteger(start) || !Number.isInteger(end)) {
+    return `Non-integer offsets (${String(start)}, ${String(end)})`;
+  }
+  if (start < 0 || start >= end || end > text.length) {
+    return `Offsets out of bounds [${start}, ${end}) for text length ${text.length}`;
+  }
+  if (quote.trim().length === 0) {
+    return "Quote is empty or whitespace-only";
+  }
+  const actualSlice = text.slice(start, end);
+  if (actualSlice !== quote) {
+    return `Quote mismatch: expected slice "${actualSlice}", got "${quote}"`;
+  }
+  return null;
+}
+
+function verifyPresentFinding(text: string, finding: PresentFinding): string | null {
+  const primaryError = verifyQuote(text, {
+    span: { start: finding.start, end: finding.end },
+    text: finding.quote,
+  });
+  if (primaryError) return primaryError;
+
+  if (finding.quotes) {
+    for (const q of finding.quotes) {
+      const err = verifyQuote(text, q);
+      if (err) return err;
+    }
+  }
+  return null;
+}
 
 /**
- * Evidence Guard: verifies that every Confirmed or Unclear finding is backed by
- * a valid, non-empty, exact verbatim slice of the original input string.
- * Missing findings pass through unchanged.
+ * Evidence Guard: verifies that every Confirmed, Unclear, Conflict, or Check finding
+ * is backed by valid, non-empty, exact verbatim slices of the original input string.
+ * If a Conflict fails on either quote, the Conflict is dropped and its valid source
+ * findings are restored so valid evidence is never lost.
  */
-export function guard(text: string, findings: Finding[]): GuardResult {
+export function guard(
+  text: string,
+  findings: Finding[],
+  conflictSources?: Map<string, [PresentFinding, PresentFinding]>
+): GuardResult {
   const valid: Finding[] = [];
   const dropped: { finding: Finding; reason: string }[] = [];
 
@@ -15,38 +62,32 @@ export function guard(text: string, findings: Finding[]): GuardResult {
       continue;
     }
 
-    const { start, end, quote } = finding;
-
-    if (!Number.isInteger(start) || !Number.isInteger(end)) {
-      dropped.push({
-        finding,
-        reason: `Non-integer offsets (${String(start)}, ${String(end)})`,
-      });
+    if (isPresentFinding(finding)) {
+      const err = verifyPresentFinding(text, finding);
+      if (err) {
+        dropped.push({ finding, reason: err });
+        continue;
+      }
+      valid.push(finding);
       continue;
     }
 
-    if (start < 0 || start >= end || end > text.length) {
-      dropped.push({
-        finding,
-        reason: `Offsets out of bounds [${start}, ${end}) for text length ${text.length}`,
-      });
-      continue;
+    let failReason: string | null = null;
+    for (const q of finding.quotes) {
+      failReason = verifyQuote(text, q);
+      if (failReason) break;
     }
 
-    if (quote.trim().length === 0) {
-      dropped.push({
-        finding,
-        reason: "Quote is empty or whitespace-only",
-      });
-      continue;
-    }
-
-    const actualSlice = text.slice(start, end);
-    if (actualSlice !== quote) {
-      dropped.push({
-        finding,
-        reason: `Quote mismatch: expected slice "${actualSlice}", got "${quote}"`,
-      });
+    if (failReason) {
+      dropped.push({ finding, reason: failReason });
+      if (finding.label === "conflict" && conflictSources?.has(finding.id)) {
+        const sources = conflictSources.get(finding.id)!;
+        for (const src of sources) {
+          if (!verifyPresentFinding(text, src)) {
+            valid.push(src);
+          }
+        }
+      }
       continue;
     }
 

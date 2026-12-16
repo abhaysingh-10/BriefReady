@@ -11,6 +11,14 @@
   --color-mauve: #a65f70;
   --color-maroon: #713b4b;
   --color-ink: #221216;
+
+  /* Semantic Conflict & Check tokens (WCAG AA contrast >= 4.5:1) */
+  --color-conflict: #6a2bbf;
+  --color-conflict-subtle: #f1eafc;
+  --color-conflict-border: #bfa3ea;
+  --color-warning: #8a5100;
+  --color-warning-subtle: #fff1d2;
+  --color-warning-border: #e3b459;
 }
 
 :root {

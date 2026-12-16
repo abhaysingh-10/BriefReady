@@ -17,7 +17,9 @@ export type SampleRequest = {
     | "relative_date"
     | "non_web"
     | "empty_ish"
-    | "nonsense";
+    | "nonsense"
+    | "contradiction"
+    | "check";
   text: string;
   expected: SampleExpectation[];
   forbiddenConfirmedCategories?: Category[];
@@ -329,5 +331,67 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
       { category: "scope", label: "confirmed", quoteSubstr: "5-page" },
       { category: "hosting", label: "confirmed", quoteSubstr: "Netlify" },
     ],
+  },
+  {
+    id: "c1-pages-actually-12",
+    title: "Conflicting page counts with correction wording",
+    kind: "contradiction",
+    text: "I need a 5 page website. Actually make it 12 pages.",
+    expected: [
+      { category: "deliverable", label: "confirmed", quoteSubstr: "website" },
+      { category: "scope", label: "conflict", quoteSubstr: "5 page" },
+    ],
+    forbiddenConfirmedCategories: ["scope"],
+  },
+  {
+    id: "c1-deadline-conflict",
+    title: "Conflicting absolute deadlines",
+    kind: "contradiction",
+    text: "Need a website by 20 January. Launch must be by 5 January.",
+    expected: [
+      { category: "deliverable", label: "confirmed", quoteSubstr: "website" },
+      { category: "deadline", label: "conflict", quoteSubstr: "20 January" },
+    ],
+    forbiddenConfirmedCategories: ["deadline"],
+  },
+  {
+    id: "c1-budget-conflict",
+    title: "Conflicting total budgets",
+    kind: "contradiction",
+    text: "Need a portfolio site. Budget is ₹45,000. Actually budget is ₹60,000.",
+    expected: [
+      { category: "budget", label: "conflict", quoteSubstr: "45,000" },
+    ],
+    forbiddenConfirmedCategories: ["budget"],
+  },
+  {
+    id: "c2-login-include-exclude",
+    title: "Include vs exclude login conflict",
+    kind: "contradiction",
+    text: "Website with no login. Users must be able to log in.",
+    expected: [
+      { category: "feature", label: "conflict", quoteSubstr: "login" },
+    ],
+    forbiddenConfirmedCategories: ["feature"],
+  },
+  {
+    id: "c3-one-page-shop-check",
+    title: "One-page site with shop and members area tension",
+    kind: "check",
+    text: "Just a simple one-page site with an online shop and a members area.",
+    expected: [
+      { category: "scope", label: "check", quoteSubstr: "one-page" },
+    ],
+  },
+  {
+    id: "no-conflict-budget-range-and-deposit",
+    title: "Budget up-to range and deposit/total roles (no conflict)",
+    kind: "hedged",
+    text: "Need a website. Budget is ₹45,000. We can go up to ₹80,000.",
+    expected: [
+      { category: "deliverable", label: "confirmed", quoteSubstr: "website" },
+      { category: "budget", label: "unclear", quoteSubstr: "45,000" },
+    ],
+    forbiddenConfirmedCategories: ["budget"],
   },
 ];

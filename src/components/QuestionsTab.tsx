@@ -1,7 +1,7 @@
 import { formatQuestionsForCopy } from "@/engine/generators";
 import type { Question } from "@/engine/types";
 import { cn } from "@/lib/utils";
-import { CATEGORY_DISPLAY_NAMES } from "./statusStyles";
+import { CATEGORY_DISPLAY_NAMES, STATUS_CONFIG } from "./statusStyles";
 import { CopyButton } from "./CopyButton";
 
 export type EditableQuestion = Question & {
@@ -121,9 +121,21 @@ export function QuestionsTab({
 
                         <div className="flex-1 min-w-0 space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-[#713B4B]">
-                              {CATEGORY_DISPLAY_NAMES[q.category]}
-                            </span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-semibold text-[#713B4B]">
+                                {CATEGORY_DISPLAY_NAMES[q.category]}
+                              </span>
+                              {q.kind && (
+                                <span
+                                  className={cn(
+                                    "inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold",
+                                    STATUS_CONFIG[q.kind].pillClass
+                                  )}
+                                >
+                                  {STATUS_CONFIG[q.kind].label}
+                                </span>
+                              )}
+                            </div>
                             <button
                               type="button"
                               onClick={() => onRemoveQuestion(q.id)}

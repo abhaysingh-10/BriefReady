@@ -1,0 +1,209 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildAnalyzeResultFromAi, type RawAiResponse } from "../aiAdapter";
+import { analyzeWithFallback } from "../aiClient";
+import { buildBrief, buildQuestions } from "../generators";
+
+describe("Guarded AI Adapter & Offline Fallback", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("handles general/outlier requests verbatim and skips domain-irrelevant Missing items", () => {
+    const text =
+      "We need a HubSpot CRM migration with 3 automated email workflows by 15th March for $2,500.";
+    const raw: RawAiResponse = {
+      findings: [
+        {
+          label: "confirmed",
+          category: "deliverable",
+          quote: "HubSpot CRM migration",
+          value: "HubSpot CRM migration",
+          note: "Requested CRM migration deliverable",
+        },
+        {
+          label: "confirmed",
+          category: "scope",
+          quote: "3 automated email workflows",
+          value: "3 email workflows",
+          note: "Explicit scope count",
+        },
+        {
+          label: "confirmed",
+          category: "deadline",
+          quote: "by 15th March",
+          value: "15 March",
+          note: "Explicit deadline",
+        },
+        {
+          label: "confirmed",
+          category: "budget",
+          quote: "$2,500",
+          value: "$2,500",
+          note: "Explicit budget",
+        },
+      ],
+      conflicts: [],
+      irrelevantCategories: ["hosting"],
+    };
+
+    const res = buildAnalyzeResultFromAi(text, raw);
+    expect(res.mode).toBe("ai");
+    expect(res.guard.dropped).toHaveLength(0);
+    expect(res.counts?.confirmed).toBe(4);
+    expect(res.counts?.quotesVerified).toBe(4);
+    expect(
+      res.findings.some((f) => f.label === "missing" && f.category === "hosting")
+    ).toBe(false);
+
+    const brief = buildBrief(res.findings);
+    expect(brief.find((b) => b.key === "deliverable")?.value).toBe(
+      "HubSpot CRM migration"
+    );
+  });
+
+  it("drops hallucinated or paraphrased AI quotes via Evidence Guard", () => {
+    const text = "Build a 5-page website by 20 January.";
+    const raw: RawAiResponse = {
+      findings: [
+        {
+          label: "confirmed",
+          category: "deliverable",
+          quote: "website",
+          value: "Website",
+          note: "Explicit deliverable",
+        },
+        {
+          label: "confirmed",
+          category: "budget",
+          quote: "$5,000 budget", // hallucinated; not in text
+          value: "$5,000",
+          note: "Hallucinated budget",
+        },
+      ],
+      conflicts: [
+        {
+          label: "conflict",
+          category: "scope",
+          quoteA: "5-page",
+          quoteB: "10 pages", // hallucinated second quote
+          reason: "Hallucinated conflict",
+        },
+      ],
+    };
+
+    const res = buildAnalyzeResultFromAi(text, raw);
+    expect(res.guard.dropped).toHaveLength(2);
+    expect(res.findings.some((f) => f.category === "budget" && f.label === "confirmed")).toBe(
+      false
+    );
+    expect(res.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+
+    const brief = buildBrief(res.findings);
+    expect(brief.find((b) => b.key === "budget")?.value).toBe("To be confirmed");
+  });
+
+  it("downgrades AI Confirmed on vague/hedged/relative phrases to Unclear", () => {
+    const text = "Build a modern website by Friday, budget under $500.";
+    const raw: RawAiResponse = {
+      findings: [
+        {
+          label: "confirmed",
+          category: "design",
+          quote: "modern",
+          value: "Modern",
+          note: "AI mistakenly confirmed vague term",
+        },
+        {
+          label: "confirmed",
+          category: "deliverable",
+          quote: "website",
+          value: "Website",
+          note: "Explicit deliverable",
+        },
+        {
+          label: "confirmed",
+          category: "deadline",
+          quote: "by Friday",
+          value: "Friday",
+          note: "AI mistakenly confirmed relative date",
+        },
+        {
+          label: "confirmed",
+          category: "budget",
+          quote: "under $500",
+          value: "$500",
+          note: "AI mistakenly confirmed budget cap",
+        },
+      ],
+      conflicts: [],
+    };
+
+    const res = buildAnalyzeResultFromAi(text, raw);
+    expect(res.findings.find((f) => f.category === "design")?.label).toBe("unclear");
+    expect(res.findings.find((f) => f.category === "deadline")?.label).toBe("unclear");
+    expect(res.findings.find((f) => f.category === "budget")?.label).toBe("unclear");
+    expect(res.findings.find((f) => f.category === "deliverable")?.label).toBe(
+      "confirmed"
+    );
+
+    const brief = buildBrief(res.findings);
+    expect(brief.find((b) => b.key === "budget")?.value).toBe("To be confirmed");
+    expect(brief.find((b) => b.key === "deadline")?.value).toBe("To be confirmed");
+  });
+
+  it("verifies semantic AI conflicts and generates Ask first choice questions", () => {
+    const text =
+      "We only want a static brochure site with no backend. Also users need accounts and live inventory sync.";
+    const raw: RawAiResponse = {
+      findings: [],
+      conflicts: [
+        {
+          label: "conflict",
+          category: "feature",
+          quoteA: "static brochure site with no backend",
+          quoteB: "users need accounts and live inventory sync",
+          reason: "Static site with no backend conflicts with user accounts and live sync.",
+          isCorrection: false,
+        },
+      ],
+    };
+
+    const res = buildAnalyzeResultFromAi(text, raw);
+    expect(res.guard.dropped).toHaveLength(0);
+    expect(res.counts?.conflict).toBe(1);
+    expect(res.counts?.quotesVerified).toBe(2);
+
+    const qs = buildQuestions(res.findings);
+    const featureQ = qs.find((q) => q.category === "feature");
+    expect(featureQ?.priority).toBe("first");
+    expect(featureQ?.kind).toBe("conflict");
+  });
+
+  it("runs deterministic offline fallback automatically when /api/analyze fails or AI is disabled", async () => {
+    const text = "I need a 5 page website. Actually make it 12 pages.";
+
+    // Disabled AI runs deterministic directly without fetch
+    const offRes = await analyzeWithFallback(text, false);
+    expect(offRes.mode).toBe("deterministic");
+    expect(offRes.counts?.conflict).toBe(1);
+
+    // Stub window & fetch returning 503 NO_API_KEY
+    vi.stubGlobal("window", globalThis);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 503,
+        json: async () => ({
+          code: "NO_API_KEY",
+          error: "GROQ_API_KEY is not configured on the server",
+        }),
+      })
+    );
+
+    const fallbackRes = await analyzeWithFallback(text, true);
+    expect(fallbackRes.mode).toBe("deterministic");
+    expect(fallbackRes.fallbackReason).toContain("Groq API key");
+    expect(fallbackRes.counts?.conflict).toBe(1);
+  });
+});

@@ -1,59 +1,118 @@
 import { useEffect, useRef } from "react";
 import { CardSpotlight } from "@/components/ui/card-spotlight";
-import type { Finding, Label } from "@/engine/types";
+import {
+  isPresentFinding,
+  type ConflictFinding,
+  type Finding,
+  type PresentFinding,
+} from "@/engine/types";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/useReducedMotion";
+import { CheckThisCard } from "./CheckThisCard";
+import { ConflictCard } from "./ConflictCard";
+import { NoteChip } from "./NoteChip";
 import { CATEGORY_DISPLAY_NAMES, STATUS_CONFIG } from "./statusStyles";
+
+export type FindingSelection = {
+  findingId: string;
+  quoteIndex?: 0 | 1;
+};
 
 type FindingsTabProps = {
   findings: Finding[];
   noDetailsFound: boolean;
-  selectedFindingId: string | null;
+  selection: FindingSelection | null;
   scrollTrigger: number;
-  onSelectFinding: (id: string) => void;
+  onSelectFinding: (selection: FindingSelection) => void;
+  onJumpToQuestions: () => void;
 };
-
-const GROUP_ORDER: { label: Label; heading: string; emptyText: string }[] = [
-  {
-    label: "confirmed",
-    heading: "Confirmed",
-    emptyText: "No explicitly confirmed details found.",
-  },
-  {
-    label: "unclear",
-    heading: "Unclear",
-    emptyText: "No vague or hedged phrases flagged.",
-  },
-  {
-    label: "missing",
-    heading: "Missing",
-    emptyText: "No missing required decisions.",
-  },
-];
 
 export function FindingsTab({
   findings,
   noDetailsFound,
-  selectedFindingId,
+  selection,
   scrollTrigger,
   onSelectFinding,
+  onJumpToQuestions,
 }: FindingsTabProps) {
   const reducedMotion = useReducedMotion();
-  const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const cardRefs = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
-    if (!selectedFindingId || scrollTrigger === 0) return;
-    const el = cardRefs.current[selectedFindingId];
+    if (!selection?.findingId || scrollTrigger === 0) return;
+    const el = cardRefs.current[selection.findingId];
     if (el) {
       el.scrollIntoView({
         behavior: reducedMotion ? "auto" : "smooth",
         block: "nearest",
       });
     }
-  }, [selectedFindingId, scrollTrigger, reducedMotion]);
+  }, [selection?.findingId, scrollTrigger, reducedMotion]);
 
-  const confirmedCount = findings.filter((f) => f.label === "confirmed").length;
-  const missingCount = findings.filter((f) => f.label === "missing").length;
+  const conflicts = findings.filter(
+    (f): f is ConflictFinding => f.label === "conflict"
+  );
+  const confirmed = findings.filter(
+    (f): f is PresentFinding => f.label === "confirmed"
+  );
+  const unclearAndChecks = findings.filter(
+    (f): f is PresentFinding | ConflictFinding =>
+      f.label === "unclear" || f.label === "check"
+  );
+  const missing = findings.filter((f) => f.label === "missing");
+
+  const renderPresentCard = (f: PresentFinding) => {
+    const status = STATUS_CONFIG[f.label];
+    const catLabel = CATEGORY_DISPLAY_NAMES[f.category];
+    const isSelected = selection?.findingId === f.id;
+
+    return (
+      <CardSpotlight key={f.id} selected={isSelected}>
+        <button
+          ref={(el) => {
+            cardRefs.current[f.id] = el;
+          }}
+          type="button"
+          onClick={() => onSelectFinding({ findingId: f.id })}
+          aria-pressed={isSelected}
+          className="w-full px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#713B4B] rounded-xl cursor-pointer"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span
+                className={cn(
+                  "inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold",
+                  status.pillClass
+                )}
+              >
+                {status.label}
+              </span>
+              <span className="text-xs font-semibold text-[#221216]">
+                {catLabel}
+              </span>
+            </div>
+            <span className="font-mono text-[11px] text-[#713B4B]">
+              [{f.start}..{f.end}]
+            </span>
+          </div>
+
+          <p className="mt-2 font-mono text-xs text-[#221216] bg-[#F7EEE5]/50 border border-[#DDAEAD]/60 rounded-lg px-3 py-1.5 inline-block max-w-full break-words">
+            &ldquo;{f.quote}&rdquo;
+          </p>
+
+          <p className="mt-1.5 text-xs text-[#5A3E46]">{f.note}</p>
+
+          {f.noteIds && f.noteIds.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {f.noteIds.map((nid) => (
+                <NoteChip key={nid} noteId={nid} />
+              ))}
+            </div>
+          )}
+        </button>
+      </CardSpotlight>
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -66,107 +125,147 @@ export function FindingsTab({
         </p>
       )}
 
-      {!noDetailsFound && confirmedCount >= 4 && missingCount <= 2 && (
-        <p
-          role="status"
-          className="rounded-xl border border-[#A7CBB2] bg-[#E6F1E9] px-4 py-3 text-sm font-medium text-[#1D472B]"
-        >
-          Detailed request: {confirmedCount} items confirmed and{" "}
-          {missingCount === 0
-            ? "all required decisions are covered."
-            : `only ${missingCount} missing decision${missingCount === 1 ? "" : "s"} left to confirm.`}
-        </p>
+      {!noDetailsFound &&
+        conflicts.length === 0 &&
+        confirmed.length >= 4 &&
+        missing.length <= 2 && (
+          <p
+            role="status"
+            className="rounded-xl border border-[#A7CBB2] bg-[#E6F1E9] px-4 py-3 text-sm font-medium text-[#1D472B]"
+          >
+            Detailed request: {confirmed.length} items confirmed and{" "}
+            {missing.length === 0
+              ? "all required decisions are covered."
+              : `only ${missing.length} missing decision${missing.length === 1 ? "" : "s"} left to confirm.`}
+          </p>
+        )}
+
+      {conflicts.length > 0 && (
+        <section className="space-y-2.5">
+          <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-conflict">
+            Conflict ({conflicts.length})
+          </h3>
+          <div className="grid gap-3">
+            {conflicts.map((c) => {
+              const isSelected = selection?.findingId === c.id;
+              return (
+                <div
+                  key={c.id}
+                  ref={(el) => {
+                    cardRefs.current[c.id] = el;
+                  }}
+                >
+                  <ConflictCard
+                    finding={c}
+                    isSelected={isSelected}
+                    selectedQuoteIndex={isSelected ? selection?.quoteIndex : undefined}
+                    onHighlightBoth={() => onSelectFinding({ findingId: c.id })}
+                    onLocateQuote={(quoteIndex) =>
+                      onSelectFinding({ findingId: c.id, quoteIndex })
+                    }
+                    onSeeQuestion={onJumpToQuestions}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
-      {GROUP_ORDER.map((group) => {
-        const items = findings.filter((f) => f.label === group.label);
-        const status = STATUS_CONFIG[group.label];
+      <section className="space-y-2.5">
+        <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">
+          Confirmed ({confirmed.length})
+        </h3>
+        {confirmed.length === 0 ? (
+          <p className="rounded-xl border border-[#DDAEAD]/60 bg-white px-4 py-3 text-xs text-[#5A3E46]">
+            No explicitly confirmed details found.
+          </p>
+        ) : (
+          <div className="grid gap-2.5">{confirmed.map(renderPresentCard)}</div>
+        )}
+      </section>
 
-        return (
-          <section key={group.label} className="space-y-2.5">
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">
-              {group.heading} ({items.length})
-            </h3>
+      <section className="space-y-2.5">
+        <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">
+          Unclear ({unclearAndChecks.length})
+        </h3>
+        {unclearAndChecks.length === 0 ? (
+          <p className="rounded-xl border border-[#DDAEAD]/60 bg-white px-4 py-3 text-xs text-[#5A3E46]">
+            No vague or hedged phrases flagged.
+          </p>
+        ) : (
+          <div className="grid gap-2.5">
+            {unclearAndChecks.map((item) => {
+              if (isPresentFinding(item)) {
+                return renderPresentCard(item);
+              }
+              const isSelected = selection?.findingId === item.id;
+              return (
+                <div
+                  key={item.id}
+                  ref={(el) => {
+                    cardRefs.current[item.id] = el;
+                  }}
+                >
+                  <CheckThisCard
+                    finding={item}
+                    isSelected={isSelected}
+                    selectedQuoteIndex={
+                      isSelected ? selection?.quoteIndex : undefined
+                    }
+                    onHighlightBoth={() =>
+                      onSelectFinding({ findingId: item.id })
+                    }
+                    onLocateQuote={(quoteIndex) =>
+                      onSelectFinding({ findingId: item.id, quoteIndex })
+                    }
+                    onSeeQuestion={onJumpToQuestions}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
-            {items.length === 0 ? (
-              <p className="rounded-xl border border-[#DDAEAD]/60 bg-white px-4 py-3 text-xs text-[#5A3E46]">
-                {group.emptyText}
-              </p>
-            ) : (
-              <div className="grid gap-2.5">
-                {items.map((f) => {
-                  const catLabel = CATEGORY_DISPLAY_NAMES[f.category];
-                  const isPresent = f.label !== "missing";
-                  const isSelected = f.id === selectedFindingId;
-
-                  if (!isPresent) {
-                    return (
-                      <div
-                        key={f.id}
-                        className="rounded-xl border border-[#DDAEAD]/75 bg-white px-4 py-3 space-y-1"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={cn(
-                              "inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold",
-                              status.pillClass
-                            )}
-                          >
-                            {status.label}
-                          </span>
-                          <span className="text-xs font-semibold text-[#221216]">
-                            {catLabel}
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#5A3E46]">{f.note}</p>
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <CardSpotlight key={f.id} selected={isSelected}>
-                      <button
-                        ref={(el) => {
-                          cardRefs.current[f.id] = el;
-                        }}
-                        type="button"
-                        onClick={() => onSelectFinding(f.id)}
-                        aria-pressed={isSelected}
-                        className="w-full px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#713B4B] rounded-xl cursor-pointer"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              className={cn(
-                                "inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold",
-                                status.pillClass
-                              )}
-                            >
-                              {status.label}
-                            </span>
-                            <span className="text-xs font-semibold text-[#221216]">
-                              {catLabel}
-                            </span>
-                          </div>
-                          <span className="font-mono text-[11px] text-[#713B4B]">
-                            [{f.start}..{f.end}]
-                          </span>
-                        </div>
-
-                        <p className="mt-2 font-mono text-xs text-[#221216] bg-[#F7EEE5]/50 border border-[#DDAEAD]/60 rounded-lg px-3 py-1.5 inline-block max-w-full break-words">
-                          &ldquo;{f.quote}&rdquo;
-                        </p>
-
-                        <p className="mt-1.5 text-xs text-[#5A3E46]">{f.note}</p>
-                      </button>
-                    </CardSpotlight>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        );
-      })}
+      <section className="space-y-2.5">
+        <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">
+          Missing ({missing.length})
+        </h3>
+        {missing.length === 0 ? (
+          <p className="rounded-xl border border-[#DDAEAD]/60 bg-white px-4 py-3 text-xs text-[#5A3E46]">
+            No missing required decisions.
+          </p>
+        ) : (
+          <div className="grid gap-2.5">
+            {missing.map((f) => {
+              const status = STATUS_CONFIG.missing;
+              const catLabel = CATEGORY_DISPLAY_NAMES[f.category];
+              return (
+                <div
+                  key={f.id}
+                  className="rounded-xl border border-[#DDAEAD]/75 bg-white px-4 py-3 space-y-1"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={cn(
+                        "inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold",
+                        status.pillClass
+                      )}
+                    >
+                      {status.label}
+                    </span>
+                    <span className="text-xs font-semibold text-[#221216]">
+                      {catLabel}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#5A3E46]">{f.note}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
