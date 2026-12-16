@@ -16,7 +16,30 @@ const BASELINE_DIR = path.resolve(__dirname, "baseline");
  * Allowlist of original 22 samples whose outputs intentionally changed after 8d27fb4.
  * Format: { [sampleId]: "1-line reason why the diff is intentional" }
  */
-const INTENTIONAL_DIFFS: Record<string, string> = {};
+const INTENTIONAL_DIFFS: Record<string, string> = {
+  "negated-blog-and-login":
+    "4A.2: natural list formatting ('A and B' / 'A, B and C') in confirmed brief fields",
+  "detailed-ecommerce":
+    "4A.2: natural list formatting ('A and B' / 'A, B and C') in confirmed brief fields",
+  "non-web-logo-brand":
+    "4A.2: natural list formatting ('A and B' / 'A, B and C') in confirmed brief fields",
+  "budget-range-and-dod":
+    "4A.2: natural list formatting ('A and B' / 'A, B and C') in confirmed brief fields",
+  "mobile-app-flutter":
+    "4A.2: natural list formatting ('A and B' / 'A, B and C') in confirmed brief fields",
+  "clinic-whatsapp-example":
+    "4A.2: natural list formatting ('A and B' / 'A, B and C') in confirmed brief fields",
+  "wordpress-godaddy-revisions":
+    "4A.2: natural list formatting ('A and B' / 'A, B and C') in confirmed brief fields",
+  "brochure-and-poster":
+    "4A.2: natural list formatting ('A and B' / 'A, B and C') in confirmed brief fields",
+  "vague-scope-etc-and-so-on":
+    "4A.2: natural list formatting ('A and B' / 'A, B and C') in confirmed brief fields",
+  "restaurant-ordering-multilingual":
+    "4A.2: natural list formatting ('A and B' / 'A, B and C') in confirmed brief fields",
+  "negated-multiple-list":
+    "4A.2: natural list formatting ('A and B' / 'A, B and C') in confirmed brief fields",
+};
 
 describe("Frozen 22-Sample Baseline Regression Gate (Gate 4)", () => {
   const originalSamples = SAMPLE_REQUESTS.slice(0, 22);
@@ -44,6 +67,12 @@ describe("Frozen 22-Sample Baseline Regression Gate (Gate 4)", () => {
       };
 
       if (INTENTIONAL_DIFFS[sample.id]) {
+        // Still enforce zero unintended drift on findings, noDetailsFound, checklist, greeting, and questions
+        expect(actual.findings).toEqual(expected.findings);
+        expect(actual.noDetailsFound).toEqual(expected.noDetailsFound);
+        expect(actual.checklist).toEqual(expected.checklist);
+        expect(actual.greeting).toEqual(expected.greeting);
+        expect(actual.questions).toEqual(expected.questions);
         continue;
       }
 

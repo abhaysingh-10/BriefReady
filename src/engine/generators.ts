@@ -1,4 +1,5 @@
 import { REQUIRED_DECISION_CATEGORIES } from "./requiredDecisions";
+import { formatConfirmedList, formatRoleAwareBudgets } from "./summary";
 import {
   isPresentFinding,
   type BriefField,
@@ -105,14 +106,14 @@ function joinQuotesForClient(quotes: string[]): string {
  * Any field without Confirmed findings defaults to the exact string "To be confirmed".
  */
 export function buildBrief(findings: Finding[]): BriefField[] {
-  const confirmedByCategory = new Map<Category, string[]>();
+  const confirmedByCategory = new Map<Category, PresentFinding[]>();
   const unclearByCategory = new Map<Category, PresentFinding[]>();
   const conflictsByCategory = new Map<Category, ConflictFinding[]>();
 
   for (const f of findings) {
     if (f.label === "confirmed") {
       const list = confirmedByCategory.get(f.category) ?? [];
-      list.push(f.value ?? f.quote);
+      list.push(f);
       confirmedByCategory.set(f.category, list);
     } else if (f.label === "unclear") {
       const list = unclearByCategory.get(f.category) ?? [];
@@ -138,12 +139,17 @@ export function buildBrief(findings: Finding[]): BriefField[] {
       };
     }
 
-    const confirmedValues = deduplicateStrings(confirmedByCategory.get(key) ?? []);
-    if (confirmedValues.length > 0) {
+    const confirmedItems = confirmedByCategory.get(key) ?? [];
+    if (confirmedItems.length > 0) {
+      const value =
+        key === "budget"
+          ? formatRoleAwareBudgets(confirmedItems)
+          : formatConfirmedList(confirmedItems.map((f) => f.value ?? f.quote));
+
       return {
         key,
         label,
-        value: confirmedValues.join(", "),
+        value,
         isConfirmed: true,
       };
     }
@@ -172,15 +178,25 @@ export function buildBrief(findings: Finding[]): BriefField[] {
 
 /**
  * Formats the draft brief into clean plain text suitable for pasting.
+ * Optionally prepends the edited or generated Project summary block when provided.
  * UI-only unclearHints are intentionally excluded; conflict notes are included
  * for conflicted fields only because they report conflicting client statements.
  */
-export function formatBriefForCopy(fields: BriefField[]): string {
-  return fields
+export function formatBriefForCopy(
+  fields: BriefField[],
+  summaryText?: string
+): string {
+  const fieldLines = fields
     .map((f) =>
       f.conflictNote ? `${f.label}: ${f.value} (${f.conflictNote})` : `${f.label}: ${f.value}`
     )
     .join("\n");
+
+  const trimmedSummary = summaryText?.trim();
+  if (trimmedSummary && trimmedSummary.length > 0) {
+    return `Project summary:\n${trimmedSummary}\n\n${fieldLines}`;
+  }
+  return fieldLines;
 }
 
 /**
@@ -584,16 +600,24 @@ export function buildQuestions(findings: Finding[]): Question[] {
     if (confirmedCategories.has(category)) continue;
 
     if (unclearList.length > 0) {
+      const sharedFigItem = unclearList.find(
+        (u) => u.noteIds?.includes("sharedFigure") && u.quotes?.length === 2
+      );
+      const questionText =
+        sharedFigItem && sharedFigItem.quotes
+          ? `You wrote "${sharedFigItem.quotes[0].text}" and "${sharedFigItem.quotes[1].text}". Which amount did you mean for the budget, and in which currency?`
+          : buildUnclearQuestionText(
+              category,
+              unclearList.map((u) => u.quote),
+              findingsSeed
+            );
+
       questions.push({
         id: `q-${category}`,
         category,
-        text: buildUnclearQuestionText(
-          category,
-          unclearList.map((u) => u.quote),
-          findingsSeed
-        ),
+        text: questionText,
         priority: QUESTION_PRIORITY[category],
-        triggeredBy: unclearList[0].id,
+        triggeredBy: (sharedFigItem ?? unclearList[0]).id,
       });
     } else if (missingItem) {
       questions.push({

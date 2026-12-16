@@ -54,16 +54,32 @@ function buildHighlightSegments(text: string, findings: Finding[]): Segment[] {
     if (f.label === "missing") continue;
 
     if (isPresentFinding(f)) {
-      rawSpans.push({
-        start: f.start,
-        end: f.end,
-        quote: f.quote,
-        findingId: f.id,
-        label: f.label,
-        category: f.category,
-        note: f.note,
-        priority: LABEL_PRIORITY[f.label],
-      });
+      if (f.quotes && f.quotes.length > 0) {
+        f.quotes.forEach((q, idx) => {
+          rawSpans.push({
+            start: q.span.start,
+            end: q.span.end,
+            quote: q.text,
+            findingId: f.id,
+            quoteIndex: idx as 0 | 1,
+            label: f.label,
+            category: f.category,
+            note: f.note,
+            priority: LABEL_PRIORITY[f.label],
+          });
+        });
+      } else {
+        rawSpans.push({
+          start: f.start,
+          end: f.end,
+          quote: f.quote,
+          findingId: f.id,
+          label: f.label,
+          category: f.category,
+          note: f.note,
+          priority: LABEL_PRIORITY[f.label],
+        });
+      }
       continue;
     }
 
@@ -188,13 +204,15 @@ export function OriginalPanel({
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-expanded={mobileOpen}
-          className="lg:hidden rounded-lg border border-[#A65F70] bg-white px-3 py-1.5 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+          aria-controls="original-message-body"
+          className="lg:hidden cursor-pointer rounded-lg border border-[#A65F70] bg-white px-3 py-1.5 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
         >
           {mobileOpen ? "Hide" : "Show"}
         </button>
       </div>
 
       <div
+        id="original-message-body"
         className={cn(
           "overflow-y-auto px-6 py-6 text-[15px] leading-[2.25] text-[#221216] whitespace-pre-wrap break-words",
           mobileOpen ? "block" : "hidden lg:block"

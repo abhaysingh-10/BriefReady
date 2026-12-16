@@ -389,7 +389,7 @@ If time runs short, cut in this exact order:
 **Goal:** Deliver Improvement 2 (`summary.ts` + `ProjectSummaryCard`), evaluate/ship `N2` & `N3` if clean, and resolve the Google Fonts privacy caveat + keyboard/mobile polish.
 
 #### Dev A (Summary Engine + Optional `N2`/`N3`)
-- [ ] **4A.1 Number Ambiguity `N2` (bare small budget) & `N3` (shared bare figure)** · `SHIP-IF-GREEN` · Needs: `3A.4`  
+- [x] **4A.1 Number Ambiguity `N2` (bare small budget) & `N3` (shared bare figure)** · `SHIP-IF-GREEN` · Needs: `3A.4`  
   - **Files:** [`src/engine/numbers.ts`](src/engine/numbers.ts), [`src/engine/classify.ts`](src/engine/classify.ts), [`src/engine/generators.ts`](src/engine/generators.ts) (question wording), `src/engine/__tests__/numbers.test.ts`.  
   - **WHAT:**  
     1. **N2:** A `budget` candidate with **no** currency symbol/code/word and numeric value `< BARE_BUDGET_THRESHOLD` (`1000`) becomes `Unclear` with `noteId: "currencyOrMagnitudeMissing"`.  
@@ -399,7 +399,7 @@ If time runs short, cut in this exact order:
   - **WHY:** Delivers `R3-3` without annoying users with false positives (`PRD_v3.md` §4.1).  
   - **VERIFY:** `"budget is 5"` -> `Unclear`; `"budget is ₹500"` & `"budget is 5k"` -> `Confirmed`; `"need 5 pages, budget is 5"` -> budget `Unclear` (`sharedFigure`), pages `Confirmed`; `"5 pages and 5 days"` -> 0 flags.
 
-- [ ] **4A.2 Build `src/engine/summary.ts` (Per-Field Sentences, Role-Aware Figures, Project Summary)** · `MUST` · Needs: `3A.4`  
+- [x] **4A.2 Build `src/engine/summary.ts` (Per-Field Sentences, Role-Aware Figures, Project Summary)** · `MUST` · Needs: `3A.4`  
   - **Files:** `src/engine/summary.ts` (new), [`src/engine/types.ts`](src/engine/types.ts) (`ProjectSummary`, `SummaryClause`), [`src/engine/analyze.ts`](src/engine/analyze.ts), [`src/engine/generators.ts`](src/engine/generators.ts).  
   - **WHAT:**  
     1. **Per-field readable list:** Format multi-value Confirmed fields naturally: `["A", "B"]` -> `"A and B"`; `["A", "B", "C"]` -> `"A, B and C"` (preserving exact client-confirmed values, adding no invented words).  
@@ -409,14 +409,14 @@ If time runs short, cut in this exact order:
   - **WHY:** Delivers Improvement 2 (`R3-2`) with zero LLM hallucination risk (`PRD_v3.md` §4.1).  
   - **VERIFY:** Unit tests in `src/engine/__tests__/summary.test.ts` covering multi-feature, deposit+total, conflict count, and nothing-confirmed inputs.
 
-- [ ] **4A.3 Automated Summary Traceability Check (in Vitest + `report.ts`)** · `MUST` · Needs: `4A.2`  
+- [x] **4A.3 Automated Summary Traceability Check (in Vitest + `report.ts`)** · `MUST` · Needs: `4A.2`  
   - **Files:** `src/engine/__tests__/summary.test.ts`, [`src/engine/__tests__/report.ts`](src/engine/__tests__/report.ts).  
   - **WHAT:** Assert across all samples that every `SummaryClause.sourceFindingIds` is non-empty and references **only** live `Confirmed` findings in `result.findings` (never `unclear`, `missing`, `conflict`, or `check`).  
   - **WHY:** Enforces `PRD_v3.md` §7.2 `100%` summary traceability metric.  
   - **VERIFY:** Negative test: swap one `sourceFindingId` to an `Unclear` ID and confirm check fails; `npm run test:report` reports `Summary traceability: 100.0%`.
 
 #### Dev B (Summary UI + Self-Hosted Fonts + Accessibility & Mobile Polish)
-- [ ] **4B.1 Build `ProjectSummaryCard.tsx` & Wire into `BriefTab.tsx` / `App.tsx`** · `MUST` · Needs: `4A.2`  
+- [x] **4B.1 Build `ProjectSummaryCard.tsx` & Wire into `BriefTab.tsx` / `App.tsx`** · `MUST` · Needs: `4A.2`  
   - **Files:** `src/components/ProjectSummaryCard.tsx` (new), [`src/components/BriefTab.tsx`](src/components/BriefTab.tsx), [`src/components/ResultsView.tsx`](src/components/ResultsView.tsx), [`src/App.tsx`](src/App.tsx), [`src/engine/generators.ts`](src/engine/generators.ts).  
   - **WHAT:**  
     1. Render `ProjectSummaryCard` at the top of `BriefTab` with an editable `<textarea>` initialized from `analysis.summary.text`.  
@@ -426,7 +426,7 @@ If time runs short, cut in this exact order:
   - **HOW:** Keep `analysis.summary` immutable; store user edits in separate `summaryDraft` state in `App.tsx`.  
   - **VERIFY:** Walk Flow D in browser: edit summary -> copy brief contains edited summary -> press Edit request & Review triggers overwrite confirmation.
 
-- [ ] **4B.2 Self-Host Fonts (`@fontsource`) & Fix `index.html` Privacy Leak** · `ASK` / `MUST` · Needs: `0B.3`  
+- [x] **4B.2 Self-Host Fonts (`@fontsource`) & Fix `index.html` Privacy Leak** · `ASK` / `MUST` · Needs: `0B.3`  
   - **Files:** [`package.json`](package.json), [`index.html`](index.html), [`src/main.tsx`](src/main.tsx), [`src/index.css`](src/index.css).  
   - **WHAT:**  
     - *(If `@fontsource` approved in 0B.3):* Install `@fontsource/plus-jakarta-sans`, `@fontsource/bricolage-grotesque`, `@fontsource/ibm-plex-mono` (weights 400, 500, 600, 700), import in `src/main.tsx`, and **remove** all `fonts.googleapis.com` / `fonts.gstatic.com` `<link>` tags from `index.html`.  
@@ -434,7 +434,7 @@ If time runs short, cut in this exact order:
   - **WHY:** Eliminates the third-party Google Fonts network call discovered in `PRD_v3.md` §1.1 so `"zero server uploads / works locally"` is 100% true in Chrome DevTools Network tab.  
   - **VERIFY:** `npm run build`; run `npm run preview`, open DevTools Network tab on hard reload -> **0 external requests**.
 
-- [ ] **4B.3 Keyboard, Screen-Reader & 360px Mobile Accessibility Pass** · `MUST` (manual) / `SHIP-IF-GREEN` (axe) · Needs: `2B.3`, `4B.1`  
+- [x] **4B.3 Keyboard, Screen-Reader & 360px Mobile Accessibility Pass** · `MUST` (manual) / `SHIP-IF-GREEN` (axe) · Needs: `2B.3`, `4B.1`  
   - **Files:** `tests/a11y-checklist.md` (or section in `PROJECT_STATUS.md`), plus minor ARIA fixes in [`src/components/`](src/components/) if found.  
   - **WHAT:** Audit and verify: (a) Tab order through `InputView`, `SummaryBar`, `OriginalPanel`, `AnimatedTabs` (ArrowLeft/ArrowRight), `ConflictCard` buttons, `Escape` selection clear; (b) no color-only status (`icon + label` everywhere); (c) collapsible `OriginalPanel` + 360px mobile viewport without horizontal overflow (`overflow-x-hidden`); (d) optional `vitest-axe` check if approved in `0B.3`.  
   - **WHY:** `PRD_v3.md` §4.1 R3-5 honest accessibility verification.  

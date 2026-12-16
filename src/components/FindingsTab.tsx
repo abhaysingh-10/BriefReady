@@ -96,9 +96,22 @@ export function FindingsTab({
             </span>
           </div>
 
-          <p className="mt-2 font-mono text-xs text-[#221216] bg-[#F7EEE5]/50 border border-[#DDAEAD]/60 rounded-lg px-3 py-1.5 inline-block max-w-full break-words">
-            &ldquo;{f.quote}&rdquo;
-          </p>
+          {f.quotes && f.quotes.length === 2 ? (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {f.quotes.map((q, idx) => (
+                <span
+                  key={`${q.span.start}-${q.span.end}-${idx}`}
+                  className="font-mono text-xs text-[#221216] bg-[#F7EEE5]/50 border border-[#DDAEAD]/60 rounded-lg px-3 py-1.5 inline-block max-w-full break-words"
+                >
+                  &ldquo;{q.text}&rdquo;
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-2 font-mono text-xs text-[#221216] bg-[#F7EEE5]/50 border border-[#DDAEAD]/60 rounded-lg px-3 py-1.5 inline-block max-w-full break-words">
+              &ldquo;{f.quote}&rdquo;
+            </p>
+          )}
 
           <p className="mt-1.5 text-xs text-[#5A3E46]">{f.note}</p>
 

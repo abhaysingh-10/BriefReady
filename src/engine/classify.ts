@@ -4,6 +4,7 @@ import {
   BUDGET_ROLE_PATTERNS,
   findHedgesInClause,
 } from "./lexicons";
+import { applyNumberAmbiguityChecks } from "./numbers";
 import { segmentClauses, type Clause } from "./segment";
 import type { Category, PresentFinding } from "./types";
 
@@ -339,7 +340,8 @@ export function classifyText(text: string): ClassifyOutput {
 
   const resolved = resolveOverlaps(classified);
   const withBudgetRolesAndRanges = applyBudgetRolesAndRanges(resolved, clauses, text);
-  const deduped = deduplicateConfirmed(withBudgetRolesAndRanges);
+  const withNumberAmbiguity = applyNumberAmbiguityChecks(withBudgetRolesAndRanges, text);
+  const deduped = deduplicateConfirmed(withNumberAmbiguity);
   const settledCategories = new Set<Category>();
 
   const findings: PresentFinding[] = deduped.map((cand, idx) => {
@@ -357,6 +359,9 @@ export function classifyText(text: string): ClassifyOutput {
       note: cand.note,
     };
 
+    if (cand.quotes && cand.quotes.length > 0) {
+      base.quotes = cand.quotes;
+    }
     if (cand.label === "confirmed" && cand.value) {
       base.value = cand.value;
     }

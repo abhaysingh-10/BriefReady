@@ -1,12 +1,13 @@
 import { NUMBER_WORDS, VAGUE_LEXICON, findLikeBrandMatches } from "./lexicons";
 import { extractBudgetNumbers } from "./numbers";
-import type { Category, NoteId } from "./types";
+import type { Category, NoteId, Quote } from "./types";
 
 export type RawCandidate = {
   label: "confirmed" | "unclear";
   category: Category;
   start: number;
   end: number;
+  quotes?: Quote[];
   value?: string;
   note: string;
   noteIds?: NoteId[];

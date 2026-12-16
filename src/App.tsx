@@ -3,6 +3,7 @@ import {
   analyzeWithFallback,
   buildBrief,
   buildChecklist,
+  buildProjectSummary,
   buildQuestions,
   DEFAULT_QUESTIONS_GREETING,
   getQuestionsGreeting,
@@ -22,6 +23,8 @@ export function App() {
   const [analysisError, setAnalysisError] = useState<string | null>(null);
 
   const [analysis, setAnalysis] = useState<AnalyzeResult | null>(null);
+  const [summaryText, setSummaryText] = useState("");
+  const [initialSummaryText, setInitialSummaryText] = useState("");
   const [briefFields, setBriefFields] = useState<BriefField[]>([]);
   const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
   const [questionsGreeting, setQuestionsGreeting] = useState(
@@ -36,7 +39,12 @@ export function App() {
     setAnalysisError(null);
     try {
       const res = await analyzeWithFallback(inputText);
+      const nextSummary = (
+        res.summary ?? buildProjectSummary(res.findings)
+      ).text;
       setAnalysis(res);
+      setSummaryText(nextSummary);
+      setInitialSummaryText(nextSummary);
       setBriefFields(buildBrief(res.findings));
       setChecklistItems(buildChecklist(res.findings));
       setQuestionsGreeting(getQuestionsGreeting(res.findings));
@@ -62,12 +70,19 @@ export function App() {
     setInputText("");
     setWasTruncated(false);
     setAnalysis(null);
+    setSummaryText("");
+    setInitialSummaryText("");
     setBriefFields([]);
     setChecklistItems([]);
     setQuestionsGreeting(DEFAULT_QUESTIONS_GREETING);
     setQuestions([]);
     setHasUnsavedEdits(false);
     setView("input");
+  };
+
+  const handleUpdateSummaryText = (nextText: string) => {
+    setHasUnsavedEdits(true);
+    setSummaryText(nextText);
   };
 
   const handleUpdateBriefField = (key: BriefField["key"], nextValue: string) => {
@@ -140,10 +155,13 @@ export function App() {
       <ResultsView
         text={inputText}
         analysis={analysis}
+        summaryText={summaryText}
+        initialSummaryText={initialSummaryText}
         briefFields={briefFields}
         checklistItems={checklistItems}
         questionsGreeting={questionsGreeting}
         questions={questions}
+        onUpdateSummaryText={handleUpdateSummaryText}
         onUpdateBriefField={handleUpdateBriefField}
         onToggleChecklistItem={handleToggleChecklistItem}
         onUpdateChecklistItemText={handleUpdateChecklistItemText}

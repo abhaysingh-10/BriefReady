@@ -3,6 +3,7 @@ import { guard } from "./guard";
 import { hasNonEnglishNotice } from "./language";
 import { VAGUE_LEXICON, findHedgesInClause } from "./lexicons";
 import { buildMissingFindings } from "./requiredDecisions";
+import { buildProjectSummary } from "./summary";
 import { segmentClauses } from "./segment";
 import type {
   AnalyzeResult,
@@ -331,12 +332,14 @@ export function buildAnalyzeResultFromAi(
 
   const quotedCount = guardResult.valid.filter((f) => f.label !== "missing").length;
   const languageNotice = hasNonEnglishNotice(text, quotedCount);
+  const summary = buildProjectSummary(guardResult.valid);
 
   return {
     findings: guardResult.valid,
     guard: guardResult,
     noDetailsFound,
     counts: computeCounts(guardResult.valid, guardResult.dropped),
+    summary,
     mode: "ai",
     ...(languageNotice ? { languageNotice: true } : {}),
   };

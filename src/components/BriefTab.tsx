@@ -3,15 +3,31 @@ import { formatBriefForCopy } from "@/engine/generators";
 import type { BriefField } from "@/engine/types";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "./CopyButton";
+import { ProjectSummaryCard } from "./ProjectSummaryCard";
 
 type BriefTabProps = {
   fields: BriefField[];
+  summaryText: string;
+  initialSummaryText: string;
+  onUpdateSummaryText: (nextText: string) => void;
   onUpdateField: (key: BriefField["key"], nextValue: string) => void;
 };
 
-export function BriefTab({ fields, onUpdateField }: BriefTabProps) {
+export function BriefTab({
+  fields,
+  summaryText,
+  initialSummaryText,
+  onUpdateSummaryText,
+  onUpdateField,
+}: BriefTabProps) {
   return (
     <div className="space-y-4">
+      <ProjectSummaryCard
+        summaryText={summaryText}
+        isEdited={summaryText !== initialSummaryText}
+        onChange={onUpdateSummaryText}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-[#5A3E46]">
           Built only from Confirmed statements. Unresolved fields stay{" "}
@@ -22,7 +38,7 @@ export function BriefTab({ fields, onUpdateField }: BriefTabProps) {
         </p>
         <CopyButton
           label="Copy brief"
-          getText={() => formatBriefForCopy(fields)}
+          getText={() => formatBriefForCopy(fields, summaryText)}
         />
       </div>
 

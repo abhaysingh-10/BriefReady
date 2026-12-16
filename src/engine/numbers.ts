@@ -1,3 +1,4 @@
+import { BARE_BUDGET_THRESHOLD } from "../config";
 import {
   CURRENCY_WORD_SYMBOLS,
   EXTENDED_NUMBER_WORDS,
@@ -5,6 +6,7 @@ import {
   UNREADABLE_MAGNITUDE_RE,
 } from "./lexicons";
 import type { RawCandidate } from "./extractors";
+import type { Quote } from "./types";
 
 const MAGNITUDE_ALT = Object.keys(MAGNITUDE_MULTIPLIERS).join("|");
 const CURRENCY_WORDS_ALT = Object.keys(CURRENCY_WORD_SYMBOLS).join("|");
@@ -200,4 +202,111 @@ export function extractBudgetNumbers(text: string): RawCandidate[] {
   }
 
   return out;
+}
+
+const HAS_CURRENCY_RE = new RegExp(
+  `(?:₹|rs\\.?|inr|\\$|€|£|\\b(?:${CURRENCY_WORDS_ALT})\\b)`,
+  "i"
+);
+const HAS_MAGNITUDE_RE = new RegExp(`(?:\\d\\s*k\\b|\\b(?:${MAGNITUDE_ALT})\\b)`, "i");
+
+/**
+ * Returns the numeric value if a budget quote is a bare number with neither currency
+ * nor magnitude word (e.g. "budget is 500" -> 500, "budget is 5" -> 5). Returns null otherwise.
+ */
+export function extractBareBudgetFigure(rawBudgetText: string): number | null {
+  const stripped = rawBudgetText
+    .replace(/^budget\s+(?:is|of|:)\s*/i, "")
+    .trim();
+  if (!stripped) return null;
+  if (HAS_CURRENCY_RE.test(rawBudgetText) || HAS_MAGNITUDE_RE.test(stripped)) {
+    return null;
+  }
+  if (!/^\d[\d,]*(?:\.\d+)?$/.test(stripped)) return null;
+  const val = Number(stripped.replace(/,/g, ""));
+  return Number.isFinite(val) ? val : null;
+}
+
+function extractCandidateNumbers(cand: RawCandidate, text: string): number[] {
+  const raw = text.slice(cand.start, cand.end);
+  if (cand.category === "deadline" && /\d[\/-]\d/.test(raw)) {
+    return [];
+  }
+  const source = `${cand.value ?? ""} ${raw}`;
+  const nums: number[] = [];
+  const numRe = /\b(\d[\d,]*(?:\.\d+)?)\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = numRe.exec(source)) !== null) {
+    const val = Number(m[1].replace(/,/g, ""));
+    if (Number.isFinite(val)) nums.push(val);
+  }
+  return nums;
+}
+
+/**
+ * Applies N2 (bare budget < BARE_BUDGET_THRESHOLD without currency or magnitude -> Unclear)
+ * and N3 (bare budget matching another non-budget category's figure -> Unclear sharedFigure).
+ */
+export function applyNumberAmbiguityChecks(
+  candidates: RawCandidate[],
+  text: string
+): RawCandidate[] {
+  return candidates.map((cand) => {
+    if (cand.category !== "budget" || cand.label !== "confirmed") {
+      return cand;
+    }
+
+    const rawSlice = text.slice(cand.start, cand.end);
+    const bareVal = extractBareBudgetFigure(rawSlice);
+    if (bareVal === null) {
+      return cand;
+    }
+
+    // N3: Bare currency-less, magnitude-less budget matching another non-budget category's figure
+    const matchingOther = candidates.find(
+      (other) =>
+        other !== cand &&
+        other.label === "confirmed" &&
+        other.category !== "budget" &&
+        other.category !== "deadline" &&
+        extractCandidateNumbers(other, text).includes(bareVal)
+    );
+
+    if (matchingOther) {
+      const pair: Quote[] = [
+        {
+          span: { start: matchingOther.start, end: matchingOther.end },
+          text: text.slice(matchingOther.start, matchingOther.end),
+        },
+        {
+          span: { start: cand.start, end: cand.end },
+          text: rawSlice,
+        },
+      ].sort((a, b) => a.span.start - b.span.start);
+
+      return {
+        ...cand,
+        label: "unclear",
+        value: undefined,
+        budgetRole: undefined,
+        quotes: pair,
+        note: "Same figure as another detail; currency or unit missing",
+        noteIds: ["sharedFigure"],
+      };
+    }
+
+    // N2: Bare budget below threshold with no currency symbol/word or magnitude word
+    if (bareVal < BARE_BUDGET_THRESHOLD) {
+      return {
+        ...cand,
+        label: "unclear",
+        value: undefined,
+        budgetRole: undefined,
+        note: "Currency or magnitude not stated",
+        noteIds: ["currencyOrMagnitudeMissing"],
+      };
+    }
+
+    return cand;
+  });
 }

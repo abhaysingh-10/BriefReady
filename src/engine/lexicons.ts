@@ -5,6 +5,7 @@ export const NOTE_TEXTS: Record<NoteId, string> = {
   budgetRange: "Budget range.",
   currencyOrMagnitudeMissing: "Currency or magnitude not stated.",
   singlePageMayNotFit: "A single page may not fit these. Confirm with the client.",
+  sharedFigure: "Same figure as another detail; currency or unit missing.",
 };
 
 export const CORRECTION_TRIGGERS_RE =

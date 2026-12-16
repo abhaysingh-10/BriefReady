@@ -12,6 +12,12 @@ export {
   formatQuestionsForCopy,
   getQuestionsGreeting,
 } from "./generators";
+export {
+  buildProjectSummary,
+  formatConfirmedList,
+  formatRoleAwareBudgets,
+  verifySummaryTraceability,
+} from "./summary";
 export { NOTE_TEXTS } from "./lexicons";
 export type {
   AnalyzeCounts,
@@ -27,7 +33,9 @@ export type {
   MissingFinding,
   NoteId,
   PresentFinding,
+  ProjectSummary,
   Question,
   Quote,
   Span,
+  SummaryClause,
 } from "./types";

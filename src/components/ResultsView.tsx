@@ -19,10 +19,13 @@ export type ResultTabId = "findings" | "brief" | "checklist" | "questions";
 type ResultsViewProps = {
   text: string;
   analysis: AnalyzeResult;
+  summaryText: string;
+  initialSummaryText: string;
   briefFields: BriefField[];
   checklistItems: ChecklistItem[];
   questionsGreeting: string;
   questions: EditableQuestion[];
+  onUpdateSummaryText: (nextText: string) => void;
   onUpdateBriefField: (key: BriefField["key"], value: string) => void;
   onToggleChecklistItem: (id: string) => void;
   onUpdateChecklistItemText: (id: string, text: string) => void;
@@ -39,10 +42,13 @@ type ResultsViewProps = {
 export function ResultsView({
   text,
   analysis,
+  summaryText,
+  initialSummaryText,
   briefFields,
   checklistItems,
   questionsGreeting,
   questions,
+  onUpdateSummaryText,
   onUpdateBriefField,
   onToggleChecklistItem,
   onUpdateChecklistItemText,
@@ -194,6 +200,9 @@ export function ResultsView({
               {activeTab === "brief" && (
                 <BriefTab
                   fields={briefFields}
+                  summaryText={summaryText}
+                  initialSummaryText={initialSummaryText}
+                  onUpdateSummaryText={onUpdateSummaryText}
                   onUpdateField={onUpdateBriefField}
                 />
               )}

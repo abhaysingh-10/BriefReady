@@ -14,7 +14,8 @@ export type NoteId =
   | "laterMayBeCorrection"
   | "budgetRange"
   | "currencyOrMagnitudeMissing"
-  | "singlePageMayNotFit";
+  | "singlePageMayNotFit"
+  | "sharedFigure";
 
 export type Category =
   | "deliverable"
@@ -86,11 +87,26 @@ export type AnalyzeCounts = {
   totalQuotesChecked: number;
 };
 
+export type SummaryClause = {
+  text: string;
+  category: Category;
+  sourceFindingIds: string[];
+};
+
+export type ProjectSummary = {
+  text: string;
+  clauses: SummaryClause[];
+  hasConfirmed: boolean;
+  unresolvedCount: number;
+  conflictCount: number;
+};
+
 export type AnalyzeResult = {
   findings: Finding[];
   guard: GuardResult;
   noDetailsFound: boolean;
   counts?: AnalyzeCounts;
+  summary?: ProjectSummary;
   mode?: "deterministic" | "ai";
   fallbackReason?: string;
   languageNotice?: boolean;

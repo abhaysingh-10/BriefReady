@@ -3,6 +3,7 @@ import { detectConflicts } from "./conflicts";
 import { guard } from "./guard";
 import { hasNonEnglishNotice } from "./language";
 import { buildMissingFindings, combineFindings } from "./requiredDecisions";
+import { buildProjectSummary } from "./summary";
 import type { AnalyzeCounts, AnalyzeResult, Finding } from "./types";
 
 export function computeCounts(
@@ -67,12 +68,14 @@ export function analyze(text: string): AnalyzeResult {
 
   const quotedCount = guardResult.valid.filter((f) => f.label !== "missing").length;
   const languageNotice = hasNonEnglishNotice(text, quotedCount);
+  const summary = buildProjectSummary(guardResult.valid);
 
   return {
     findings: guardResult.valid,
     guard: guardResult,
     noDetailsFound,
     counts: computeCounts(guardResult.valid, guardResult.dropped),
+    summary,
     mode: "deterministic",
     ...(languageNotice ? { languageNotice: true } : {}),
   };

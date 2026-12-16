@@ -1,5 +1,5 @@
 import { performance } from "node:perf_hooks";
-import { analyze, buildBrief } from "../index";
+import { analyze, buildBrief, buildProjectSummary, verifySummaryTraceability } from "../index";
 import { guard } from "../guard";
 import { SAMPLE_REQUESTS } from "../samples";
 import {
@@ -28,6 +28,9 @@ let briefSafeFields = 0;
 let conflictSamplesTotal = 0;
 let conflictSamplesCaught = 0;
 let falseConflicts = 0;
+
+let summaryTotal = 0;
+let summaryTraceable = 0;
 
 function matchesQuoteSubstr(f: Finding, substr: string): boolean {
   const lower = substr.toLowerCase();
@@ -133,6 +136,14 @@ for (const sample of SAMPLE_REQUESTS) {
       briefSafeFields++;
     }
   }
+
+  summaryTotal++;
+  const summary = res.summary ?? buildProjectSummary(res.findings);
+  if (verifySummaryTraceability(res.findings, summary)) {
+    summaryTraceable++;
+  } else {
+    console.error(`[SUMMARY TRACEABILITY FAIL] Sample "${sample.id}"`);
+  }
 }
 
 // Adversarial Evidence Guard verification (single finding + Conflict finding)
@@ -182,6 +193,7 @@ const falseConfirmedPct =
     ? ((forbiddenViolations / forbiddenChecks) * 100).toFixed(1)
     : "0.0";
 const briefSafetyPct = ((briefSafeFields / briefTotalFields) * 100).toFixed(1);
+const summaryTracePct = ((summaryTraceable / summaryTotal) * 100).toFixed(1);
 const conflictRecallPct =
   conflictSamplesTotal > 0
     ? ((conflictSamplesCaught / conflictSamplesTotal) * 100).toFixed(1)
@@ -197,6 +209,7 @@ console.log(`Hedged false-Confirmed:    ${forbiddenViolations}/${forbiddenChecks
 console.log(`Conflicts caught:          ${conflictSamplesCaught}/${conflictSamplesTotal} (${conflictRecallPct}%)`);
 console.log(`False conflicts:           ${falseConflicts}`);
 console.log(`Brief safety invariant:    ${briefSafeFields}/${briefTotalFields} (${briefSafetyPct}%)`);
+console.log(`Summary traceability:      ${summaryTraceable}/${summaryTotal} (${summaryTracePct}%)`);
 console.log(`Adversarial guard drops:   ${guardCheck.dropped.length}/${syntheticBad.length}`);
 console.log(`Execution time:            ${elapsedMs.toFixed(2)} ms`);
 
@@ -208,6 +221,7 @@ if (
   falseConflicts > 0 ||
   conflictSamplesCaught !== conflictSamplesTotal ||
   briefSafeFields !== briefTotalFields ||
+  summaryTraceable !== summaryTotal ||
   guardCheck.dropped.length !== syntheticBad.length
 ) {
   process.exit(1);

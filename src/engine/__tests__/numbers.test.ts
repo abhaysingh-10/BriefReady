@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyze } from "../analyze";
+import { buildBrief, buildQuestions } from "../generators";
 import { parseNumericMagnitude, parseSpelledNumber } from "../numbers";
 import type { PresentFinding } from "../types";
 
@@ -76,5 +77,60 @@ describe("Number Correctness Rules (N1, N4; fixes D1, D2, D8)", () => {
 
     const v29 = analyze("we have 500 for this.");
     expect(v29.findings.find((f) => f.category === "budget")?.label).toBe("missing");
+  });
+
+  it("downgrades bare small budgets without currency or magnitude (N2)", () => {
+    const res = analyze("Need a website, budget is 500.");
+    const budget = res.findings.find((f) => f.category === "budget");
+    expect(budget?.label).toBe("unclear");
+    if (budget && budget.label === "unclear") {
+      expect(budget.noteIds).toContain("currencyOrMagnitudeMissing");
+    }
+
+    const brief = buildBrief(res.findings);
+    expect(brief.find((f) => f.key === "budget")?.value).toBe("To be confirmed");
+
+    // With magnitude "k" or explicit currency symbol/word, it remains Confirmed
+    const resMag = analyze("Need a website, budget is 20k.");
+    expect(resMag.findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
+    const resCur = analyze("Need a website, budget is $500.");
+    expect(resCur.findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
+  });
+
+  it("flags bare budget matching another field figure as sharedFigure with targeted question (N3)", () => {
+    const res = analyze("Need 5 pages, budget is 5.");
+    const budget = res.findings.find((f) => f.category === "budget");
+    expect(budget?.label).toBe("unclear");
+    if (budget && budget.label === "unclear") {
+      expect(budget.noteIds).toContain("sharedFigure");
+      expect(budget.quotes).toHaveLength(2);
+      expect(budget.quotes?.map((q) => q.text)).toEqual(["5 pages", "budget is 5"]);
+    }
+
+    const questions = buildQuestions(res.findings);
+    const budgetQuestions = questions.filter((q) => q.category === "budget");
+    expect(budgetQuestions).toHaveLength(1);
+    expect(budgetQuestions[0].text).toBe(
+      'You wrote "5 pages" and "budget is 5". Which amount did you mean for the budget, and in which currency?'
+    );
+
+    const brief = buildBrief(res.findings);
+    expect(brief.find((f) => f.key === "budget")?.value).toBe("To be confirmed");
+
+    // Negative cases: well-specified budgets or non-budget pairs must NOT trigger sharedFigure
+    const wellSpec = analyze("£2,000 budget, two weeks for a 5 page website.");
+    expect(wellSpec.findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
+    expect(
+      wellSpec.findings.some(
+        (f) => f.label === "unclear" && f.noteIds?.includes("sharedFigure")
+      )
+    ).toBe(false);
+
+    const nonBudget = analyze("Need 5 pages and 5 days turnaround.");
+    expect(
+      nonBudget.findings.some(
+        (f) => f.label === "unclear" && f.noteIds?.includes("sharedFigure")
+      )
+    ).toBe(false);
   });
 });
