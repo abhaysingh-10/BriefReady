@@ -160,6 +160,10 @@ export const VAGUE_LEXICON: VagueLexiconEntry[] = [
   { pattern: /\basap\b/gi, category: "deadline", note: "No specific deadline date" },
   { pattern: /\burgent\b/gi, category: "deadline", note: "No specific deadline date" },
   { pattern: /\bsoon\b/gi, category: "deadline", note: "No specific deadline date" },
+  // Hinglish / Hindi deadline urgency (Phase D)
+  { pattern: /\bjald\s+se\s+jald\b/gi, category: "deadline", note: "No specific deadline date (Hinglish urgency)" },
+  { pattern: /\bjaldi\b/gi, category: "deadline", note: "No specific deadline date (Hinglish urgency)" },
+  { pattern: /(?<=^|[\s,।])जल्दी(?=$|[\s,।.!?])/gu, category: "deadline", note: "No specific deadline date (Hindi urgency)" },
 
   // Budget
   { pattern: /\baffordable\b/gi, category: "budget", note: "Vague budget term without a number" },
@@ -179,6 +183,11 @@ export const VAGUE_LEXICON: VagueLexiconEntry[] = [
   { pattern: /\bstandard\b/gi, category: "scope", note: "Unspecified standard scope" },
   { pattern: /\busual\b/gi, category: "scope", note: "Unspecified usual scope" },
   { pattern: /\bbasic\b/gi, category: "scope", note: "Unspecified basic scope" },
+  // Hinglish / Hindi open-ended & vague quantities (Phase D)
+  { pattern: /\bwag(?:h)?era\b/gi, category: "scope", note: "Open-ended scope list (Hinglish etc.)" },
+  { pattern: /\bthod[aei](?:\s+sa)?\b/gi, category: "scope", note: "Vague quantity/size (Hinglish)" },
+  { pattern: /\bkuch\b/gi, category: "scope", note: "Vague quantity (Hinglish)" },
+  { pattern: /(?<=^|[\s,।])(?:वगैरह|कुछ)(?=$|[\s,।.!?])/gu, category: "scope", note: "Vague or open-ended scope (Hindi)" },
 ];
 
 export type HedgeMatch = {
@@ -231,16 +240,26 @@ const CLAUSE_HEDGE_PATTERNS: RegExp[] = [
   /\bmy\s+previous\s+developer\b/gi,
   /\bpreviously\s+(?:used|we\s+used|built)\b/gi,
   /\bcompetitor\s+(?:has|uses)\b/gi,
+  // Phase D: Hinglish / Hindi clause hedges
+  /\bshayad\b/gi,
+  /\bho\s+sakta\s+hai\b/gi,
+  /(?<=^|[\s,।])शायद(?=$|[\s,।.!?])/gu,
 ];
 
 // DECISION: Numeric/quantity approximators ("about", "around", "approximately", "roughly",
-// "or so", "-ish", "no more than", "no less than") apply to adjacent values rather than unrelated nouns.
+// "or so", "-ish", "no more than", "no less than", "approx", "lagbhag") apply to adjacent values.
 const ADJACENT_HEDGE_PATTERNS: RegExp[] = [
   /\bno\s+(?:more|less)\s+than\b/gi,
   /\bnot\s+more\s+than\b/gi,
+  /\bapprox\.?\b/gi,
   /\bapproximately\b/gi,
   /\broughly\b/gi,
   /\baround\b/gi,
+  /\blagbhag\b/gi,
+  /\b[kq]arib\b/gi,
+  /\bkuch\b/gi,
+  /\bthod[aei]\b/gi,
+  /(?<=^|[\s,।])(?:लगभग|करीब|कुछ)(?=$|[\s,।.!?])/gu,
   /\bor\s+so\b/gi,
   /\b(?:\d+|monday|tuesday|wednesday|thursday|friday|saturday|sunday)-?ish\b/gi,
   /\bish\b/gi,

@@ -772,7 +772,7 @@ export function extractExplicitExclusions(text: string): RawCandidate[] {
   ];
 
   const trig =
-    "(?:don't\\s+need|do\\s+not\\s+need|don't\\s+want|do\\s+not\\s+want|won't\\s+need|will\\s+not\\s+need|no\\s+need\\s+for|leave\\s+out|forget|without|except(?:\\s+for)?|skip|exclude|no|not)";
+    "(?:don't\\s+need|do\\s+not\\s+need|don't\\s+want|do\\s+not\\s+want|won't\\s+need|will\\s+not\\s+need|no\\s+need\\s+for|leave\\s+out|forget|without|except(?:\\s+for)?|skip|exclude|bina|no|not)";
   const out: RawCandidate[] = [];
 
   for (const t of targets) {
@@ -794,9 +794,9 @@ export function extractExplicitExclusions(text: string): RawCandidate[] {
       })
     );
 
-    // C.4 Postfix exclusions ("login is not required", "blog is out of scope", "hosting not needed")
+    // C.4 & Phase D Postfix exclusions ("login is not required", "blog nahi chahiye", "hosting zaroor nahi")
     const postfixRe = new RegExp(
-      `\\b(?:${t.pattern})\\s+(?:is\\s+|are\\s+)?(?:not\\s+(?:required|needed)|out\\s+of\\s+scope)\\b`,
+      `\\b(?:${t.pattern})\\s+(?:(?:is\\s+|are\\s+)?(?:not\\s+(?:required|needed)|out\\s+of\\s+scope)|nahi(?:n)?\\s+chahiye|(?:ki\\s+)?zaroorat\\s+nahi|(?:zaroor|zaroori|jaruri)\\s+nahi)\\b`,
       "gi"
     );
     out.push(

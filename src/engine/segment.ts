@@ -52,8 +52,8 @@ export function segmentClauses(text: string): Clause[] {
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
 
-    // Split on newlines, !, ?, ;
-    if (ch === "\n" || ch === "!" || ch === "?" || ch === ";") {
+    // Split on newlines, !, ?, ;, and Devanagari purna viram (।)
+    if (ch === "\n" || ch === "!" || ch === "?" || ch === ";" || ch === "\u0964") {
       if (i > segStart) {
         sentenceBounds.push({ start: segStart, end: i });
       }

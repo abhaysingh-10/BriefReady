@@ -26,13 +26,13 @@ const CATEGORY_PRIORITY: Record<Category, number> = {
 };
 
 const NEGATION_IN_CLAUSE_RE =
-  /\b(?:don't\s+need|do\s+not\s+need|don't\s+want|do\s+not\s+want|won't\s+need|will\s+not\s+need|no\s+need\s+for|leave\s+out|forget|without|except(?:\s+for)?|skip|exclude|no|not)\s+/gi;
+  /\b(?:don't\s+need|do\s+not\s+need|don't\s+want|do\s+not\s+want|won't\s+need|will\s+not\s+need|no\s+need\s+for|leave\s+out|forget|without|except(?:\s+for)?|skip|exclude|bina|no|not)\s+|(?<=^|[\s,।])बिना\s+/giu;
 
 const NON_EXCLUSION_NEGATIONS_RE =
   /^(?:sure|really|yet|urgent|rush|hurry|problem|worries|necessary|necessarily|more\s+than|less\s+than|later\s+than|need\s+to\s+worry|only)\b/i;
 
 const POSTFIX_NEGATION_AFTER_RE =
-  /^\s*(?:is\s+|are\s+)?(?:not\s+(?:required|needed)|out\s+of\s+scope)\b/i;
+  /^\s*(?:(?:is\s+|are\s+)?(?:not\s+(?:required|needed)|out\s+of\s+scope)\b|nahi(?:n)?\s+chahiye\b|(?:ki\s+)?zaroorat\s+nahi\b|(?:zaroor|zaroori|jaruri)\s+nahi\b|नहीं\s+चाहिए|ज़रूरत\s+नहीं|जरूरी\s+नहीं)/iu;
 
 const SKIP_NON_EXCLUSION_AFTER_RE = /^(?:ahead|back|to|through|past|over)\b/i;
 
