@@ -107,7 +107,7 @@ export function InputView({
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-4 py-4 sm:px-6 lg:px-8">
           <a
             href="#analyzer"
-            className="shrink-0 inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
+            className="shrink-0 inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#713B4B] select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
           >
             <BrandLogo />
             <span>BriefReady</span>
