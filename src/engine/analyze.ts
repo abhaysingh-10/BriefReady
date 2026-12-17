@@ -77,6 +77,10 @@ export function analyze(text: string): AnalyzeResult {
     counts: computeCounts(guardResult.valid, guardResult.dropped),
     summary,
     mode: "deterministic",
+    meta: {
+      mode: "deterministic",
+      engineDisagreements: 0,
+    },
     ...(languageNotice ? { languageNotice: true } : {}),
   };
 }

@@ -1,10 +1,19 @@
 import { computeCounts } from "./analyze";
+import {
+  classifyText,
+  deduplicateConfirmed,
+  hasClauseNegationAt,
+  resolveOverlaps,
+  shouldFlipToExclusion,
+} from "./classify";
+import { detectConflicts } from "./conflicts";
 import { guard } from "./guard";
 import { hasNonEnglishNotice } from "./language";
 import { VAGUE_LEXICON, findHedgesInClause } from "./lexicons";
+import { applyNumberAmbiguityChecks } from "./numbers";
 import { buildMissingFindings } from "./requiredDecisions";
-import { buildProjectSummary } from "./summary";
 import { segmentClauses } from "./segment";
+import { buildProjectSummary } from "./summary";
 import type {
   AnalyzeResult,
   Category,
@@ -152,45 +161,219 @@ function resolveNonOverlappingPresent(
   findings: PresentFinding[]
 ): PresentFinding[] {
   const invalidSpans = findings.filter((f) => f.start < 0 || f.end <= f.start);
-  const validSpans = findings
-    .filter((f) => f.start >= 0 && f.end > f.start)
-    .sort((a, b) => {
-      const lenDiff = b.end - b.start - (a.end - a.start);
-      if (lenDiff !== 0) return lenDiff;
-      if (a.label !== b.label) return a.label === "unclear" ? -1 : 1;
-      return a.start - b.start;
-    });
-
-  const kept: PresentFinding[] = [];
-  for (const cand of validSpans) {
-    const overlaps = kept.some((k) => cand.start < k.end && k.start < cand.end);
-    if (!overlaps) kept.push(cand);
-  }
-
-  kept.sort((a, b) => a.start - b.start);
+  const kept = resolveOverlaps(findings.filter((f) => f.start >= 0 && f.end > f.start));
   return [...kept, ...invalidSpans];
 }
 
 /**
+ * Checks if two findings refer to the same semantic finding based on category
+ * (or exclusion vs negated item) and span overlap.
+ */
+function findingsMatch(
+  a: PresentFinding,
+  b: PresentFinding,
+  overlapThreshold = 0.5
+): boolean {
+  const categoryCompatible =
+    a.category === b.category ||
+    b.category === "exclusion" ||
+    a.category === "exclusion";
+  if (!categoryCompatible) return false;
+  if (a.start < 0 || b.start < 0) return false;
+
+  const overlapStart = Math.max(a.start, b.start);
+  const overlapEnd = Math.min(a.end, b.end);
+  if (overlapStart >= overlapEnd) return false;
+
+  const overlapLen = overlapEnd - overlapStart;
+  const minLen = Math.min(a.end - a.start, b.end - b.start);
+  if (minLen <= 0) return false;
+
+  return overlapLen / minLen >= overlapThreshold;
+}
+
+function isHighPrecisionRuleAddition(ruleFinding: PresentFinding): boolean {
+  if (ruleFinding.category === "exclusion") return true;
+  if (ruleFinding.label === "unclear") {
+    // Preserve deterministic vague/hedged/range/N2/N3 ambiguity findings missed by AI
+    return true;
+  }
+  if (ruleFinding.category === "scope" && /\d+\s+\w+/.test(ruleFinding.value || "")) {
+    return true;
+  }
+  if (
+    ruleFinding.category === "budget" &&
+    /(?:[₹$€£]|rupees|dollars|pounds|euros|inr|usd|gbp|eur|\d[\d,]*k\b|hundred|thousand|lakh|lac|crore|million)/i.test(
+      `${ruleFinding.quote} ${ruleFinding.value ?? ""}`
+    )
+  ) {
+    return true;
+  }
+  if (
+    ruleFinding.category === "deadline" &&
+    /\b(?:\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+\d{1,2}|\d{4}-\d{2}-\d{2}|\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4})\b/i.test(
+      `${ruleFinding.quote} ${ruleFinding.value ?? ""}`
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Applies clause-level negation flipping (including "skip", "exclude", "no", "without", etc.)
+ * using shared deterministic rules so negated features never remain Confirmed.
+ */
+function applyNegationFlip(
+  finding: PresentFinding,
+  clauses: ReturnType<typeof segmentClauses>
+): PresentFinding {
+  if (finding.start < 0 || finding.end <= finding.start) return finding;
+  if (!hasClauseNegationAt(clauses, finding.start, finding.end, finding.category)) {
+    return finding;
+  }
+
+  return {
+    ...finding,
+    category: "exclusion",
+    label: "confirmed",
+    value: `No ${finding.quote.trim().toLowerCase()}`,
+    note: `Negated in clause: ${finding.quote}`,
+  };
+}
+
+function spansOverlap(a: Span, b: Span): boolean {
+  return a.start >= 0 && b.start >= 0 && a.start < b.end && b.start < a.end;
+}
+
+function conflictsOverlap(a: ConflictFinding, b: ConflictFinding): boolean {
+  if (a.category !== b.category) return false;
+  return (
+    (spansOverlap(a.quotes[0].span, b.quotes[0].span) &&
+      spansOverlap(a.quotes[1].span, b.quotes[1].span)) ||
+    (spansOverlap(a.quotes[0].span, b.quotes[1].span) &&
+      spansOverlap(a.quotes[1].span, b.quotes[0].span))
+  );
+}
+
+type AnnotatedAiCandidate = {
+  finding: PresentFinding;
+  rawLabel: "confirmed" | "unclear";
+  rawCategory: Category;
+};
+
+/**
+ * Merges AI findings with deterministic rule findings.
+ * Tracks every label/negation disagreement and always preserves the less-certain / safer label.
+ */
+function mergeFindings(
+  aiCandidates: AnnotatedAiCandidate[],
+  ruleFindings: PresentFinding[],
+  clauses: ReturnType<typeof segmentClauses>
+): {
+  merged: PresentFinding[];
+  disagreements: number;
+  ruleContribution: number;
+} {
+  const merged: PresentFinding[] = [];
+  const usedRuleIndices = new Set<number>();
+  let disagreements = 0;
+
+  for (const { finding: aiFinding, rawLabel, rawCategory } of aiCandidates) {
+    let matchedRule: { finding: PresentFinding; index: number } | null = null;
+
+    for (let i = 0; i < ruleFindings.length; i++) {
+      if (usedRuleIndices.has(i)) continue;
+      if (findingsMatch(aiFinding, ruleFindings[i])) {
+        matchedRule = { finding: ruleFindings[i], index: i };
+        break;
+      }
+    }
+
+    if (matchedRule) {
+      usedRuleIndices.add(matchedRule.index);
+      const ruleFinding = matchedRule.finding;
+      const effectiveAi = applyNegationFlip(aiFinding, clauses);
+
+      // Count disagreement if Groq's original label or wanted/exclusion polarity disagreed
+      const hadLocalDowngrade = rawLabel !== effectiveAi.label;
+      const rulePolarizedMismatch =
+        rawLabel !== ruleFinding.label ||
+        (shouldFlipToExclusion(rawCategory) &&
+          rawCategory !== "exclusion" &&
+          ruleFinding.category === "exclusion");
+
+      if (hadLocalDowngrade || rulePolarizedMismatch) {
+        disagreements++;
+      }
+
+      if (effectiveAi.category === "exclusion" || ruleFinding.category === "exclusion") {
+        merged.push(
+          ruleFinding.category === "exclusion" ? ruleFinding : effectiveAi
+        );
+      } else if (effectiveAi.label === "unclear" || ruleFinding.label === "unclear") {
+        // Less-certain label wins; prefer rule finding when it carries rich ambiguity noteIds/quotes
+        if (
+          ruleFinding.label === "unclear" &&
+          (ruleFinding.noteIds?.length || ruleFinding.quotes?.length)
+        ) {
+          merged.push(ruleFinding);
+        } else {
+          const base = effectiveAi.label === "unclear" ? effectiveAi : ruleFinding;
+          merged.push({ ...base, label: "unclear", value: undefined });
+        }
+      } else {
+        // Both confirmed and compatible: preserve AI semantic normalization or concise value
+        merged.push(effectiveAi);
+      }
+    } else {
+      const flipped = applyNegationFlip(aiFinding, clauses);
+      const changedLocally =
+        rawLabel !== flipped.label || rawCategory !== flipped.category;
+      if (changedLocally) {
+        disagreements++;
+      }
+      merged.push(flipped);
+    }
+  }
+
+  for (let i = 0; i < ruleFindings.length; i++) {
+    if (usedRuleIndices.has(i)) continue;
+    const ruleFinding = ruleFindings[i];
+    if (isHighPrecisionRuleAddition(ruleFinding)) {
+      merged.push(ruleFinding);
+    }
+  }
+
+  const ruleContribution = ruleFindings.filter(
+    (rf, i) => !usedRuleIndices.has(i) && isHighPrecisionRuleAddition(rf)
+  ).length;
+
+  return { merged, disagreements, ruleContribution };
+}
+
+/**
  * Converts a raw AI JSON payload into a strictly Evidence-Guarded AnalyzeResult.
- * Resolves exact character offsets on the original `text`, enforces deterministic
- * hedge/vague safety rules, drops any non-verbatim AI quotes via `guard()`, and
- * ensures Brief safety is never compromised.
+ * Runs deterministic rules in parallel and merges them: applies conflict detection,
+ * N1–N4 number checks, and clause negation flipping across the merged set.
  */
 export function buildAnalyzeResultFromAi(
   text: string,
   raw: RawAiResponse
 ): AnalyzeResult {
+  const detClassification = classifyText(text);
+  const rulePresentFindings = detClassification.findings;
+
   const clauses = segmentClauses(text);
   const takenSpans: Span[] = [];
-  const presentCandidates: PresentFinding[] = [];
-  const conflicts: ConflictFinding[] = [];
+  const aiCandidates: AnnotatedAiCandidate[] = [];
+  const aiConflicts: ConflictFinding[] = [];
 
   let fIdx = 1;
   let cIdx = 1;
   let chkIdx = 1;
 
-  // 1. Resolve conflicts first so their spans take priority in OriginalPanel
+  // Step 1: Parse AI conflicts first so their spans take priority in OriginalPanel
   for (const rc of raw.conflicts ?? []) {
     if (!rc || !VALID_CATEGORIES.has(rc.category)) continue;
     const label = rc.label === "check" ? "check" : "conflict";
@@ -228,10 +411,10 @@ export function buildAnalyzeResultFromAi(
       conflict.noteIds = ["singlePageMayNotFit"];
     }
 
-    conflicts.push(conflict);
+    aiConflicts.push(conflict);
   }
 
-  // 2. Resolve single-quote findings with deterministic hedge/vague safety downgrades
+  // Step 2: Parse AI single-quote findings with deterministic hedge/vague downgrades
   for (const rf of raw.findings ?? []) {
     if (!rf || !VALID_CATEGORIES.has(rf.category)) continue;
     if (rf.label !== "confirmed" && rf.label !== "unclear") continue;
@@ -239,8 +422,7 @@ export function buildAnalyzeResultFromAi(
     const quote = typeof rf.quote === "string" ? rf.quote : "";
     const span = findBestVerbatimSpan(text, quote, takenSpans);
     if (span.start >= 0) {
-      // Skip if a Conflict already covers this exact span
-      const coveredByConflict = conflicts.some(
+      const coveredByConflict = aiConflicts.some(
         (c) =>
           c.label === "conflict" &&
           c.quotes.some(
@@ -290,26 +472,44 @@ export function buildAnalyzeResultFromAi(
       finding.budgetRole = rf.budgetRole.trim();
     }
 
-    presentCandidates.push(finding);
+    aiCandidates.push({
+      finding,
+      rawLabel: rf.label,
+      rawCategory: rf.category,
+    });
   }
 
-  const resolvedPresent = resolveNonOverlappingPresent(presentCandidates);
+  // Step 3: Merge AI + deterministic findings, apply N2/N3 ambiguity & overlap/dedupe cleanup
+  const { merged: mergedPresent, disagreements, ruleContribution } =
+    mergeFindings(aiCandidates, rulePresentFindings, clauses);
 
-  // Build settled categories from Confirmed exclusions
-  const settledCategories = new Set<Category>();
+  const verifiedAiFindingCount = aiCandidates.filter(
+    (c) => c.finding.start >= 0 && c.finding.end > c.finding.start
+  ).length;
+  const verifiedAiConflictCount = aiConflicts.filter(
+    (c) => c.quotes[0].span.start >= 0 && c.quotes[1].span.start >= 0
+  ).length;
+  const aiContribution = verifiedAiFindingCount + verifiedAiConflictCount;
+
+  const overlapResolved = resolveNonOverlappingPresent(mergedPresent);
+  const numberChecked = applyNumberAmbiguityChecks(overlapResolved, text);
+  const resolvedPresent = deduplicateConfirmed(numberChecked);
+
+  // Step 4: Build Missing findings combining deterministic + AI settled exclusions
+  const settledCategories = new Set<Category>(detClassification.settledCategories);
   for (const f of resolvedPresent) {
     if (f.label === "confirmed" && f.category === "exclusion") {
       const lower = (f.value ?? f.quote).toLowerCase();
       if (/(?:hosting|domain)/.test(lower)) settledCategories.add("hosting");
       if (/(?:revision)/.test(lower)) settledCategories.add("revisions");
-      if (/(?:blog|login|shop|feature)/.test(lower)) {
+      if (/(?:blog|login|shop|feature|form|booking|payment|cart|chat|gallery)/.test(lower)) {
         settledCategories.add("feature");
       }
     }
   }
 
   const conflictCategories = new Set<Category>(
-    conflicts.map((c) => c.category)
+    aiConflicts.map((c) => c.category)
   );
   const irrelevantCategories = new Set<Category>(
     (raw.irrelevantCategories ?? []).filter(
@@ -327,9 +527,27 @@ export function buildAnalyzeResultFromAi(
     irrelevantCategories
   );
 
-  const combined: Finding[] = [...conflicts, ...resolvedPresent, ...missing];
-  const guardResult = guard(text, combined);
+  // Step 5: Run deterministic conflict detection across merged findings + dedupe against AI conflicts
+  const combinedBeforeConflicts: Finding[] = [...resolvedPresent, ...missing];
+  const { findings: withDetectedConflicts, conflictSources } = detectConflicts(
+    combinedBeforeConflicts,
+    text
+  );
 
+  const detectedConflicts = withDetectedConflicts.filter(
+    (f): f is ConflictFinding => f.label === "conflict" || f.label === "check"
+  );
+  const nonOverlapAiConflicts = aiConflicts.filter(
+    (aiConf) => !detectedConflicts.some((dc) => conflictsOverlap(dc, aiConf))
+  );
+
+  const finalFindings: Finding[] = [
+    ...nonOverlapAiConflicts,
+    ...withDetectedConflicts,
+  ];
+
+  // Step 6: Evidence Guard + summary + counts + hybrid metadata
+  const guardResult = guard(text, finalFindings, conflictSources);
   const quotedCount = guardResult.valid.filter((f) => f.label !== "missing").length;
   const languageNotice = hasNonEnglishNotice(text, quotedCount);
   const summary = buildProjectSummary(guardResult.valid);
@@ -342,5 +560,11 @@ export function buildAnalyzeResultFromAi(
     summary,
     mode: "ai",
     ...(languageNotice ? { languageNotice: true } : {}),
+    meta: {
+      mode: "ai",
+      engineDisagreements: disagreements,
+      aiContribution,
+      ruleContribution,
+    },
   };
 }

@@ -204,6 +204,119 @@ describe("Guarded AI Adapter & Offline Fallback", () => {
     const fallbackRes = await analyzeWithFallback(text, true);
     expect(fallbackRes.mode).toBe("deterministic");
     expect(fallbackRes.fallbackReason).toContain("Groq API key");
+    expect(fallbackRes.meta?.fallbackReason).toBe("no_key");
     expect(fallbackRes.counts?.conflict).toBe(1);
+  });
+
+  it("enforces N3 sharedFigure, skip-negation, must-not-flag safety, and meta fallback reasons (Phase A)", async () => {
+    // 1. N3 sharedFigure applies in AI mode even on non-standard units like "workflows"
+    const n3Text = "Need 5 workflows, budget is 5.";
+    const n3Raw: RawAiResponse = {
+      findings: [
+        {
+          label: "confirmed",
+          category: "scope",
+          quote: "5 workflows",
+          value: "5 workflows",
+          note: "Scope",
+        },
+        {
+          label: "confirmed",
+          category: "budget",
+          quote: "budget is 5",
+          value: "5",
+          note: "AI wrongly confirmed bare 5",
+        },
+      ],
+      conflicts: [],
+    };
+    const n3Res = buildAnalyzeResultFromAi(n3Text, n3Raw);
+    const n3Budget = n3Res.findings.find((f) => f.category === "budget");
+    expect(n3Budget?.label).toBe("unclear");
+    if (n3Budget && n3Budget.label === "unclear") {
+      expect(n3Budget.noteIds).toContain("sharedFigure");
+    }
+
+    // 2. "skip the blog" flips to exclusion while "skip ahead" does NOT falsely exclude "blog"
+    const negRes = buildAnalyzeResultFromAi("Build a website, skip the blog.", {
+      findings: [
+        {
+          label: "confirmed",
+          category: "feature",
+          quote: "blog",
+          value: "Blog",
+          note: "Feature",
+        },
+      ],
+      conflicts: [],
+    });
+    expect(
+      negRes.findings.some((f) => f.label === "confirmed" && f.category === "feature")
+    ).toBe(false);
+    expect(
+      negRes.findings.some((f) => f.label === "confirmed" && f.category === "exclusion")
+    ).toBe(true);
+    expect(negRes.meta?.engineDisagreements).toBeGreaterThanOrEqual(1);
+
+    const safeSkip = buildAnalyzeResultFromAi("Skip ahead to features, we definitely need a blog.", {
+      findings: [
+        {
+          label: "confirmed",
+          category: "feature",
+          quote: "blog",
+          value: "Blog",
+          note: "Feature",
+        },
+      ],
+      conflicts: [],
+    });
+    expect(
+      safeSkip.findings.some((f) => f.label === "confirmed" && f.category === "feature")
+    ).toBe(true);
+    expect(
+      safeSkip.findings.some((f) => f.category === "exclusion")
+    ).toBe(false);
+
+    // 3. Structured fallbackReason codes in meta
+    vi.stubGlobal("window", globalThis);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 429,
+        json: async () => ({ error: "Rate limited" }),
+      })
+    );
+    const rateRes = await analyzeWithFallback("Build a 5-page website.", true);
+    expect(rateRes.meta?.fallbackReason).toBe("rate_limited");
+
+    const abortErr = new Error("Aborted");
+    abortErr.name = "AbortError";
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(abortErr));
+    const timeoutRes = await analyzeWithFallback("Build a 5-page website.", true);
+    expect(timeoutRes.meta?.fallbackReason).toBe("timeout");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          findings: [
+            {
+              label: "confirmed",
+              category: "budget",
+              quote: "invented quote not present",
+              value: "$9000",
+              note: "Fabricated",
+            },
+          ],
+          conflicts: [],
+        }),
+      })
+    );
+    const unverifiedRes = await analyzeWithFallback("Build a 5-page website.", true);
+    expect(unverifiedRes.mode).toBe("deterministic");
+    expect(unverifiedRes.meta?.fallbackReason).toBe("no_verified_quotes");
   });
 });

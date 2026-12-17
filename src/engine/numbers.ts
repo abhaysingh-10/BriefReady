@@ -6,7 +6,7 @@ import {
   UNREADABLE_MAGNITUDE_RE,
 } from "./lexicons";
 import type { RawCandidate } from "./extractors";
-import type { Quote } from "./types";
+import type { Category, NoteId, Quote } from "./types";
 
 const MAGNITUDE_ALT = Object.keys(MAGNITUDE_MULTIPLIERS).join("|");
 const CURRENCY_WORDS_ALT = Object.keys(CURRENCY_WORD_SYMBOLS).join("|");
@@ -227,7 +227,11 @@ export function extractBareBudgetFigure(rawBudgetText: string): number | null {
   return Number.isFinite(val) ? val : null;
 }
 
-function extractCandidateNumbers(cand: RawCandidate, text: string): number[] {
+function extractCandidateNumbers(
+  cand: { category: Category; start: number; end: number; value?: string },
+  text: string
+): number[] {
+  if (cand.start < 0 || cand.end > text.length || cand.start >= cand.end) return [];
   const raw = text.slice(cand.start, cand.end);
   if (cand.category === "deadline" && /\d[\/-]\d/.test(raw)) {
     return [];
@@ -247,12 +251,27 @@ function extractCandidateNumbers(cand: RawCandidate, text: string): number[] {
  * Applies N2 (bare budget < BARE_BUDGET_THRESHOLD without currency or magnitude -> Unclear)
  * and N3 (bare budget matching another non-budget category's figure -> Unclear sharedFigure).
  */
-export function applyNumberAmbiguityChecks(
-  candidates: RawCandidate[],
-  text: string
-): RawCandidate[] {
+export function applyNumberAmbiguityChecks<
+  T extends {
+    label: "confirmed" | "unclear";
+    category: Category;
+    start: number;
+    end: number;
+    value?: string;
+    budgetRole?: string;
+    quotes?: Quote[];
+    note: string;
+    noteIds?: NoteId[];
+  },
+>(candidates: T[], text: string): T[] {
   return candidates.map((cand) => {
-    if (cand.category !== "budget" || cand.label !== "confirmed") {
+    const canUpgradeN2ToN3 =
+      cand.label === "unclear" &&
+      Boolean(cand.noteIds?.includes("currencyOrMagnitudeMissing"));
+    if (cand.category !== "budget" || (cand.label !== "confirmed" && !canUpgradeN2ToN3)) {
+      return cand;
+    }
+    if (cand.start < 0 || cand.end > text.length || cand.start >= cand.end) {
       return cand;
     }
 
@@ -269,6 +288,8 @@ export function applyNumberAmbiguityChecks(
         other.label === "confirmed" &&
         other.category !== "budget" &&
         other.category !== "deadline" &&
+        other.start >= 0 &&
+        other.end <= text.length &&
         extractCandidateNumbers(other, text).includes(bareVal)
     );
 

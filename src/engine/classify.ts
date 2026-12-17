@@ -24,10 +24,12 @@ const CATEGORY_PRIORITY: Record<Category, number> = {
 };
 
 const NEGATION_IN_CLAUSE_RE =
-  /\b(?:don't\s+need|do\s+not\s+need|don't\s+want|do\s+not\s+want|without|except(?:\s+for)?|no|not)\s+/gi;
+  /\b(?:don't\s+need|do\s+not\s+need|don't\s+want|do\s+not\s+want|without|except(?:\s+for)?|skip|exclude|no|not)\s+/gi;
 
 const NON_EXCLUSION_NEGATIONS_RE =
   /^(?:sure|really|yet|urgent|rush|hurry|problem|worries|necessary|necessarily)\b/i;
+
+const SKIP_NON_EXCLUSION_AFTER_RE = /^(?:ahead|back|to|through|past|over)\b/i;
 
 function findContainingClause(clauses: Clause[], start: number, end: number): Clause | null {
   for (const c of clauses) {
@@ -58,12 +60,27 @@ function hasActiveNegationBefore(clauseText: string, localStart: number): boolea
     if (NON_EXCLUSION_NEGATIONS_RE.test(after)) {
       continue;
     }
+    if (/^skip\b/i.test(m[0]) && SKIP_NON_EXCLUSION_AFTER_RE.test(after)) {
+      continue;
+    }
     return true;
   }
   return false;
 }
 
-function shouldFlipToExclusion(category: Category): boolean {
+export function hasClauseNegationAt(
+  clauses: Clause[],
+  start: number,
+  end: number,
+  category: Category
+): boolean {
+  if (category === "exclusion" || !shouldFlipToExclusion(category)) return false;
+  const clause = findContainingClause(clauses, start, end);
+  if (!clause) return false;
+  return hasActiveNegationBefore(clause.text, start - clause.start);
+}
+
+export function shouldFlipToExclusion(category: Category): boolean {
   return (
     category === "feature" ||
     category === "deliverable" ||
@@ -78,7 +95,14 @@ function shouldFlipToExclusion(category: Category): boolean {
  * 2. On an equal-length tie, keep the more cautious label (unclear > confirmed).
  * 3. On a tie in both length and label, keep higher category priority.
  */
-export function resolveOverlaps(candidates: RawCandidate[]): RawCandidate[] {
+export function resolveOverlaps<
+  T extends {
+    label: "confirmed" | "unclear";
+    category: Category;
+    start: number;
+    end: number;
+  },
+>(candidates: T[]): T[] {
   const sorted = [...candidates].sort((a, b) => {
     const lenDiff = b.end - b.start - (a.end - a.start);
     if (lenDiff !== 0) return lenDiff;
@@ -86,7 +110,7 @@ export function resolveOverlaps(candidates: RawCandidate[]): RawCandidate[] {
     return CATEGORY_PRIORITY[b.category] - CATEGORY_PRIORITY[a.category];
   });
 
-  const kept: RawCandidate[] = [];
+  const kept: T[] = [];
   for (const cand of sorted) {
     if (cand.start >= cand.end) continue;
     const overlaps = kept.some((k) => cand.start < k.end && k.start < cand.end);
@@ -118,7 +142,12 @@ const MONTH_MAP: Record<string, number> = {
   december: 12, dec: 12,
 };
 
-function normalizeConfirmedDedupeKey(cand: RawCandidate): string | null {
+export function normalizeConfirmedDedupeKey(cand: {
+  label: "confirmed" | "unclear";
+  category: Category;
+  value?: string;
+  budgetRole?: string;
+}): string | null {
   if (cand.label !== "confirmed" || !cand.value) return null;
   const val = cand.value.trim();
 
@@ -234,9 +263,16 @@ function applyBudgetRolesAndRanges(
   return result.filter((_, idx) => !toDrop.has(idx));
 }
 
-function deduplicateConfirmed(candidates: RawCandidate[]): RawCandidate[] {
+export function deduplicateConfirmed<
+  T extends {
+    label: "confirmed" | "unclear";
+    category: Category;
+    value?: string;
+    budgetRole?: string;
+  },
+>(candidates: T[]): T[] {
   const seen = new Set<string>();
-  const out: RawCandidate[] = [];
+  const out: T[] = [];
   for (const cand of candidates) {
     const key = normalizeConfirmedDedupeKey(cand);
     if (key) {

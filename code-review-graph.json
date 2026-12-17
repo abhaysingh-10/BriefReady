@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 58,
+  "moduleCount": 59,
   "modules": [
     {
       "filePath": "api/analyze.ts",
@@ -477,7 +477,7 @@
     {
       "filePath": "src/engine/__tests__/aiAdapter.test.ts",
       "role": "test",
-      "lines": 210,
+      "lines": 323,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -606,6 +606,20 @@
       "importedBy": []
     },
     {
+      "filePath": "src/engine/__tests__/phaseA.test.ts",
+      "role": "test",
+      "lines": 578,
+      "exports": [],
+      "internalImports": [
+        "src/engine/aiAdapter.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
       "filePath": "src/engine/__tests__/report.ts",
       "role": "test",
       "lines": 229,
@@ -654,7 +668,7 @@
     {
       "filePath": "src/engine/aiAdapter.ts",
       "role": "engine",
-      "lines": 347,
+      "lines": 571,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
@@ -663,9 +677,12 @@
       ],
       "internalImports": [
         "src/engine/analyze.ts",
+        "src/engine/classify.ts",
+        "src/engine/conflicts.ts",
         "src/engine/guard.ts",
         "src/engine/language.ts",
         "src/engine/lexicons.ts",
+        "src/engine/numbers.ts",
         "src/engine/requiredDecisions.ts",
         "src/engine/segment.ts",
         "src/engine/summary.ts",
@@ -674,6 +691,7 @@
       "externalImports": [],
       "importedBy": [
         "src/engine/__tests__/aiAdapter.test.ts",
+        "src/engine/__tests__/phaseA.test.ts",
         "src/engine/aiClient.ts",
         "src/engine/index.ts"
       ]
@@ -681,7 +699,7 @@
     {
       "filePath": "src/engine/aiClient.ts",
       "role": "engine",
-      "lines": 84,
+      "lines": 118,
       "exports": [
         "analyzeWithFallback"
       ],
@@ -699,7 +717,7 @@
     {
       "filePath": "src/engine/analyze.ts",
       "role": "engine",
-      "lines": 83,
+      "lines": 87,
       "exports": [
         "computeCounts",
         "analyze"
@@ -728,10 +746,14 @@
     {
       "filePath": "src/engine/classify.ts",
       "role": "engine",
-      "lines": 380,
+      "lines": 416,
       "exports": [
+        "hasClauseNegationAt",
+        "shouldFlipToExclusion",
         "resolveOverlaps",
         "ClassifyOutput",
+        "normalizeConfirmedDedupeKey",
+        "deduplicateConfirmed",
         "classifyText"
       ],
       "internalImports": [
@@ -743,6 +765,7 @@
       ],
       "externalImports": [],
       "importedBy": [
+        "src/engine/aiAdapter.ts",
         "src/engine/analyze.ts"
       ]
     },
@@ -760,6 +783,7 @@
       ],
       "externalImports": [],
       "importedBy": [
+        "src/engine/aiAdapter.ts",
         "src/engine/analyze.ts"
       ]
     },
@@ -845,7 +869,7 @@
     {
       "filePath": "src/engine/index.ts",
       "role": "engine",
-      "lines": 42,
+      "lines": 44,
       "exports": [
         "analyze",
         "buildAnalyzeResultFromAi",
@@ -866,12 +890,14 @@
         "verifySummaryTraceability",
         "NOTE_TEXTS",
         "AnalyzeCounts",
+        "AnalyzeMeta",
         "AnalyzeResult",
         "BriefField",
         "BriefFieldKey",
         "Category",
         "ChecklistItem",
         "ConflictFinding",
+        "FallbackReason",
         "Finding",
         "GuardResult",
         "Label",
@@ -955,7 +981,7 @@
     {
       "filePath": "src/engine/numbers.ts",
       "role": "engine",
-      "lines": 313,
+      "lines": 334,
       "exports": [
         "parseNumericMagnitude",
         "parseSpelledNumber",
@@ -972,6 +998,7 @@
       "externalImports": [],
       "importedBy": [
         "src/engine/__tests__/numbers.test.ts",
+        "src/engine/aiAdapter.ts",
         "src/engine/classify.ts",
         "src/engine/extractors.ts"
       ]
@@ -1059,7 +1086,7 @@
     {
       "filePath": "src/engine/types.ts",
       "role": "engine",
-      "lines": 154,
+      "lines": 170,
       "exports": [
         "Label",
         "Span",
@@ -1076,6 +1103,8 @@
         "AnalyzeCounts",
         "SummaryClause",
         "ProjectSummary",
+        "FallbackReason",
+        "AnalyzeMeta",
         "AnalyzeResult",
         "Question",
         "BriefFieldKey",
@@ -1100,6 +1129,7 @@
         "src/engine/__tests__/engine.test.ts",
         "src/engine/__tests__/guard.test.ts",
         "src/engine/__tests__/numbers.test.ts",
+        "src/engine/__tests__/phaseA.test.ts",
         "src/engine/__tests__/report.ts",
         "src/engine/__tests__/setup.test.ts",
         "src/engine/__tests__/summary.test.ts",

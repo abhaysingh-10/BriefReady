@@ -101,6 +101,21 @@ export type ProjectSummary = {
   conflictCount: number;
 };
 
+export type FallbackReason =
+  | "timeout"
+  | "http_error"
+  | "rate_limited"
+  | "no_key"
+  | "no_verified_quotes";
+
+export type AnalyzeMeta = {
+  mode?: "deterministic" | "ai";
+  fallbackReason?: FallbackReason;
+  engineDisagreements?: number;
+  aiContribution?: number;
+  ruleContribution?: number;
+};
+
 export type AnalyzeResult = {
   findings: Finding[];
   guard: GuardResult;
@@ -110,6 +125,7 @@ export type AnalyzeResult = {
   mode?: "deterministic" | "ai";
   fallbackReason?: string;
   languageNotice?: boolean;
+  meta?: AnalyzeMeta;
 };
 
 export type Question = {

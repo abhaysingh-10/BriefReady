@@ -21,12 +21,14 @@ export {
 export { NOTE_TEXTS } from "./lexicons";
 export type {
   AnalyzeCounts,
+  AnalyzeMeta,
   AnalyzeResult,
   BriefField,
   BriefFieldKey,
   Category,
   ChecklistItem,
   ConflictFinding,
+  FallbackReason,
   Finding,
   GuardResult,
   Label,

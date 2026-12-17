@@ -705,7 +705,7 @@ export function extractExplicitExclusions(text: string): RawCandidate[] {
   ];
 
   const trig =
-    "(?:don't\\s+need|do\\s+not\\s+need|don't\\s+want|do\\s+not\\s+want|without|except(?:\\s+for)?|no|not)";
+    "(?:don't\\s+need|do\\s+not\\s+need|don't\\s+want|do\\s+not\\s+want|without|except(?:\\s+for)?|skip|exclude|no|not)";
   const out: RawCandidate[] = [];
 
   for (const t of targets) {

@@ -1,6 +1,6 @@
 import { analyze } from "./analyze";
 import { buildAnalyzeResultFromAi, type RawAiResponse } from "./aiAdapter";
-import type { AnalyzeResult } from "./types";
+import type { AnalyzeResult, FallbackReason } from "./types";
 
 /**
  * Runs Groq-assisted semantic analysis via the server-side /api/analyze endpoint
@@ -16,9 +16,14 @@ export async function analyzeWithFallback(
     return analyze(text);
   }
 
+  let timedOut = false;
+
   try {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 15000);
+    const timer = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15000);
 
     let response: Response;
     try {
@@ -34,31 +39,44 @@ export async function analyzeWithFallback(
 
     if (!response.ok) {
       let reason = `AI endpoint unavailable (${response.status})`;
+      let structuredReason: FallbackReason =
+        response.status === 429 ? "rate_limited" : "http_error";
       try {
         const errBody = (await response.json()) as { error?: string; code?: string };
         if (errBody.code === "NO_API_KEY") {
           reason = "Server Groq API key not configured";
+          structuredReason = "no_key";
+        } else if (response.status === 429 || errBody.code === "RATE_LIMITED") {
+          reason = errBody.error || "AI rate limit reached";
+          structuredReason = "rate_limited";
         } else if (errBody.error) {
           reason = errBody.error;
         }
       } catch {
         // Ignore non-JSON error body
       }
+      const det = analyze(text);
       return {
-        ...analyze(text),
+        ...det,
         mode: "deterministic",
         fallbackReason: reason,
+        meta: {
+          mode: "deterministic",
+          fallbackReason: structuredReason,
+          engineDisagreements: 0,
+        },
       };
     }
 
     const raw = (await response.json()) as RawAiResponse;
     const aiResult = buildAnalyzeResultFromAi(text, raw);
 
-    // If AI yielded zero verified quoted findings while deterministic finds details, fall back safely
+    // If AI returned 0 verified quotes while deterministic finds details, fall back to deterministic mode
+    const aiVerifiedCount = aiResult.meta?.aiContribution ?? 0;
     const aiQuotedCount = aiResult.findings.filter(
       (f) => f.label !== "missing"
     ).length;
-    if (aiQuotedCount === 0) {
+    if (aiVerifiedCount === 0 || aiQuotedCount === 0) {
       const det = analyze(text);
       const detQuotedCount = det.findings.filter(
         (f) => f.label !== "missing"
@@ -68,16 +86,32 @@ export async function analyzeWithFallback(
           ...det,
           mode: "deterministic",
           fallbackReason: "AI quotes could not be verified against original text",
+          meta: {
+            mode: "deterministic",
+            fallbackReason: "no_verified_quotes",
+            engineDisagreements: 0,
+          },
         };
       }
     }
 
     return aiResult;
-  } catch {
+  } catch (err) {
+    const isAbort =
+      timedOut || (err instanceof Error && err.name === "AbortError");
+    const structuredReason: FallbackReason = isAbort ? "timeout" : "http_error";
+    const det = analyze(text);
     return {
-      ...analyze(text),
+      ...det,
       mode: "deterministic",
-      fallbackReason: "Offline or network timeout; ran local deterministic rules",
+      fallbackReason: isAbort
+        ? "AI request timed out; ran local deterministic rules"
+        : "Offline or network error; ran local deterministic rules",
+      meta: {
+        mode: "deterministic",
+        fallbackReason: structuredReason,
+        engineDisagreements: 0,
+      },
     };
   }
 }
