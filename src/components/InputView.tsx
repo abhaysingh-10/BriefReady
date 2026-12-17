@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 
 export const MAX_INPUT_CHARS = 5000;
 export const MIN_INPUT_CHARS = 15;
@@ -60,6 +61,7 @@ export function InputView({
 }: InputViewProps) {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
+  const reducedMotion = useReducedMotion();
 
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     const raw = e.target.value;
@@ -107,6 +109,13 @@ export function InputView({
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-4 py-4 sm:px-6 lg:px-8">
           <a
             href="#analyzer"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({
+                top: 0,
+                behavior: reducedMotion ? "auto" : "smooth",
+              });
+            }}
             className="shrink-0 inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#713B4B] select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
           >
             <BrandLogo />

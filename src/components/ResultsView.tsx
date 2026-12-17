@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BackToTopButton } from "@/components/BackToTopButton";
 import { BrandLogo } from "@/components/BrandLogo";
 import { AnimatedTabs, type TabItem } from "@/components/ui/animated-tabs";
 import type {
@@ -187,6 +188,7 @@ export function ResultsView({
           </section>
         </div>
       </main>
+      <BackToTopButton />
     </div>
   );
 }
