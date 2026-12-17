@@ -40,9 +40,25 @@ export async function analyzeWithFallback(
     if (!response.ok) {
       let reason = `AI endpoint unavailable (${response.status})`;
       let structuredReason: FallbackReason =
-        response.status === 429 ? "rate_limited" : "http_error";
+        response.status === 429
+          ? "rate_limited"
+          : response.status === 504 || response.status === 408
+            ? "timeout"
+            : "http_error";
       try {
-        const errBody = (await response.json()) as { error?: string; code?: string };
+        const errBody = (await response.json()) as {
+          error?: string;
+          code?: string;
+          fallbackReason?: FallbackReason;
+        };
+        if (
+          errBody.fallbackReason === "timeout" ||
+          errBody.fallbackReason === "rate_limited" ||
+          errBody.fallbackReason === "no_key" ||
+          errBody.fallbackReason === "http_error"
+        ) {
+          structuredReason = errBody.fallbackReason;
+        }
         if (errBody.code === "NO_API_KEY") {
           reason = "Server Groq API key not configured";
           structuredReason = "no_key";

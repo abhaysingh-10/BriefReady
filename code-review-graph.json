@@ -1,12 +1,16 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 69,
+  "moduleCount": 70,
   "modules": [
     {
       "filePath": "api/analyze.ts",
       "role": "api",
-      "lines": 437,
+      "lines": 711,
       "exports": [
+        "DEFAULT_GROQ_MODEL",
+        "resetRateLimitStore",
+        "checkRateLimit",
+        "UpstreamGroqError",
         "RawAiFinding",
         "RawAiConflict",
         "RawAiResponse",
@@ -16,13 +20,15 @@
         "handler"
       ],
       "internalImports": [
-        "src/engine/aiValidation.ts"
+        "src/engine/aiValidation.ts",
+        "src/engine/types.ts"
       ],
       "externalImports": [
         "node:http"
       ],
       "importedBy": [
-        "src/engine/__tests__/phaseB.test.ts"
+        "src/engine/__tests__/phaseB.test.ts",
+        "src/engine/__tests__/phaseF.test.ts"
       ]
     },
     {
@@ -735,6 +741,22 @@
       "importedBy": []
     },
     {
+      "filePath": "src/engine/__tests__/phaseF.test.ts",
+      "role": "test",
+      "lines": 269,
+      "exports": [],
+      "internalImports": [
+        "api/analyze.ts",
+        "src/engine/aiClient.ts"
+      ],
+      "externalImports": [
+        "node:events",
+        "node:http",
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
       "filePath": "src/engine/__tests__/report.ts",
       "role": "test",
       "lines": 365,
@@ -819,7 +841,7 @@
     {
       "filePath": "src/engine/aiClient.ts",
       "role": "engine",
-      "lines": 118,
+      "lines": 134,
       "exports": [
         "analyzeWithFallback"
       ],
@@ -831,6 +853,7 @@
       "externalImports": [],
       "importedBy": [
         "src/engine/__tests__/aiAdapter.test.ts",
+        "src/engine/__tests__/phaseF.test.ts",
         "src/engine/index.ts"
       ]
     },
@@ -1329,6 +1352,7 @@
       "internalImports": [],
       "externalImports": [],
       "importedBy": [
+        "api/analyze.ts",
         "src/components/BriefTab.tsx",
         "src/components/CheckThisCard.tsx",
         "src/components/ChecklistTab.tsx",

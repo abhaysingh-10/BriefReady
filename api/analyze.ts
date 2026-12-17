@@ -1,9 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AiCommitment } from "../src/engine/aiValidation";
+import type { FallbackReason } from "../src/engine/types";
 
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_MODELS_ENDPOINT = "https://api.groq.com/openai/v1/models";
-const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile";
+export const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile";
 const PREFERRED_FALLBACK_MODELS = [
   "llama-3.3-70b-versatile",
   "openai/gpt-oss-120b",
@@ -16,6 +17,78 @@ const NON_CHAT_MODEL_RE =
   /(?:whisper|orpheus|tts|stt|guard|safeguard|prompt-guard|playai|distil-whisper|allam)/i;
 const MAX_INPUT_CHARS = 5000;
 const MIN_INPUT_CHARS = 15;
+const MAX_BODY_BYTES = 32 * 1024;
+const UPSTREAM_TIMEOUT_MS = 12_000;
+
+/**
+ * Best-effort in-memory per-IP rate limiter.
+ * Note: serverless instances (e.g. Vercel lambdas) do NOT share memory across isolates
+ * or cold starts, so this throttles repeated bursts within a single warm instance only.
+ */
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const DEFAULT_RATE_LIMIT_MAX = 20;
+const MAX_RATE_BUCKET_KEYS = 5_000;
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+export function resetRateLimitStore(): void {
+  rateBuckets.clear();
+}
+
+export function checkRateLimit(
+  ip: string,
+  now: number = Date.now(),
+  maxRequests: number = Number(process.env.RATE_LIMIT_MAX) || DEFAULT_RATE_LIMIT_MAX
+): { allowed: boolean; remaining: number; resetAt: number } {
+  if (rateBuckets.size > MAX_RATE_BUCKET_KEYS) {
+    for (const [k, v] of rateBuckets) {
+      if (v.resetAt <= now) rateBuckets.delete(k);
+    }
+    if (rateBuckets.size > MAX_RATE_BUCKET_KEYS) {
+      rateBuckets.clear();
+    }
+  }
+
+  const existing = rateBuckets.get(ip);
+  if (!existing || existing.resetAt <= now) {
+    const next = { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS };
+    rateBuckets.set(ip, next);
+    return {
+      allowed: true,
+      remaining: Math.max(0, maxRequests - 1),
+      resetAt: next.resetAt,
+    };
+  }
+
+  if (existing.count >= maxRequests) {
+    return { allowed: false, remaining: 0, resetAt: existing.resetAt };
+  }
+
+  existing.count += 1;
+  return {
+    allowed: true,
+    remaining: Math.max(0, maxRequests - existing.count),
+    resetAt: existing.resetAt,
+  };
+}
+
+export class UpstreamGroqError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly fallbackReason: FallbackReason;
+
+  constructor(
+    status: number,
+    code: string,
+    fallbackReason: FallbackReason,
+    message: string
+  ) {
+    super(message);
+    this.name = "UpstreamGroqError";
+    this.status = status;
+    this.code = code;
+    this.fallbackReason = fallbackReason;
+  }
+}
 
 export type RawAiFinding = {
   label?: "confirmed" | "unclear";
@@ -141,10 +214,49 @@ function extractJsonPayload(content: string): Partial<RawAiResponse> {
   }
 }
 
-async function fetchAvailableChatModels(apiKey: string): Promise<string[]> {
-  const res = await fetch(GROQ_MODELS_ENDPOINT, {
-    headers: { Authorization: `Bearer ${apiKey}` },
-  });
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new UpstreamGroqError(
+        504,
+        "UPSTREAM_TIMEOUT",
+        "timeout",
+        "Upstream AI request timed out"
+      );
+    }
+    throw new UpstreamGroqError(
+      502,
+      "UPSTREAM_NETWORK",
+      "http_error",
+      "Upstream AI network request failed"
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchAvailableChatModels(
+  apiKey: string,
+  timeoutMs: number
+): Promise<string[]> {
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(
+      GROQ_MODELS_ENDPOINT,
+      { headers: { Authorization: `Bearer ${apiKey}` } },
+      timeoutMs
+    );
+  } catch {
+    return [];
+  }
   if (!res.ok) return [];
   const data = (await res.json()) as { data?: { id?: string; active?: boolean }[] };
   const activeIds = (data.data ?? [])
@@ -162,7 +274,8 @@ async function callGroqChat(
   text: string,
   apiKey: string,
   model: string,
-  useJsonFormat: boolean
+  useJsonFormat: boolean,
+  timeoutMs: number
 ): Promise<Response> {
   const body: Record<string, unknown> = {
     model,
@@ -180,14 +293,18 @@ async function callGroqChat(
     body.response_format = { type: "json_object" };
   }
 
-  return fetch(GROQ_ENDPOINT, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
+  return fetchWithTimeout(
+    GROQ_ENDPOINT,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
     },
-    body: JSON.stringify(body),
-  });
+    timeoutMs
+  );
 }
 
 /**
@@ -277,11 +394,12 @@ export async function analyzeWithGroqServer(
   rawText: string,
   apiKey: string,
   model: string = DEFAULT_GROQ_MODEL,
-  options?: { enableVerifier?: boolean }
+  options?: { enableVerifier?: boolean; timeoutMs?: number }
 ): Promise<RawAiResponse> {
   const text = rawText.slice(0, MAX_INPUT_CHARS);
+  const timeoutMs = options?.timeoutMs ?? UPSTREAM_TIMEOUT_MS;
   let activeModel = model;
-  let response = await callGroqChat(text, apiKey, activeModel, true);
+  let response = await callGroqChat(text, apiKey, activeModel, true, timeoutMs);
   let errText = response.ok ? "" : await response.text().catch(() => "");
 
   // If the requested model isn't enabled/found on this Groq account, auto-pick an available chat model
@@ -290,18 +408,18 @@ export async function analyzeWithGroqServer(
     (response.status === 404 ||
       /model_not_found|model_decommissioned|does not exist|access to it/i.test(errText))
   ) {
-    const available = await fetchAvailableChatModels(apiKey);
+    const available = await fetchAvailableChatModels(apiKey, timeoutMs);
     for (const candidateModel of available) {
       if (candidateModel === activeModel) continue;
       activeModel = candidateModel;
-      response = await callGroqChat(text, apiKey, activeModel, true);
+      response = await callGroqChat(text, apiKey, activeModel, true, timeoutMs);
       if (response.ok) break;
       errText = await response.text().catch(() => "");
       if (
         response.status === 400 &&
         /response_format|json_object/i.test(errText)
       ) {
-        response = await callGroqChat(text, apiKey, activeModel, false);
+        response = await callGroqChat(text, apiKey, activeModel, false, timeoutMs);
         if (response.ok) break;
         errText = await response.text().catch(() => "");
       }
@@ -311,14 +429,43 @@ export async function analyzeWithGroqServer(
     response.status === 400 &&
     /response_format|json_object/i.test(errText)
   ) {
-    response = await callGroqChat(text, apiKey, activeModel, false);
+    response = await callGroqChat(text, apiKey, activeModel, false, timeoutMs);
     if (!response.ok) {
       errText = await response.text().catch(() => "");
     }
   }
 
   if (!response.ok) {
-    throw new Error(`Groq API error (${response.status}): ${errText.slice(0, 200)}`);
+    if (response.status === 429) {
+      throw new UpstreamGroqError(
+        429,
+        "RATE_LIMITED",
+        "rate_limited",
+        "Upstream AI rate limit reached"
+      );
+    }
+    if (response.status === 408 || response.status === 504) {
+      throw new UpstreamGroqError(
+        504,
+        "UPSTREAM_TIMEOUT",
+        "timeout",
+        "Upstream AI request timed out"
+      );
+    }
+    if (response.status >= 500) {
+      throw new UpstreamGroqError(
+        502,
+        "UPSTREAM_5XX",
+        "http_error",
+        `Upstream AI service error (${response.status})`
+      );
+    }
+    throw new UpstreamGroqError(
+      502,
+      "UPSTREAM_ERROR",
+      "http_error",
+      `Upstream AI rejected request (${response.status})`
+    );
   }
 
   const data = (await response.json()) as {
@@ -326,7 +473,12 @@ export async function analyzeWithGroqServer(
   };
   const content = data.choices?.[0]?.message?.content;
   if (!content) {
-    throw new Error("Groq returned an empty completion");
+    throw new UpstreamGroqError(
+      502,
+      "EMPTY_COMPLETION",
+      "http_error",
+      "AI returned an empty completion"
+    );
   }
 
   const parsed = extractJsonPayload(content);
@@ -352,32 +504,80 @@ export async function analyzeWithGroqServer(
   };
 }
 
+class BodyReadError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
 function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   const preParsed = (req as IncomingMessage & { body?: unknown }).body;
   if (preParsed && typeof preParsed === "object") {
+    const rawLen = Buffer.byteLength(JSON.stringify(preParsed), "utf8");
+    if (rawLen > MAX_BODY_BYTES) {
+      return Promise.reject(
+        new BodyReadError(413, "PAYLOAD_TOO_LARGE", "Request body too large")
+      );
+    }
     return Promise.resolve(preParsed as Record<string, unknown>);
   }
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let totalBytes = 0;
+    let settled = false;
     req.on("data", (chunk: Buffer) => {
+      if (settled) return;
       totalBytes += chunk.length;
-      if (totalBytes > 64 * 1024) {
-        reject(new Error("Request body too large"));
+      if (totalBytes > MAX_BODY_BYTES) {
+        settled = true;
+        reject(
+          new BodyReadError(413, "PAYLOAD_TOO_LARGE", "Request body too large")
+        );
         return;
       }
       chunks.push(chunk);
     });
     req.on("end", () => {
+      if (settled) return;
       try {
         const raw = Buffer.concat(chunks).toString("utf8");
         resolve(raw ? (JSON.parse(raw) as Record<string, unknown>) : {});
       } catch {
-        reject(new Error("Invalid JSON body"));
+        reject(new BodyReadError(400, "INVALID_JSON", "Invalid JSON body"));
       }
     });
-    req.on("error", reject);
+    req.on("error", () => {
+      if (!settled) {
+        reject(new BodyReadError(400, "READ_ERROR", "Could not read request body"));
+      }
+    });
   });
+}
+
+function getClientIp(req: IncomingMessage): string {
+  const forwarded = req.headers?.["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim().length > 0) {
+    return forwarded.split(",")[0].trim();
+  }
+  if (Array.isArray(forwarded) && forwarded.length > 0) {
+    return forwarded[0].trim();
+  }
+  return req.socket?.remoteAddress || "unknown";
+}
+
+function parseAllowedOrigins(): Set<string> | null {
+  const raw = process.env.ALLOWED_ORIGINS?.trim();
+  if (!raw) return null;
+  const origins = raw
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  return origins.length > 0 ? new Set(origins) : null;
 }
 
 function sendJson(res: ServerResponse, status: number, payload: unknown): void {
@@ -390,16 +590,67 @@ export default async function handler(
   req: IncomingMessage,
   res: ServerResponse
 ): Promise<void> {
+  // Optional ALLOWED_ORIGINS check (from server env var)
+  const allowedOrigins = parseAllowedOrigins();
+  if (allowedOrigins) {
+    const reqOrigin = req.headers?.origin;
+    if (!reqOrigin || !allowedOrigins.has(reqOrigin)) {
+      console.warn("[api/analyze]", { status: 403, code: "FORBIDDEN_ORIGIN" });
+      sendJson(res, 403, { error: "Origin not allowed", code: "FORBIDDEN_ORIGIN" });
+      return;
+    }
+    res.setHeader("Access-Control-Allow-Origin", reqOrigin);
+    res.setHeader("Vary", "Origin");
+  }
+
   if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson(res, 405, { error: "Method not allowed", code: "METHOD_NOT_ALLOWED" });
+    return;
+  }
+
+  // Strict Content-Type validation
+  const contentTypeHeader = req.headers?.["content-type"];
+  const contentType = Array.isArray(contentTypeHeader)
+    ? contentTypeHeader[0]
+    : contentTypeHeader;
+  if (!contentType || !/^application\/json\b/i.test(contentType.trim())) {
+    sendJson(res, 415, {
+      error: "Content-Type must be application/json",
+      code: "UNSUPPORTED_MEDIA_TYPE",
+    });
+    return;
+  }
+
+  // Content-Length fast-reject before streaming body
+  const contentLengthRaw = req.headers?.["content-length"];
+  const contentLength = typeof contentLengthRaw === "string" ? Number(contentLengthRaw) : NaN;
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    sendJson(res, 413, {
+      error: "Request body too large",
+      code: "PAYLOAD_TOO_LARGE",
+    });
+    return;
+  }
+
+  // Best-effort in-memory per-IP rate limit
+  const clientIp = getClientIp(req);
+  const rl = checkRateLimit(clientIp);
+  if (!rl.allowed) {
+    console.warn("[api/analyze]", { status: 429, code: "RATE_LIMITED" });
+    sendJson(res, 429, {
+      error: "Rate limit exceeded; please try again shortly.",
+      code: "RATE_LIMITED",
+      fallbackReason: "rate_limited",
+    });
     return;
   }
 
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {
     sendJson(res, 503, {
-      error: "GROQ_API_KEY is not configured on the server",
+      error: "Server Groq API key is not configured",
       code: "NO_API_KEY",
+      fallbackReason: "no_key",
     });
     return;
   }
@@ -408,9 +659,11 @@ export default async function handler(
   try {
     body = await readJsonBody(req);
   } catch (err) {
-    sendJson(res, 400, {
-      error: err instanceof Error ? err.message : "Invalid request body",
-    });
+    if (err instanceof BodyReadError) {
+      sendJson(res, err.status, { error: err.message, code: err.code });
+      return;
+    }
+    sendJson(res, 400, { error: "Invalid request body", code: "BAD_REQUEST" });
     return;
   }
 
@@ -418,6 +671,7 @@ export default async function handler(
   if (text.trim().length < MIN_INPUT_CHARS) {
     sendJson(res, 400, {
       error: `Request text must be at least ${MIN_INPUT_CHARS} characters`,
+      code: "INPUT_TOO_SHORT",
     });
     return;
   }
@@ -428,9 +682,29 @@ export default async function handler(
     const result = await analyzeWithGroqServer(text, apiKey, model);
     sendJson(res, 200, result);
   } catch (err) {
-    sendJson(res, 502, {
-      error: err instanceof Error ? err.message : "AI analysis failed",
+    if (err instanceof UpstreamGroqError) {
+      console.warn("[api/analyze]", {
+        status: err.status,
+        code: err.code,
+        errorClass: err.name,
+      });
+      sendJson(res, err.status, {
+        error: err.message,
+        code: err.code,
+        fallbackReason: err.fallbackReason,
+      });
+      return;
+    }
+    const errClass = err instanceof Error ? err.name : "UnknownError";
+    console.warn("[api/analyze]", {
+      status: 502,
       code: "UPSTREAM_ERROR",
+      errorClass: errClass,
+    });
+    sendJson(res, 502, {
+      error: "AI analysis failed",
+      code: "UPSTREAM_ERROR",
+      fallbackReason: "http_error",
     });
   }
 }
