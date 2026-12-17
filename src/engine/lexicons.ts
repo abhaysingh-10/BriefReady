@@ -27,6 +27,9 @@ export const BUDGET_ROLE_PATTERNS: { pattern: RegExp; role: string }[] = [
 export const BUDGET_RANGE_PREFIX_RE =
   /\b(?:can\s+go\s+up\s+to|up\s+to|at\s+most|max(?:imum)?)\s*$/i;
 
+export const BUDGET_RATE_SUFFIX_RE =
+  /^\s*(?:\/\s*(?:hr|hour|mo|month|page|screen|post|day|week)|per\s+(?:hr|hour|mo|month|page|screen|post|item|module))\b/i;
+
 export const SINGLE_PAGE_TENSION_ITEMS = new Set([
   "e-commerce store",
   "members area",
@@ -200,12 +203,41 @@ const CLAUSE_HEDGE_PATTERNS: RegExp[] = [
   /\bmaybe\b/gi, // e.g., "maybe a blog"
   /\bmight\b/gi, // e.g., "might need login"
   /\btbd\b/gi, // e.g., "deadline TBD"
+  // C.1: Optionality & priority markers
+  /\bnice\s+to\s+have\b/gi,
+  /\bwould\s+be\s+nice\b/gi,
+  /\bideally\b/gi,
+  /\bpreferably\b/gi,
+  /\bif\s+possible\b/gi,
+  /\bif\s+time\s+permits\b/gi,
+  /\bif\s+budget\s+allows\b/gi,
+  /\boptional\b/gi,
+  /\bbonus\b/gi,
+  /\bphase\s+2\b/gi,
+  /\beventually\b/gi,
+  /\bin\s+(?:the\s+)?future\b/gi,
+  /\bstretch\s+goal\b/gi,
+  /\bnot\s+mandatory\b/gi,
+  // C.2: Feature/cost question & hypothetical clauses (does not flag "Could you build a website?")
+  /\bis\s+it\s+possible\s+to\b/gi,
+  /\bdo\s+you\s+also\b/gi,
+  /\bhow\s+much\s+(?:for|to)\b/gi,
+  /\bcan\s+it\s+(?:have|include|support)\b/gi,
+  /\bcould\s+it\s+(?:have|include|support)\b/gi,
+  /\bwhat\s+if\b/gi,
+  // C.3: Existing-state & third-party context (old site, competitor, previous dev)
+  /\bour\s+old\s+site\b/gi,
+  /\bcurrently\s+we\s+use\b/gi,
+  /\bmy\s+previous\s+developer\b/gi,
+  /\bpreviously\s+(?:used|we\s+used|built)\b/gi,
+  /\bcompetitor\s+(?:has|uses)\b/gi,
 ];
 
 // DECISION: Numeric/quantity approximators ("about", "around", "approximately", "roughly",
-// "or so", "-ish") apply to the adjacent quantity/value rather than unrelated nouns earlier
-// in the same clause (e.g., "Need a website with about 5 pages" keeps "website" Confirmed).
+// "or so", "-ish", "no more than", "no less than") apply to adjacent values rather than unrelated nouns.
 const ADJACENT_HEDGE_PATTERNS: RegExp[] = [
+  /\bno\s+(?:more|less)\s+than\b/gi,
+  /\bnot\s+more\s+than\b/gi,
   /\bapproximately\b/gi,
   /\broughly\b/gi,
   /\baround\b/gi,
@@ -236,6 +268,23 @@ export function findHedgesInClause(clauseText: string): HedgeMatch[] {
         scope: "clause",
       });
     }
+  }
+
+  // C.1 "later" clause hedge (explicitly skip "no later than" / "not later than" for C.5 deadlines)
+  const laterRe = /\blater\b/gi;
+  let lm: RegExpExecArray | null;
+  while ((lm = laterRe.exec(clauseText)) !== null) {
+    const before = clauseText.slice(Math.max(0, lm.index - 6), lm.index).toLowerCase();
+    const after = clauseText.slice(lm.index + lm[0].length, lm.index + lm[0].length + 6).toLowerCase();
+    if (/(?:no|not)\s+$/.test(before) && /^\s+than\b/.test(after)) {
+      continue;
+    }
+    matches.push({
+      phrase: lm[0],
+      start: lm.index,
+      end: lm.index + lm[0].length,
+      scope: "clause",
+    });
   }
 
   for (const re of [...ADJACENT_HEDGE_PATTERNS, ABOUT_APPROX_HEDGE_RE]) {

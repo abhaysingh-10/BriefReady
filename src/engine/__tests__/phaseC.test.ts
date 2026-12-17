@@ -1,0 +1,184 @@
+import { describe, expect, it } from "vitest";
+import { analyze } from "../analyze";
+import { isPresentFinding } from "../types";
+
+describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
+  describe("C.1: Optionality & priority markers", () => {
+    it("marks optional/nice-to-have/phase-2 items Unclear while keeping firm items Confirmed", () => {
+      const text =
+        "Build a website. Dark mode would be nice. Blog is optional. Ideally React. Phase 2 mobile app. Stretch goal gallery. If budget allows, booking.";
+      const res = analyze(text);
+
+      expect(res.findings.find((f) => f.category === "deliverable")?.label).toBe("confirmed");
+
+      const features = res.findings.filter(
+        (f) => f.category === "feature" && f.label !== "missing"
+      );
+      expect(features.length).toBeGreaterThanOrEqual(3);
+      for (const feat of features) {
+        expect(feat.label).toBe("unclear");
+      }
+
+      const tech = res.findings.find((f) => f.category === "technology");
+      expect(tech?.label).toBe("unclear");
+
+      // Negative: firm statement stays Confirmed
+      const firm = analyze("Build a website with dark mode and booking.");
+      expect(
+        firm.findings.filter((f) => f.label === "confirmed" && f.category === "feature")
+      ).toHaveLength(2);
+    });
+  });
+
+  describe("C.2: Questions & hypotheticals vs polite requests", () => {
+    it("marks exploratory questions/hypotheticals Unclear without breaking polite requests", () => {
+      const q = analyze(
+        "Is it possible to add payment? Do you also support React? Can it have dark mode? What if users post reviews?"
+      );
+      expect(q.findings.some((f) => f.label === "confirmed" && f.category === "feature")).toBe(
+        false
+      );
+      expect(q.findings.some((f) => f.label === "confirmed" && f.category === "technology")).toBe(
+        false
+      );
+
+      // Negative: plain polite request stays Confirmed
+      const polite = analyze("Could you build a 5-page website by 20 January?");
+      expect(polite.findings.find((f) => f.category === "deliverable")?.label).toBe(
+        "confirmed"
+      );
+      expect(polite.findings.find((f) => f.category === "scope")?.label).toBe("confirmed");
+      expect(polite.findings.find((f) => f.category === "deadline")?.label).toBe(
+        "confirmed"
+      );
+    });
+  });
+
+  describe("C.3: Existing-state & third-party context", () => {
+    it("does not emit Confirmed technology or features from old-site or competitor descriptions", () => {
+      const res = analyze(
+        "Our old site was on WordPress. Currently we use Shopify. My previous developer built a blog. Competitor has booking."
+      );
+      expect(res.findings.filter((f) => f.label === "confirmed")).toHaveLength(0);
+
+      // Negative: positive project request confirms technology
+      const active = analyze("Build a website using WordPress with booking.");
+      expect(active.findings.find((f) => f.category === "technology")?.label).toBe("confirmed");
+    });
+  });
+
+  describe("C.4 & C.5: Postfix negation & NON_EXCLUSION safety", () => {
+    it("flips postfix and extended negations to exclusion", () => {
+      const res = analyze(
+        "Build a website. Login is not required. Blog is out of scope. Leave out gallery. Forget hosting. We won't need chat."
+      );
+      expect(
+        res.findings.some((f) => f.label === "confirmed" && f.category === "feature")
+      ).toBe(false);
+      expect(res.findings.some((f) => f.category === "exclusion")).toBe(true);
+    });
+
+    it("never treats 'no later than', 'not only ... but also', 'no more than', or 'no need to worry' as exclusions", () => {
+      const res = analyze(
+        "Website with not only a blog but also a contact form, no later than 20 January, no more than 5 pages, no need to worry."
+      );
+      expect(res.findings.filter((f) => f.category === "exclusion")).toHaveLength(0);
+      expect(res.findings.find((f) => f.category === "deadline")?.label).toBe("confirmed");
+      expect(
+        res.findings.filter((f) => f.label === "confirmed" && f.category === "feature").length
+      ).toBeGreaterThanOrEqual(2);
+      expect(res.findings.find((f) => f.category === "scope")?.label).toBe("unclear");
+    });
+  });
+
+  describe("C.6 & C.7: Scope/number/date/budget formats & rates", () => {
+    it("extracts -pager, multi-page, >20 number words, Indian/compact budgets, and dates", () => {
+      const scopeRes = analyze("Need a five-pager and a twenty five screens dashboard, not multi-page.");
+      expect(
+        scopeRes.findings.some((f) => f.category === "scope" && f.label === "confirmed" && f.value === "5 pages")
+      ).toBe(true);
+      expect(
+        scopeRes.findings.some((f) => f.category === "scope" && f.label === "confirmed" && f.value === "25 screens")
+      ).toBe(true);
+      expect(
+        scopeRes.findings.some((f) => f.category === "scope" && f.label === "unclear" && /multi-page/i.test(f.quote))
+      ).toBe(true);
+
+      expect(analyze("Budget is ₹15,000/-.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
+      expect(analyze("Budget is Rs15000.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
+      expect(analyze("Budget is 1.5L.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
+      expect(analyze("Budget is Rs 2 lacs.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
+      expect(analyze("Budget is 15K INR.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
+
+      expect(analyze("Due 20th Jan'27.").findings.find((f) => f.category === "deadline")?.label).toBe("confirmed");
+      expect(analyze("Due Jan-20.").findings.find((f) => f.category === "deadline")?.label).toBe("confirmed");
+      expect(analyze("Due 1st of March.").findings.find((f) => f.category === "deadline")?.label).toBe("confirmed");
+      expect(analyze("Due 05/06/2027.").findings.find((f) => f.category === "deadline")?.label).toBe("unclear");
+      expect(analyze("Due 05/05/2027.").findings.find((f) => f.category === "deadline")?.label).toBe("confirmed");
+    });
+
+    it("tags hourly/per-unit rates and percentage advances so they never conflict with total budget", () => {
+      const rateRes = analyze("Hourly rate ₹500/hour, ₹1,000 per page, 50% advance, total budget ₹30,000.");
+      expect(rateRes.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+      const budgets = rateRes.findings.filter(
+        (f) => f.label === "confirmed" && f.category === "budget"
+      );
+      expect(budgets.length).toBeGreaterThanOrEqual(3);
+    });
+  });
+
+  describe("C.8, C.9, C.10: Non-project masking, typos, and intent phrasing", () => {
+    it("ignores numbers/quotes inside email headers, quoted replies, signatures, phones, URLs, pins, and order IDs", () => {
+      const noisy = [
+        "From: alice@example.com",
+        "Sent: 2027-01-05",
+        "> Old budget was $999 and 10 pages.",
+        "Hi team, build a 5-page website by 20 January. Call +91 98765-43210, Pin: 560001, Order #9981, ref INV-2027-01, see https://example.com/12-pages/$500.",
+        "--",
+        "Regards,",
+        "Alice (+1 (555) 123-4567, ₹2000 test)",
+      ].join("\n");
+
+      const res = analyze(noisy);
+      expect(res.guard.dropped).toHaveLength(0);
+      expect(res.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+      expect(res.findings.find((f) => f.category === "scope")?.label).toBe("confirmed");
+      expect(res.findings.find((f) => f.category === "budget")?.label).toBe("missing");
+
+      for (const f of res.findings) {
+        if (isPresentFinding(f)) {
+          expect(noisy.slice(f.start, f.end)).toBe(f.quote);
+        }
+      }
+    });
+
+    it("detects light typos cleanly while preserving exact verbatim spans", () => {
+      const text = "Need a webiste and landin page on shopyfy with e commerce.";
+      const res = analyze(text);
+      expect(res.guard.dropped).toHaveLength(0);
+      expect(
+        res.findings.some(
+          (f) => f.label === "confirmed" && f.category === "deliverable" && f.quote === "webiste"
+        )
+      ).toBe(true);
+      expect(
+        res.findings.some(
+          (f) => f.label === "confirmed" && f.category === "technology" && f.quote === "shopyfy"
+        )
+      ).toBe(true);
+    });
+
+    it("extracts feature intent phrasing and respects hedges", () => {
+      const res = analyze(
+        "Customers should be able to pay online. Let people book appointments. Users can sign in. Shoppers can add items to cart."
+      );
+      const confirmedFeatures = res.findings.filter(
+        (f) => f.label === "confirmed" && f.category === "feature"
+      );
+      expect(confirmedFeatures).toHaveLength(4);
+
+      const hedged = analyze("Maybe customers can pay online.");
+      expect(hedged.findings.find((f) => f.category === "feature")?.label).toBe("unclear");
+    });
+  });
+});

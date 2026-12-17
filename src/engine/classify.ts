@@ -1,10 +1,12 @@
 import { extractAllCandidates, type RawCandidate } from "./extractors";
 import {
   BUDGET_RANGE_PREFIX_RE,
+  BUDGET_RATE_SUFFIX_RE,
   BUDGET_ROLE_PATTERNS,
   findHedgesInClause,
 } from "./lexicons";
 import { applyNumberAmbiguityChecks } from "./numbers";
+import { maskNonProjectText } from "./preprocess";
 import { segmentClauses, type Clause } from "./segment";
 import type { Category, PresentFinding } from "./types";
 
@@ -24,10 +26,13 @@ const CATEGORY_PRIORITY: Record<Category, number> = {
 };
 
 const NEGATION_IN_CLAUSE_RE =
-  /\b(?:don't\s+need|do\s+not\s+need|don't\s+want|do\s+not\s+want|without|except(?:\s+for)?|skip|exclude|no|not)\s+/gi;
+  /\b(?:don't\s+need|do\s+not\s+need|don't\s+want|do\s+not\s+want|won't\s+need|will\s+not\s+need|no\s+need\s+for|leave\s+out|forget|without|except(?:\s+for)?|skip|exclude|no|not)\s+/gi;
 
 const NON_EXCLUSION_NEGATIONS_RE =
-  /^(?:sure|really|yet|urgent|rush|hurry|problem|worries|necessary|necessarily)\b/i;
+  /^(?:sure|really|yet|urgent|rush|hurry|problem|worries|necessary|necessarily|more\s+than|less\s+than|later\s+than|need\s+to\s+worry|only)\b/i;
+
+const POSTFIX_NEGATION_AFTER_RE =
+  /^\s*(?:is\s+|are\s+)?(?:not\s+(?:required|needed)|out\s+of\s+scope)\b/i;
 
 const SKIP_NON_EXCLUSION_AFTER_RE = /^(?:ahead|back|to|through|past|over)\b/i;
 
@@ -77,7 +82,9 @@ export function hasClauseNegationAt(
   if (category === "exclusion" || !shouldFlipToExclusion(category)) return false;
   const clause = findContainingClause(clauses, start, end);
   if (!clause) return false;
-  return hasActiveNegationBefore(clause.text, start - clause.start);
+  if (hasActiveNegationBefore(clause.text, start - clause.start)) return true;
+  const suffix = clause.text.slice(end - clause.start);
+  return POSTFIX_NEGATION_AFTER_RE.test(suffix);
 }
 
 export function shouldFlipToExclusion(category: Category): boolean {
@@ -199,12 +206,25 @@ function applyBudgetRolesAndRanges(
     const prefix = text.slice(searchFrom, cand.start);
     lastBudgetEndInClause = cand.end;
 
-    for (const { pattern, role } of BUDGET_ROLE_PATTERNS) {
-      if (pattern.test(prefix)) {
-        cand.budgetRole = role;
-        const base = (cand.value ?? text.slice(cand.start, cand.end)).trim();
-        cand.value = `${role} ${base}`;
-        break;
+    let matchedRate = false;
+    const suffix = text.slice(cand.end, Math.min(clause ? clause.end : text.length, cand.end + 18));
+    const rateMatch = BUDGET_RATE_SUFFIX_RE.exec(suffix);
+    if (rateMatch) {
+      cand.budgetRole = "Rate";
+      cand.end = cand.end + rateMatch[0].length;
+      cand.value = text.slice(cand.start, cand.end).replace(/\s+/g, " ").trim();
+      cand.note = "Per-unit or hourly rate stated";
+      matchedRate = true;
+    }
+
+    if (!matchedRate && !cand.budgetRole) {
+      for (const { pattern, role } of BUDGET_ROLE_PATTERNS) {
+        if (pattern.test(prefix)) {
+          cand.budgetRole = role;
+          const base = (cand.value ?? text.slice(cand.start, cand.end)).trim();
+          cand.value = `${role} ${base}`;
+          break;
+        }
       }
     }
   }
@@ -289,8 +309,9 @@ export function deduplicateConfirmed<
  * and overlap resolution on the raw input string.
  */
 export function classifyText(text: string): ClassifyOutput {
-  const clauses = segmentClauses(text);
-  const raw = extractAllCandidates(text);
+  const maskedText = maskNonProjectText(text);
+  const clauses = segmentClauses(maskedText);
+  const raw = extractAllCandidates(maskedText);
 
   const classified: RawCandidate[] = raw.map((cand) => {
     const clause = findContainingClause(clauses, cand.start, cand.end);
@@ -302,7 +323,7 @@ export function classifyText(text: string): ClassifyOutput {
     if (
       updated.category !== "exclusion" &&
       shouldFlipToExclusion(updated.category) &&
-      hasActiveNegationBefore(clause.text, updated.start - clause.start)
+      hasClauseNegationAt(clauses, updated.start, updated.end, updated.category)
     ) {
       const origCategory = updated.category;
       const rawName = text.slice(updated.start, updated.end).trim();

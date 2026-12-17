@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 64,
+  "moduleCount": 66,
   "modules": [
     {
       "filePath": "api/analyze.ts",
@@ -688,6 +688,20 @@
       "importedBy": []
     },
     {
+      "filePath": "src/engine/__tests__/phaseC.test.ts",
+      "role": "test",
+      "lines": 185,
+      "exports": [],
+      "internalImports": [
+        "src/engine/analyze.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
       "filePath": "src/engine/__tests__/report.ts",
       "role": "test",
       "lines": 365,
@@ -838,6 +852,7 @@
         "src/engine/__tests__/language.test.ts",
         "src/engine/__tests__/metamorphic.test.ts",
         "src/engine/__tests__/numbers.test.ts",
+        "src/engine/__tests__/phaseC.test.ts",
         "src/engine/__tests__/summary.test.ts",
         "src/engine/aiAdapter.ts",
         "src/engine/aiClient.ts",
@@ -847,7 +862,7 @@
     {
       "filePath": "src/engine/classify.ts",
       "role": "engine",
-      "lines": 416,
+      "lines": 437,
       "exports": [
         "hasClauseNegationAt",
         "shouldFlipToExclusion",
@@ -861,6 +876,7 @@
         "src/engine/extractors.ts",
         "src/engine/lexicons.ts",
         "src/engine/numbers.ts",
+        "src/engine/preprocess.ts",
         "src/engine/segment.ts",
         "src/engine/types.ts"
       ],
@@ -891,7 +907,7 @@
     {
       "filePath": "src/engine/extractors.ts",
       "role": "engine",
-      "lines": 774,
+      "lines": 861,
       "exports": [
         "RawCandidate",
         "extractDeliverables",
@@ -910,12 +926,14 @@
       "internalImports": [
         "src/engine/lexicons.ts",
         "src/engine/numbers.ts",
+        "src/engine/preprocess.ts",
         "src/engine/types.ts"
       ],
       "externalImports": [],
       "importedBy": [
         "src/engine/classify.ts",
-        "src/engine/numbers.ts"
+        "src/engine/numbers.ts",
+        "src/engine/preprocess.ts"
       ]
     },
     {
@@ -1047,12 +1065,13 @@
     {
       "filePath": "src/engine/lexicons.ts",
       "role": "engine",
-      "lines": 300,
+      "lines": 349,
       "exports": [
         "NOTE_TEXTS",
         "CORRECTION_TRIGGERS_RE",
         "BUDGET_ROLE_PATTERNS",
         "BUDGET_RANGE_PREFIX_RE",
+        "BUDGET_RATE_SUFFIX_RE",
         "SINGLE_PAGE_TENSION_ITEMS",
         "MAGNITUDE_MULTIPLIERS",
         "EXTENDED_NUMBER_WORDS",
@@ -1083,7 +1102,7 @@
     {
       "filePath": "src/engine/numbers.ts",
       "role": "engine",
-      "lines": 334,
+      "lines": 339,
       "exports": [
         "parseNumericMagnitude",
         "parseSpelledNumber",
@@ -1102,6 +1121,24 @@
         "src/engine/__tests__/numbers.test.ts",
         "src/engine/aiAdapter.ts",
         "src/engine/aiValidation.ts",
+        "src/engine/classify.ts",
+        "src/engine/extractors.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/preprocess.ts",
+      "role": "engine",
+      "lines": 208,
+      "exports": [
+        "maskNonProjectText",
+        "isEditDistanceOne",
+        "extractTypoToleranceMatches"
+      ],
+      "internalImports": [
+        "src/engine/extractors.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
         "src/engine/classify.ts",
         "src/engine/extractors.ts"
       ]
@@ -1239,6 +1276,7 @@
         "src/engine/__tests__/metamorphic.test.ts",
         "src/engine/__tests__/numbers.test.ts",
         "src/engine/__tests__/phaseA.test.ts",
+        "src/engine/__tests__/phaseC.test.ts",
         "src/engine/__tests__/report.ts",
         "src/engine/__tests__/setup.test.ts",
         "src/engine/__tests__/summary.test.ts",

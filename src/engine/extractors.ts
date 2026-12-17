@@ -1,5 +1,6 @@
-import { NUMBER_WORDS, VAGUE_LEXICON, findLikeBrandMatches } from "./lexicons";
-import { extractBudgetNumbers } from "./numbers";
+import { EXTENDED_NUMBER_WORDS, NUMBER_WORDS, VAGUE_LEXICON, findLikeBrandMatches } from "./lexicons";
+import { extractBudgetNumbers, parseSpelledNumber } from "./numbers";
+import { extractTypoToleranceMatches } from "./preprocess";
 import type { Category, NoteId, Quote } from "./types";
 
 export type RawCandidate = {
@@ -21,9 +22,11 @@ const PRIMARY_WEB_DELIVERABLE_RE =
   /\b(?:website|landing\s+page|web\s+app(?:lication)?|e-?commerce\s+(?:store|shop)|ecommerce\s+(?:store|shop)|online\s+(?:store|shop)|portfolio)\b/i;
 
 function parseCountToken(token: string): number | null {
-  const lower = token.toLowerCase();
+  const lower = token.toLowerCase().trim();
   if (/^\d+$/.test(lower)) return Number(lower);
-  return NUMBER_WORDS[lower] ?? null;
+  if (NUMBER_WORDS[lower] !== undefined) return NUMBER_WORDS[lower];
+  if (EXTENDED_NUMBER_WORDS[lower] !== undefined) return EXTENDED_NUMBER_WORDS[lower];
+  return parseSpelledNumber(lower);
 }
 
 function normalizeUnit(unit: string, count: number): string {
@@ -150,7 +153,9 @@ export function extractDeliverables(text: string): RawCandidate[] {
 export function extractScope(text: string): RawCandidate[] {
   const unitAlt =
     "pages?|pgs?|screens?|views?|sections?|videos?|posters?|brochures?|social\\s+media\\s+posts?|posts?|logo\\s+concepts?|concepts?|items?|products?|modules?";
-  const countAlt = `\\d+|${NUMBER_WORD_ALT}`;
+  const extWordAlt = Object.keys(EXTENDED_NUMBER_WORDS).join("|");
+  const compoundWordCount = `(?:${extWordAlt})(?:[\\s-]{1,2}(?:${extWordAlt})){0,2}`;
+  const countAlt = `\\d+|${compoundWordCount}`;
 
   // e.g., "5-7 pages", "5 to 7 pages" -> Unclear
   const rangeRe = new RegExp(
@@ -163,7 +168,28 @@ export function extractScope(text: string): RawCandidate[] {
     note: "Scope range given; exact count is unclear",
   }));
 
-  // e.g., "5 pages", "five pages", "5-page", "5 pgs", "3 logo concepts", "10 screens", "2 videos"
+  // e.g., "multi-page", "multipage" -> Unclear scope count (C.6)
+  const multiPageRe = /\bmulti[-\s]?pages?\b/gi;
+  const multiPages = collectMatches(text, multiPageRe, () => ({
+    label: "unclear",
+    category: "scope",
+    note: "Multiple pages stated without exact count",
+  }));
+
+  // e.g., "one-pager", "five-pager", "5-pager" -> Confirmed page count (C.6)
+  const pagerRe = new RegExp(`\\b(${countAlt})[-\s]+pagers?\\b`, "gi");
+  const pagers = collectMatches(text, pagerRe, (m) => {
+    const count = parseCountToken(m[1]);
+    if (count === null || count <= 0) return null;
+    return {
+      label: "confirmed",
+      category: "scope",
+      value: `${count} ${count === 1 ? "page" : "pages"}`,
+      note: `Explicit scope quantity: ${count} ${count === 1 ? "page" : "pages"}`,
+    };
+  });
+
+  // e.g., "5 pages", "twenty five pages", "5-page", "5 pgs", "3 logo concepts", "10 screens"
   const exactRe = new RegExp(
     `\\b(${countAlt})(?:\\s*-|\\s+)(${unitAlt})\\b`,
     "gi"
@@ -180,7 +206,7 @@ export function extractScope(text: string): RawCandidate[] {
     };
   });
 
-  return [...ranges, ...exacts];
+  return [...ranges, ...multiPages, ...pagers, ...exacts];
 }
 
 const MONTHS_RE_ALT =
@@ -192,16 +218,17 @@ const MONTHS_RE_ALT =
 export function extractDeadlines(text: string): RawCandidate[] {
   const out: RawCandidate[] = [];
 
-  // e.g., "by 20 January", "before 15th March", "on 5 Feb", "20 January 2027"
+  // e.g., "by 20 January", "1st of March", "20th Jan'27", "15th March 2027"
   const dayMonthRe = new RegExp(
-    `(?:\\b(?:by|before|on|until|due(?:\\s+by)?)\\s+)?\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTHS_RE_ALT})(?:[,\\s]+(\\d{4}))?\\b`,
+    `(?:\\b(?:by|before|on|until|due(?:\\s+by)?)\\s+)?\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTHS_RE_ALT})(?:\\s*'(\\d{2})|[,\\s]+(\\d{4}))?(?![a-zA-Z0-9])`,
     "gi"
   );
   out.push(
     ...collectMatches(text, dayMonthRe, (m) => {
       const day = Number(m[1]);
       if (day < 1 || day > 31) return null;
-      const yearPart = m[3] ? ` ${m[3]}` : "";
+      const yearRaw = m[4] ?? (m[3] ? `20${m[3]}` : "");
+      const yearPart = yearRaw ? ` ${yearRaw}` : "";
       return {
         label: "confirmed",
         category: "deadline",
@@ -211,16 +238,17 @@ export function extractDeadlines(text: string): RawCandidate[] {
     })
   );
 
-  // e.g., "by January 20", "Jan 20, 2027"
+  // e.g., "by January 20", "Jan 20, 2027", "Jan-20", "Jan 20 '27"
   const monthDayRe = new RegExp(
-    `(?:\\b(?:by|before|on|until|due(?:\\s+by)?)\\s+)?\\b(${MONTHS_RE_ALT})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:[,\\s]+(\\d{4}))?\\b`,
+    `(?:\\b(?:by|before|on|until|due(?:\\s+by)?)\\s+)?\\b(${MONTHS_RE_ALT})[\\s-]+(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*'(\\d{2})|[,\\s]+(\\d{4}))?(?![a-zA-Z0-9])`,
     "gi"
   );
   out.push(
     ...collectMatches(text, monthDayRe, (m) => {
       const day = Number(m[2]);
       if (day < 1 || day > 31) return null;
-      const yearPart = m[3] ? `, ${m[3]}` : "";
+      const yearRaw = m[4] ?? (m[3] ? `20${m[3]}` : "");
+      const yearPart = yearRaw ? `, ${yearRaw}` : "";
       return {
         label: "confirmed",
         category: "deadline",
@@ -246,7 +274,7 @@ export function extractDeadlines(text: string): RawCandidate[] {
     })
   );
 
-  // e.g., "20/01/2027" or "20-01-2027"
+  // e.g., "20/01/2027" (unambiguous) vs "05/06/2027" (ambiguous dd/mm vs mm/dd -> Unclear)
   const slashDateRe =
     /(?:\b(?:by|before|on|until|due(?:\s+by)?)\s+)?\b(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})\b/gi;
   out.push(
@@ -254,6 +282,13 @@ export function extractDeadlines(text: string): RawCandidate[] {
       const a = Number(m[1]);
       const b = Number(m[2]);
       if (a < 1 || a > 31 || b < 1 || b > 31 || (a > 12 && b > 12)) return null;
+      if (a <= 12 && b <= 12 && a !== b) {
+        return {
+          label: "unclear",
+          category: "deadline",
+          note: "Ambiguous numeric date (DD/MM vs MM/DD); confirm exact date",
+        };
+      }
       return {
         label: "confirmed",
         category: "deadline",
@@ -319,15 +354,30 @@ export function extractBudget(text: string): RawCandidate[] {
     }))
   );
 
-  // e.g., "₹15000", "Rs. 15,000", "INR 15000", "$500", "€1,200"
-  const symbolBudgetRe = /(?:₹\s*|rs\.?\s+|inr\s+|\$\s*|€\s*|£\s*)\d[\d,]*(?:\.\d+)?k?\b/gi;
+  // e.g., "₹15000", "₹15,000/-", "Rs15000", "Rs. 15,000", "INR 15000", "$500", "€1,200"
+  const symbolBudgetRe = /(?:₹\s*|rs\.?\s*|inr\s+|\$\s*|€\s*|£\s*)\d[\d,]*(?:\.\d+)?k?(?:\/-)?(?![a-z0-9])/gi;
   singles.push(
     ...collectMatches(text, symbolBudgetRe, (m) => ({
       label: "confirmed",
       category: "budget",
-      value: m[0].replace(/\s+/g, " ").trim(),
+      value: m[0].replace(/\/-$/, "").replace(/\s+/g, " ").trim(),
       note: "Explicit budget stated",
     }))
+  );
+
+  // e.g., "50% advance", "30% upfront", "50% deposit" (role-labelled percentage milestone)
+  const percentBudgetRe = /\b\d{1,3}%\s+(advance|deposit|upfront|milestone|balance)\b/gi;
+  singles.push(
+    ...collectMatches(text, percentBudgetRe, (m) => {
+      const role = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
+      return {
+        label: "confirmed",
+        category: "budget",
+        value: m[0].replace(/\s+/g, " ").trim(),
+        note: `Explicit ${role.toLowerCase()} percentage stated`,
+        budgetRole: role,
+      };
+    })
   );
 
   // e.g., "20k rupees", "15000 INR", "500 dollars"
@@ -460,6 +510,23 @@ export function extractFeatures(text: string): RawCandidate[] {
     { re: /\bdark\s+mode\b/gi, value: "Dark mode" },
     { re: /\b(?:online\s+)?ordering\b/gi, value: "Ordering" },
     { re: /\breviews\b/gi, value: "Reviews" },
+    // C.10: Natural intent phrasing
+    {
+      re: /\b(?:customers|users|people|clients|members|shoppers)\s+(?:should\s+be\s+able\s+to|can|could|may)\s+pay(?:\s+online)?\b/gi,
+      value: "Payment",
+    },
+    {
+      re: /\b(?:let|allow)\s+(?:people|users|customers|clients)\s+(?:to\s+)?book(?:\s+(?:slots|appointments|online))?\b|\b(?:customers|users|people|clients)\s+(?:should\s+be\s+able\s+to|can)\s+book(?:\s+(?:slots|appointments))?\b/gi,
+      value: "Booking",
+    },
+    {
+      re: /\b(?:users|customers|members|clients)\s+(?:should\s+be\s+able\s+to|can)\s+(?:sign[\s-]?in|log[\s-]?in)\b/gi,
+      value: "Login",
+    },
+    {
+      re: /\b(?:shoppers|users|customers)\s+(?:should\s+be\s+able\s+to|can)\s+add(?:\s+items)?\s+to\s+cart\b/gi,
+      value: "Cart",
+    },
   ];
 
   const out: RawCandidate[] = [];
@@ -705,16 +772,35 @@ export function extractExplicitExclusions(text: string): RawCandidate[] {
   ];
 
   const trig =
-    "(?:don't\\s+need|do\\s+not\\s+need|don't\\s+want|do\\s+not\\s+want|without|except(?:\\s+for)?|skip|exclude|no|not)";
+    "(?:don't\\s+need|do\\s+not\\s+need|don't\\s+want|do\\s+not\\s+want|won't\\s+need|will\\s+not\\s+need|no\\s+need\\s+for|leave\\s+out|forget|without|except(?:\\s+for)?|skip|exclude|no|not)";
   const out: RawCandidate[] = [];
 
   for (const t of targets) {
-    const re = new RegExp(
+    const prefixRe = new RegExp(
       `\\b${trig}\\s+(?:a\\s+|an\\s+|the\\s+|any\\s+)?(?:${t.pattern})\\b`,
       "gi"
     );
     out.push(
-      ...collectMatches(text, re, () => ({
+      ...collectMatches(text, prefixRe, (m) => {
+        const prefixCheck = text.slice(Math.max(0, m.index - 10), m.index + 8).toLowerCase();
+        if (/\bnot\s+only\b/.test(prefixCheck)) return null;
+        return {
+          label: "confirmed",
+          category: "exclusion",
+          value: `No ${t.label.toLowerCase()}`,
+          note: `Explicitly excluded: ${t.label}`,
+          excludesCategory: t.settles,
+        };
+      })
+    );
+
+    // C.4 Postfix exclusions ("login is not required", "blog is out of scope", "hosting not needed")
+    const postfixRe = new RegExp(
+      `\\b(?:${t.pattern})\\s+(?:is\\s+|are\\s+)?(?:not\\s+(?:required|needed)|out\\s+of\\s+scope)\\b`,
+      "gi"
+    );
+    out.push(
+      ...collectMatches(text, postfixRe, () => ({
         label: "confirmed",
         category: "exclusion",
         value: `No ${t.label.toLowerCase()}`,
@@ -760,6 +846,7 @@ export function extractAllCandidates(text: string): RawCandidate[] {
   return [
     ...extractExplicitExclusions(text),
     ...extractDeliverables(text),
+    ...extractTypoToleranceMatches(text),
     ...extractScope(text),
     ...extractDeadlines(text),
     ...extractBudget(text),

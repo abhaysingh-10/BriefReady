@@ -22,20 +22,21 @@ export function parseNumericMagnitude(
 ): { numericValue: number; formattedValue: string } | null {
   const clean = phrase.trim().replace(/,/g, "");
   const m = new RegExp(
-    `^(${CUR_SYMBOL_RE})?\\s*(\\d+(?:\\.\\d+)?)\\s*(${MAGNITUDE_ALT})(?:\\s+(${CURRENCY_WORDS_ALT}))?$`,
+    `^(${CUR_SYMBOL_RE})?\\s*(\\d+(?:\\.\\d+)?)\\s*(${MAGNITUDE_ALT}|l)(?:\\s+(${CURRENCY_WORDS_ALT}))?$`,
     "i"
   ).exec(clean);
 
   if (!m) return null;
 
   const base = Number(m[2]);
-  const mult = MAGNITUDE_MULTIPLIERS[m[3].toLowerCase()];
+  const rawUnit = m[3].toLowerCase();
+  const mult = rawUnit === "l" ? 100_000 : MAGNITUDE_MULTIPLIERS[rawUnit];
   if (!Number.isFinite(base) || !mult) return null;
 
   const numericValue = base * mult;
   const curPrefix = m[1]?.trim() ?? "";
   const curWord = m[4]?.trim() ?? "";
-  const magWord = m[3].toLowerCase();
+  const magWord = rawUnit === "l" ? "lakh" : rawUnit;
 
   // Keep Indian units ("2 lakh", "3 crore") & millions readable, and expand "5 hundred" -> "500"
   let core: string;
@@ -132,9 +133,9 @@ export function extractBudgetNumbers(text: string): RawCandidate[] {
     }
   }
 
-  // 2. N1 Digit/decimal + magnitude word in budget context (e.g. "budget is 5 hundred", "budget is 2 lakh", "₹2 lakh", "3 crore", "$1.5 million")
+  // 2. N1 Digit/decimal + magnitude word in budget context (e.g. "budget is 5 hundred", "budget is 2 lakh", "₹2 lakh", "1.5L", "2 lacs", "3 crore", "$1.5 million")
   const n1BudgetRe = new RegExp(
-    `(?:\\bbudget\\s+(?:is|of|:)\\s*)?((?:${CUR_SYMBOL_RE}\\s*)?\\d[\\d,]*(?:\\.\\d+)?\\s+(?:${MAGNITUDE_ALT})(?:\\s+(?:${CURRENCY_WORDS_ALT}))?)(?=\\s+budget\\b|\\b|\\s*$)`,
+    `(?:\\bbudget\\s+(?:is|of|:)\\s*)?((?:${CUR_SYMBOL_RE}\\s*)?\\d[\\d,]*(?:\\.\\d+)?(?:\\s+(?:${MAGNITUDE_ALT})|l\\b)(?:\\s+(?:${CURRENCY_WORDS_ALT}))?)(?=\\s+budget\\b|\\b|\\s*$)`,
     "gi"
   );
   n1BudgetRe.lastIndex = 0;
@@ -151,9 +152,13 @@ export function extractBudgetNumbers(text: string): RawCandidate[] {
     const hasCurrency =
       new RegExp(CUR_SYMBOL_RE, "i").test(core) ||
       new RegExp(`\\b(?:${CURRENCY_WORDS_ALT})\\b`, "i").test(core);
-    const isIndianCurrencyMag = /\b(?:lakh|lakhs|lac|lacs|crore|crores)\b/i.test(
+    const isIndianCurrencyMag = /\b(?:lakh|lakhs|lac|lacs|crore|crores)\b|\d+(?:\.\d+)?l\b/i.test(
       core
     );
+    // Avoid matching standalone "1.5L" (e.g. "1.5L bottle") without budget or currency cue
+    if (/\d+(?:\.\d+)?l$/i.test(core) && !hasBudgetPrefix && !hasBudgetSuffix && !hasCurrency) {
+      continue;
+    }
 
     if (!hasBudgetPrefix && !hasBudgetSuffix && !hasCurrency && !isIndianCurrencyMag) {
       continue;
