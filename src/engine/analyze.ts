@@ -1,3 +1,4 @@
+import { findResidualUnmatchedClauses } from "./audit";
 import { classifyText } from "./classify";
 import { detectConflicts } from "./conflicts";
 import { guard } from "./guard";
@@ -64,7 +65,8 @@ export function analyze(text: string): AnalyzeResult {
   const { missing, noDetailsFound } = buildMissingFindings(present, settledCategories);
   const combined = combineFindings(present, missing);
   const { findings: withConflicts, conflictSources } = detectConflicts(combined, text);
-  const guardResult = guard(text, withConflicts, conflictSources);
+  const residualCandidates = findResidualUnmatchedClauses(text, withConflicts);
+  const guardResult = guard(text, withConflicts, conflictSources, residualCandidates);
 
   const quotedCount = guardResult.valid.filter((f) => f.label !== "missing").length;
   const languageNotice = hasNonEnglishNotice(text, quotedCount);
@@ -76,6 +78,7 @@ export function analyze(text: string): AnalyzeResult {
     noDetailsFound,
     counts: computeCounts(guardResult.valid, guardResult.dropped),
     summary,
+    unmatchedClauses: guardResult.validUnmatchedClauses ?? [],
     mode: "deterministic",
     meta: {
       mode: "deterministic",

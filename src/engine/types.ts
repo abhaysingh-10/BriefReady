@@ -73,9 +73,16 @@ export function isConflictOrCheckFinding(f: Finding): f is ConflictFinding {
   return f.label === "conflict" || f.label === "check";
 }
 
+export type UnmatchedClause = {
+  start: number;
+  end: number;
+  quote: string;
+};
+
 export type GuardResult = {
   valid: Finding[];
   dropped: { finding: Finding; reason: string }[];
+  validUnmatchedClauses?: UnmatchedClause[];
 };
 
 export type AnalyzeCounts = {
@@ -122,6 +129,7 @@ export type AnalyzeResult = {
   noDetailsFound: boolean;
   counts?: AnalyzeCounts;
   summary?: ProjectSummary;
+  unmatchedClauses?: UnmatchedClause[];
   mode?: "deterministic" | "ai";
   fallbackReason?: string;
   languageNotice?: boolean;

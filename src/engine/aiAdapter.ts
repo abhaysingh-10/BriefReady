@@ -1,4 +1,5 @@
 import { computeCounts } from "./analyze";
+import { findResidualUnmatchedClauses } from "./audit";
 import {
   findBestVerbatimSpanNormalized,
   resolveCommitmentOutcome,
@@ -548,8 +549,15 @@ export function buildAnalyzeResultFromAi(
     ...withDetectedConflicts,
   ];
 
-  // Step 6: Evidence Guard + summary + counts + hybrid metadata
-  const guardResult = guard(text, finalFindings, conflictSources);
+  // Step 6: Evidence Guard + residual unmatched audit + summary + counts + hybrid metadata
+  const preGuardCheck = guard(text, finalFindings, conflictSources);
+  const residualCandidates = findResidualUnmatchedClauses(text, preGuardCheck.valid);
+  const guardResult = guard(
+    text,
+    finalFindings,
+    conflictSources,
+    residualCandidates
+  );
   const quotedCount = guardResult.valid.filter((f) => f.label !== "missing").length;
   const languageNotice = hasNonEnglishNotice(text, quotedCount);
   const summary = buildProjectSummary(guardResult.valid);
@@ -560,6 +568,7 @@ export function buildAnalyzeResultFromAi(
     noDetailsFound,
     counts: computeCounts(guardResult.valid, guardResult.dropped),
     summary,
+    unmatchedClauses: guardResult.validUnmatchedClauses ?? [],
     mode: "ai",
     ...(languageNotice ? { languageNotice: true } : {}),
     meta: {

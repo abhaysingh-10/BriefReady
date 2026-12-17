@@ -10,6 +10,7 @@ import {
   type Finding,
   type PresentFinding,
   type Question,
+  type UnmatchedClause,
 } from "./types";
 
 const BRIEF_FIELD_DEFINITIONS: readonly { key: BriefFieldKey; label: string }[] = [
@@ -536,7 +537,10 @@ function buildMissingQuestionText(
  * Generates at most one polite, plain-English client question per unresolved topic.
  * Ordered strictly by priority: first -> next -> later.
  */
-export function buildQuestions(findings: Finding[]): Question[] {
+export function buildQuestions(
+  findings: Finding[],
+  unmatchedClauses?: UnmatchedClause[]
+): Question[] {
   const confirmedCategories = new Set<Category>(
     findings.filter((f) => f.label === "confirmed").map((f) => f.category)
   );
@@ -638,6 +642,25 @@ export function buildQuestions(findings: Finding[]): Question[] {
       priority: "first",
       triggeredBy: chk.id,
       kind: "check",
+    });
+  }
+
+  if (unmatchedClauses && unmatchedClauses.length > 0) {
+    const seenUnmatched = new Set<string>();
+    unmatchedClauses.forEach((u, idx) => {
+      const cleaned = u.quote.trim();
+      if (!cleaned) return;
+      const key = cleaned.toLowerCase();
+      if (seenUnmatched.has(key)) return;
+      seenUnmatched.add(key);
+
+      questions.push({
+        id: `q-unmatched-${idx + 1}`,
+        category: "scope",
+        text: `Could you clarify what you mean by "${cleaned}"?`,
+        priority: cleaned.length > 60 ? "later" : "next",
+        triggeredBy: `unmatched-${idx + 1}`,
+      });
     });
   }
 

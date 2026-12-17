@@ -19,6 +19,7 @@ export {
   verifySummaryTraceability,
 } from "./summary";
 export { NOTE_TEXTS } from "./lexicons";
+export { auditNumericCoverage, findResidualUnmatchedClauses } from "./audit";
 export type {
   AnalyzeCounts,
   AnalyzeMeta,
@@ -40,4 +41,5 @@ export type {
   Quote,
   Span,
   SummaryClause,
+  UnmatchedClause,
 } from "./types";

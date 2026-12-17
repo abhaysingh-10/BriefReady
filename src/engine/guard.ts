@@ -4,6 +4,7 @@ import {
   type GuardResult,
   type PresentFinding,
   type Quote,
+  type UnmatchedClause,
 } from "./types";
 
 function verifyQuote(text: string, quoteObj: Quote): string | null {
@@ -43,15 +44,16 @@ function verifyPresentFinding(text: string, finding: PresentFinding): string | n
 }
 
 /**
- * Evidence Guard: verifies that every Confirmed, Unclear, Conflict, or Check finding
- * is backed by valid, non-empty, exact verbatim slices of the original input string.
+ * Evidence Guard: verifies that every Confirmed, Unclear, Conflict, Check, and UnmatchedClause
+ * entry is backed by valid, non-empty, exact verbatim slices of the original input string.
  * If a Conflict fails on either quote, the Conflict is dropped and its valid source
  * findings are restored so valid evidence is never lost.
  */
 export function guard(
   text: string,
   findings: Finding[],
-  conflictSources?: Map<string, [PresentFinding, PresentFinding]>
+  conflictSources?: Map<string, [PresentFinding, PresentFinding]>,
+  unmatchedClauses?: UnmatchedClause[]
 ): GuardResult {
   const valid: Finding[] = [];
   const dropped: { finding: Finding; reason: string }[] = [];
@@ -94,5 +96,21 @@ export function guard(
     valid.push(finding);
   }
 
-  return { valid, dropped };
+  let validUnmatchedClauses: UnmatchedClause[] | undefined;
+  if (unmatchedClauses) {
+    validUnmatchedClauses = [];
+    for (const u of unmatchedClauses) {
+      const err = verifyQuote(text, {
+        span: { start: u.start, end: u.end },
+        text: u.quote,
+      });
+      if (!err) {
+        validUnmatchedClauses.push(u);
+      }
+    }
+  }
+
+  return validUnmatchedClauses !== undefined
+    ? { valid, dropped, validUnmatchedClauses }
+    : { valid, dropped };
 }

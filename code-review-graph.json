@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 67,
+  "moduleCount": 69,
   "modules": [
     {
       "filePath": "api/analyze.ts",
@@ -543,10 +543,11 @@
     {
       "filePath": "src/engine/__tests__/fuzz.test.ts",
       "role": "test",
-      "lines": 82,
+      "lines": 86,
       "exports": [],
       "internalImports": [
         "src/engine/analyze.ts",
+        "src/engine/audit.ts",
         "src/engine/summary.ts",
         "src/engine/types.ts"
       ],
@@ -717,6 +718,23 @@
       "importedBy": []
     },
     {
+      "filePath": "src/engine/__tests__/phaseE.test.ts",
+      "role": "test",
+      "lines": 79,
+      "exports": [],
+      "internalImports": [
+        "src/engine/analyze.ts",
+        "src/engine/audit.ts",
+        "src/engine/generators.ts",
+        "src/engine/guard.ts",
+        "src/engine/samples.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
       "filePath": "src/engine/__tests__/report.ts",
       "role": "test",
       "lines": 365,
@@ -765,7 +783,7 @@
     {
       "filePath": "src/engine/aiAdapter.ts",
       "role": "engine",
-      "lines": 573,
+      "lines": 582,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
@@ -775,6 +793,7 @@
       "internalImports": [
         "src/engine/aiValidation.ts",
         "src/engine/analyze.ts",
+        "src/engine/audit.ts",
         "src/engine/classify.ts",
         "src/engine/conflicts.ts",
         "src/engine/guard.ts",
@@ -846,12 +865,13 @@
     {
       "filePath": "src/engine/analyze.ts",
       "role": "engine",
-      "lines": 87,
+      "lines": 90,
       "exports": [
         "computeCounts",
         "analyze"
       ],
       "internalImports": [
+        "src/engine/audit.ts",
         "src/engine/classify.ts",
         "src/engine/conflicts.ts",
         "src/engine/guard.ts",
@@ -870,9 +890,33 @@
         "src/engine/__tests__/numbers.test.ts",
         "src/engine/__tests__/phaseC.test.ts",
         "src/engine/__tests__/phaseD.test.ts",
+        "src/engine/__tests__/phaseE.test.ts",
         "src/engine/__tests__/summary.test.ts",
         "src/engine/aiAdapter.ts",
         "src/engine/aiClient.ts",
+        "src/engine/index.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/audit.ts",
+      "role": "engine",
+      "lines": 163,
+      "exports": [
+        "findResidualUnmatchedClauses",
+        "NumericCoverageAudit",
+        "auditNumericCoverage"
+      ],
+      "internalImports": [
+        "src/engine/preprocess.ts",
+        "src/engine/segment.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/__tests__/fuzz.test.ts",
+        "src/engine/__tests__/phaseE.test.ts",
+        "src/engine/aiAdapter.ts",
+        "src/engine/analyze.ts",
         "src/engine/index.ts"
       ]
     },
@@ -956,7 +1000,7 @@
     {
       "filePath": "src/engine/generators.ts",
       "role": "engine",
-      "lines": 699,
+      "lines": 722,
       "exports": [
         "buildBrief",
         "formatBriefForCopy",
@@ -980,6 +1024,7 @@
         "src/components/QuestionsTab.tsx",
         "src/engine/__tests__/aiAdapter.test.ts",
         "src/engine/__tests__/numbers.test.ts",
+        "src/engine/__tests__/phaseE.test.ts",
         "src/engine/__tests__/summary.test.ts",
         "src/engine/index.ts"
       ]
@@ -987,7 +1032,7 @@
     {
       "filePath": "src/engine/guard.ts",
       "role": "engine",
-      "lines": 99,
+      "lines": 117,
       "exports": [
         "guard"
       ],
@@ -997,6 +1042,7 @@
       "externalImports": [],
       "importedBy": [
         "src/engine/__tests__/guard.test.ts",
+        "src/engine/__tests__/phaseE.test.ts",
         "src/engine/__tests__/report.ts",
         "src/engine/aiAdapter.ts",
         "src/engine/analyze.ts"
@@ -1005,7 +1051,7 @@
     {
       "filePath": "src/engine/index.ts",
       "role": "engine",
-      "lines": 44,
+      "lines": 46,
       "exports": [
         "analyze",
         "buildAnalyzeResultFromAi",
@@ -1025,6 +1071,8 @@
         "formatRoleAwareBudgets",
         "verifySummaryTraceability",
         "NOTE_TEXTS",
+        "auditNumericCoverage",
+        "findResidualUnmatchedClauses",
         "AnalyzeCounts",
         "AnalyzeMeta",
         "AnalyzeResult",
@@ -1044,12 +1092,14 @@
         "Question",
         "Quote",
         "Span",
-        "SummaryClause"
+        "SummaryClause",
+        "UnmatchedClause"
       ],
       "internalImports": [
         "src/engine/aiAdapter.ts",
         "src/engine/aiClient.ts",
         "src/engine/analyze.ts",
+        "src/engine/audit.ts",
         "src/engine/generators.ts",
         "src/engine/lexicons.ts",
         "src/engine/summary.ts",
@@ -1157,6 +1207,7 @@
       ],
       "externalImports": [],
       "importedBy": [
+        "src/engine/audit.ts",
         "src/engine/classify.ts",
         "src/engine/extractors.ts"
       ]
@@ -1200,6 +1251,7 @@
         "src/engine/__tests__/engine.test.ts",
         "src/engine/__tests__/generators.test.ts",
         "src/engine/__tests__/metamorphic.test.ts",
+        "src/engine/__tests__/phaseE.test.ts",
         "src/engine/__tests__/report.ts",
         "src/engine/__tests__/summary.test.ts"
       ]
@@ -1216,6 +1268,7 @@
       "externalImports": [],
       "importedBy": [
         "src/engine/aiAdapter.ts",
+        "src/engine/audit.ts",
         "src/engine/classify.ts"
       ]
     },
@@ -1247,7 +1300,7 @@
     {
       "filePath": "src/engine/types.ts",
       "role": "engine",
-      "lines": 170,
+      "lines": 178,
       "exports": [
         "Label",
         "Span",
@@ -1260,6 +1313,7 @@
         "Finding",
         "isPresentFinding",
         "isConflictOrCheckFinding",
+        "UnmatchedClause",
         "GuardResult",
         "AnalyzeCounts",
         "SummaryClause",
@@ -1302,6 +1356,7 @@
         "src/engine/aiClient.ts",
         "src/engine/aiValidation.ts",
         "src/engine/analyze.ts",
+        "src/engine/audit.ts",
         "src/engine/classify.ts",
         "src/engine/conflicts.ts",
         "src/engine/extractors.ts",

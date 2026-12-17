@@ -2,6 +2,7 @@ import { performance } from "node:perf_hooks";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { analyze } from "../analyze";
+import { auditNumericCoverage } from "../audit";
 import { verifySummaryTraceability } from "../summary";
 import { isPresentFinding } from "../types";
 
@@ -59,6 +60,9 @@ describe("Phase G.3: Property-Based Fuzzing (fast-check)", () => {
               expect(present[i - 1].end).toBeLessThanOrEqual(f.start);
             }
           }
+          // 4. Every non-masked number is covered by a finding or unmatched clause
+          const numAudit = auditNumericCoverage(text, res);
+          expect(numAudit.uncoveredNumbers).toHaveLength(0);
         }
       ),
       { numRuns: 150 }
