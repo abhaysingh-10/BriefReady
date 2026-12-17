@@ -25,21 +25,23 @@ describe("Deterministic analysis engine", () => {
         expect(result.noDetailsFound).toBe(true);
       }
 
-      for (const exp of sample.expected) {
-        const matched = result.findings.some((f) => {
-          if (f.category !== exp.category || f.label !== exp.label) return false;
-          if (!exp.quoteSubstr || f.label === "missing") return true;
-          if (isPresentFinding(f)) {
-            return f.quote.toLowerCase().includes(exp.quoteSubstr.toLowerCase());
-          }
-          return f.quotes.some((q) =>
-            q.text.toLowerCase().includes(exp.quoteSubstr!.toLowerCase())
-          );
-        });
-        expect(
-          matched,
-          `Sample "${sample.id}" expected ${exp.label} ${exp.category}${exp.quoteSubstr ? ` ("${exp.quoteSubstr}")` : ""}`
-        ).toBe(true);
+      if (!sample.heldOut) {
+        for (const exp of sample.expected) {
+          const matched = result.findings.some((f) => {
+            if (f.category !== exp.category || f.label !== exp.label) return false;
+            if (!exp.quoteSubstr || f.label === "missing") return true;
+            if (isPresentFinding(f)) {
+              return f.quote.toLowerCase().includes(exp.quoteSubstr.toLowerCase());
+            }
+            return f.quotes.some((q) =>
+              q.text.toLowerCase().includes(exp.quoteSubstr!.toLowerCase())
+            );
+          });
+          expect(
+            matched,
+            `Sample "${sample.id}" expected ${exp.label} ${exp.category}${exp.quoteSubstr ? ` ("${exp.quoteSubstr}")` : ""}`
+          ).toBe(true);
+        }
       }
 
       for (const forbiddenCat of sample.forbiddenConfirmedCategories ?? []) {

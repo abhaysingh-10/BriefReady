@@ -488,7 +488,14 @@ export function buildAnalyzeResultFromAi(
 
   const overlapResolved = resolveNonOverlappingPresent(mergedPresent);
   const numberChecked = applyNumberAmbiguityChecks(overlapResolved, text);
-  const resolvedPresent = deduplicateConfirmed(numberChecked);
+  const dedupedPresent = deduplicateConfirmed(numberChecked);
+
+  // Re-index merged findings sequentially so every finding has a globally unique ID
+  // (preventing ID collisions between AI candidates and deterministic rule candidates).
+  const resolvedPresent: PresentFinding[] = dedupedPresent.map((f, idx) => ({
+    ...f,
+    id: `f-${idx + 1}`,
+  }));
 
   // Step 4: Build Missing findings combining deterministic + AI settled exclusions
   const settledCategories = new Set<Category>(detClassification.settledCategories);

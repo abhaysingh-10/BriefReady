@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 61,
+  "moduleCount": 64,
   "modules": [
     {
       "filePath": "api/analyze.ts",
@@ -528,7 +528,7 @@
     {
       "filePath": "src/engine/__tests__/engine.test.ts",
       "role": "test",
-      "lines": 176,
+      "lines": 178,
       "exports": [],
       "internalImports": [
         "src/engine/analyze.ts",
@@ -536,6 +536,23 @@
         "src/engine/types.ts"
       ],
       "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/engine/__tests__/fuzz.test.ts",
+      "role": "test",
+      "lines": 82,
+      "exports": [],
+      "internalImports": [
+        "src/engine/analyze.ts",
+        "src/engine/summary.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "fast-check",
+        "node:perf_hooks",
         "vitest"
       ],
       "importedBy": []
@@ -569,6 +586,21 @@
       "importedBy": []
     },
     {
+      "filePath": "src/engine/__tests__/hostileLlm.test.ts",
+      "role": "test",
+      "lines": 279,
+      "exports": [],
+      "internalImports": [
+        "src/engine/aiAdapter.ts",
+        "src/engine/summary.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
       "filePath": "src/engine/__tests__/language.test.ts",
       "role": "test",
       "lines": 26,
@@ -576,6 +608,21 @@
       "internalImports": [
         "src/engine/analyze.ts",
         "src/engine/language.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/engine/__tests__/metamorphic.test.ts",
+      "role": "test",
+      "lines": 110,
+      "exports": [],
+      "internalImports": [
+        "src/engine/analyze.ts",
+        "src/engine/samples.ts",
+        "src/engine/types.ts"
       ],
       "externalImports": [
         "vitest"
@@ -643,7 +690,7 @@
     {
       "filePath": "src/engine/__tests__/report.ts",
       "role": "test",
-      "lines": 229,
+      "lines": 365,
       "exports": [],
       "internalImports": [
         "src/engine/guard.ts",
@@ -689,7 +736,7 @@
     {
       "filePath": "src/engine/aiAdapter.ts",
       "role": "engine",
-      "lines": 566,
+      "lines": 573,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
@@ -713,6 +760,7 @@
       "externalImports": [],
       "importedBy": [
         "src/engine/__tests__/aiAdapter.test.ts",
+        "src/engine/__tests__/hostileLlm.test.ts",
         "src/engine/__tests__/phaseA.test.ts",
         "src/engine/__tests__/phaseB.test.ts",
         "src/engine/aiClient.ts",
@@ -740,7 +788,7 @@
     {
       "filePath": "src/engine/aiValidation.ts",
       "role": "engine",
-      "lines": 659,
+      "lines": 664,
       "exports": [
         "AiCommitment",
         "ValidatedAiFinding",
@@ -786,7 +834,9 @@
       "importedBy": [
         "src/engine/__tests__/conflicts.test.ts",
         "src/engine/__tests__/engine.test.ts",
+        "src/engine/__tests__/fuzz.test.ts",
         "src/engine/__tests__/language.test.ts",
+        "src/engine/__tests__/metamorphic.test.ts",
         "src/engine/__tests__/numbers.test.ts",
         "src/engine/__tests__/summary.test.ts",
         "src/engine/aiAdapter.ts",
@@ -823,7 +873,7 @@
     {
       "filePath": "src/engine/conflicts.ts",
       "role": "engine",
-      "lines": 381,
+      "lines": 392,
       "exports": [
         "DetectConflictsResult",
         "detectConflicts"
@@ -1079,7 +1129,7 @@
     {
       "filePath": "src/engine/samples.ts",
       "role": "engine",
-      "lines": 430,
+      "lines": 831,
       "exports": [
         "SampleExpectation",
         "SampleRequest",
@@ -1094,6 +1144,7 @@
         "src/engine/__tests__/conflicts.test.ts",
         "src/engine/__tests__/engine.test.ts",
         "src/engine/__tests__/generators.test.ts",
+        "src/engine/__tests__/metamorphic.test.ts",
         "src/engine/__tests__/report.ts",
         "src/engine/__tests__/summary.test.ts"
       ]
@@ -1129,6 +1180,8 @@
       ],
       "externalImports": [],
       "importedBy": [
+        "src/engine/__tests__/fuzz.test.ts",
+        "src/engine/__tests__/hostileLlm.test.ts",
         "src/engine/__tests__/summary.test.ts",
         "src/engine/aiAdapter.ts",
         "src/engine/analyze.ts",
@@ -1180,7 +1233,10 @@
         "src/components/SummaryBar.tsx",
         "src/components/statusStyles.ts",
         "src/engine/__tests__/engine.test.ts",
+        "src/engine/__tests__/fuzz.test.ts",
         "src/engine/__tests__/guard.test.ts",
+        "src/engine/__tests__/hostileLlm.test.ts",
+        "src/engine/__tests__/metamorphic.test.ts",
         "src/engine/__tests__/numbers.test.ts",
         "src/engine/__tests__/phaseA.test.ts",
         "src/engine/__tests__/report.ts",

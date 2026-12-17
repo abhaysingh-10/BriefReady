@@ -162,7 +162,7 @@ function normalizeItemKey(raw: string): string {
   if (/^(?:appointment\s+booking|booking)$/.test(lower)) {
     return "booking";
   }
-  if (/^(?:payment\s+gateway|payment)$/.test(lower)) {
+  if (/^(?:payment\s+(?:gateway|integration)|payment)$/.test(lower)) {
     return "payment";
   }
   if (/^(?:shopping\s+cart|cart)$/.test(lower)) {
@@ -337,6 +337,17 @@ export function detectConflicts(
         "The client requested and also excluded the same item.",
         "include_exclude"
       );
+      // Consume synonymous positive/exclusion occurrences for the same item key (e.g. "login" + "sign in")
+      for (const extraPos of positives) {
+        if (normalizeItemKey(extraPos.value ?? extraPos.quote) === posKey) {
+          consumedIds.add(extraPos.id);
+        }
+      }
+      for (const extraEx of exclusions) {
+        if (normalizeItemKey(extraEx.value ?? extraEx.quote) === posKey) {
+          consumedIds.add(extraEx.id);
+        }
+      }
     }
   }
 

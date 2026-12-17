@@ -328,10 +328,10 @@ export function findBestVerbatimSpanNormalized(
 }
 
 const SCOPE_CUE_RE =
-  /\b(?:\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|single|multi|few|several|many|some|couple|page|pages|pg|pgs|screen|screens|view|views|section|sections|module|modules|workflow|workflows|slide|slides|endpoint|endpoints|item|items|product|products|video|videos|poster|posters|brochure|brochures|post|posts|concept|concepts|size|small|medium|large|basic|standard|usual|etc)\b/i;
+  /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|single|multi|few|several|many|some|couple|page|pages|pg|pgs|screen|screens|view|views|section|sections|module|modules|workflow|workflows|slide|slides|endpoint|endpoints|item|items|product|products|video|videos|poster|posters|brochure|brochures|post|posts|concept|concepts|size|small|medium|large|basic|standard|usual|etc)\b/i;
 
 const DEADLINE_CUE_RE =
-  /\b(?:\d|january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec|monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat|sunday|sun|tomorrow|tonight|today|asap|urgent|quick|quickly|fast|soon|rush|hurry|day|days|week|weeks|weekend|month|months|year|years|q[1-4]|eod|eow|eom|deadline|due|launch|schedule|timeline|tbd)\b/i;
+  /\b(?:\d+|january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec|monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat|sunday|sun|tomorrow|tonight|today|asap|urgent|quick|quickly|fast|soon|rush|hurry|day|days|week|weeks|weekend|month|months|year|years|q[1-4]|eod|eow|eom|deadline|due|launch|schedule|timeline|tbd)\b/i;
 
 const CURRENCY_SYMBOL_RE = /[₹$€£]/;
 const CURRENCY_WORDS_ALT = Object.keys(CURRENCY_WORD_SYMBOLS).join("|");
@@ -370,8 +370,11 @@ export function validateCategoryQuoteCompatibility(
     return v.category === "design" && v.pattern.test(quote);
   });
 
-  if (category === "scope" && !SCOPE_CUE_RE.test(quote)) {
-    if (CURRENCY_SYMBOL_RE.test(quote) || new RegExp(`\\b(?:${CURRENCY_WORDS_ALT})\\b`, "i").test(quote)) {
+  if (category === "scope") {
+    const hasCurrencyCue =
+      CURRENCY_SYMBOL_RE.test(quote) ||
+      new RegExp(`\\b(?:${CURRENCY_WORDS_ALT})\\b`, "i").test(quote);
+    if (hasCurrencyCue) {
       return {
         category: "budget",
         label,
@@ -379,20 +382,22 @@ export function validateCategoryQuoteCompatibility(
         changed: true,
       };
     }
-    if (DEADLINE_CUE_RE.test(quote)) {
+    if (!SCOPE_CUE_RE.test(quote)) {
+      if (DEADLINE_CUE_RE.test(quote)) {
+        return {
+          category: "deadline",
+          label,
+          note: "Re-routed from scope to deadline based on timeframe cue",
+          changed: true,
+        };
+      }
       return {
-        category: "deadline",
-        label,
-        note: "Re-routed from scope to deadline based on timeframe cue",
-        changed: true,
+        category,
+        label: "unclear",
+        note: "Scope statement lacks concrete count or unit",
+        changed: label !== "unclear",
       };
     }
-    return {
-      category,
-      label: "unclear",
-      note: "Scope statement lacks concrete count or unit",
-      changed: label !== "unclear",
-    };
   }
 
   if (category === "deadline" && !DEADLINE_CUE_RE.test(quote)) {
