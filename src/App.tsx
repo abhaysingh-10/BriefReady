@@ -28,6 +28,10 @@ export function App() {
   const [questions, setQuestions] = useState<EditableQuestion[]>([]);
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false);
 
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0 });
+  };
+
   const handleRunReview = () => {
     const res = analyze(inputText);
     setAnalysis(res);
@@ -39,10 +43,12 @@ export function App() {
     );
     setHasUnsavedEdits(false);
     setView("results");
+    scrollToTop();
   };
 
   const handleEditRequest = () => {
     setView("input");
+    scrollToTop();
   };
 
   const handleStartOver = () => {
@@ -55,6 +61,7 @@ export function App() {
     setQuestions([]);
     setHasUnsavedEdits(false);
     setView("input");
+    scrollToTop();
   };
 
   const handleUpdateBriefField = (key: BriefField["key"], nextValue: string) => {

@@ -88,7 +88,7 @@ export function OriginalPanel({
   return (
     <aside
       aria-label="Original client message"
-      className="rounded-2xl border border-[#DDAEAD] bg-white flex flex-col lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)]"
+      className="rounded-2xl border border-[#DDAEAD] bg-white flex flex-col lg:sticky lg:top-[5.25rem] lg:max-h-[calc(100vh-6.75rem)]"
     >
       <div className="flex items-center justify-between border-b border-[#DDAEAD]/60 bg-[#F7EEE5]/55 px-6 py-4 rounded-t-2xl">
         <div className="space-y-1.5">

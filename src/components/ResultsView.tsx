@@ -87,8 +87,8 @@ export function ResultsView({
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216] overflow-x-hidden">
-      <header className="border-b border-[#DDAEAD]/60 bg-[#FFFFFF]">
+    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216] overflow-x-clip">
+      <header className="sticky top-0 z-30 border-b border-[#DDAEAD]/60 bg-[#FFFFFF]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <button
             type="button"
