@@ -1,5 +1,13 @@
 import { computeCounts } from "./analyze";
 import {
+  findBestVerbatimSpanNormalized,
+  resolveCommitmentOutcome,
+  validateCategoryQuoteCompatibility,
+  validateRawAiResponse,
+  validateValueGrounding,
+  type AiCommitment,
+} from "./aiValidation";
+import {
   classifyText,
   deduplicateConfirmed,
   hasClauseNegationAt,
@@ -24,11 +32,12 @@ import type {
 } from "./types";
 
 export type RawAiFinding = {
-  label: "confirmed" | "unclear";
+  label?: "confirmed" | "unclear";
+  commitment?: AiCommitment;
   category: Category;
   quote: string;
   value?: string;
-  note: string;
+  note?: string;
   budgetRole?: string;
 };
 
@@ -47,21 +56,6 @@ export type RawAiResponse = {
   irrelevantCategories?: Category[];
 };
 
-const VALID_CATEGORIES = new Set<Category>([
-  "deliverable",
-  "scope",
-  "feature",
-  "deadline",
-  "budget",
-  "content",
-  "design",
-  "technology",
-  "hosting",
-  "revisions",
-  "definition_of_done",
-  "exclusion",
-]);
-
 const CORE_NEVER_IRRELEVANT = new Set<Category>([
   "deliverable",
   "scope",
@@ -74,36 +68,6 @@ const RELATIVE_DEADLINE_RE =
 
 const BUDGET_RANGE_OR_CAP_RE =
   /\b(?:under|below|less\s+than|up\s+to|at\s+most|max(?:imum)?|between|around|approx(?:imately)?|roughly)\b|\d[\d,.]*k?\s*(?:-|to|–)\s*(?:₹|rs\.?\s*|inr\s*|\$|€|£)?\s*\d/i;
-
-function findBestVerbatimSpan(
-  text: string,
-  quote: string,
-  takenSpans: Span[]
-): Span {
-  if (!quote || quote.trim().length === 0) {
-    return { start: -1, end: -1 };
-  }
-
-  let searchFrom = 0;
-  let firstMatch: Span | null = null;
-
-  while (searchFrom <= text.length - quote.length) {
-    const idx = text.indexOf(quote, searchFrom);
-    if (idx === -1) break;
-    const candidate = { start: idx, end: idx + quote.length };
-    if (!firstMatch) firstMatch = candidate;
-
-    const overlapsTaken = takenSpans.some(
-      (s) => candidate.start < s.end && s.start < candidate.end
-    );
-    if (!overlapsTaken) {
-      return candidate;
-    }
-    searchFrom = idx + 1;
-  }
-
-  return firstMatch ?? { start: -1, end: -1 };
-}
 
 function shouldDowngradeConfirmedToUnclear(
   text: string,
@@ -296,7 +260,8 @@ function mergeFindings(
       const effectiveAi = applyNegationFlip(aiFinding, clauses);
 
       // Count disagreement if Groq's original label or wanted/exclusion polarity disagreed
-      const hadLocalDowngrade = rawLabel !== effectiveAi.label;
+      const hadLocalDowngrade =
+        rawLabel !== effectiveAi.label || rawCategory !== effectiveAi.category;
       const rulePolarizedMismatch =
         rawLabel !== ruleFinding.label ||
         (shouldFlipToExclusion(rawCategory) &&
@@ -359,8 +324,9 @@ function mergeFindings(
  */
 export function buildAnalyzeResultFromAi(
   text: string,
-  raw: RawAiResponse
+  raw: RawAiResponse | unknown
 ): AnalyzeResult {
+  const validated = validateRawAiResponse(raw);
   const detClassification = classifyText(text);
   const rulePresentFindings = detClassification.findings;
 
@@ -374,22 +340,21 @@ export function buildAnalyzeResultFromAi(
   let chkIdx = 1;
 
   // Step 1: Parse AI conflicts first so their spans take priority in OriginalPanel
-  for (const rc of raw.conflicts ?? []) {
-    if (!rc || !VALID_CATEGORIES.has(rc.category)) continue;
-    const label = rc.label === "check" ? "check" : "conflict";
-    const spanA = findBestVerbatimSpan(text, rc.quoteA, takenSpans);
-    const spanB = findBestVerbatimSpan(text, rc.quoteB, [
+  for (const rc of validated.conflicts) {
+    const label = rc.label;
+    const matchA = findBestVerbatimSpanNormalized(text, rc.quoteA, takenSpans);
+    const matchB = findBestVerbatimSpanNormalized(text, rc.quoteB, [
       ...takenSpans,
-      ...(spanA.start >= 0 ? [spanA] : []),
+      ...(matchA.span.start >= 0 ? [matchA.span] : []),
     ]);
 
-    const qA = { span: spanA, text: rc.quoteA ?? "" };
-    const qB = { span: spanB, text: rc.quoteB ?? "" };
+    const qA = { span: matchA.span, text: matchA.verbatimQuote };
+    const qB = { span: matchB.span, text: matchB.verbatimQuote };
     const ordered: [typeof qA, typeof qB] =
-      spanA.start <= spanB.start ? [qA, qB] : [qB, qA];
+      matchA.span.start <= matchB.span.start ? [qA, qB] : [qB, qA];
 
-    if (spanA.start >= 0) takenSpans.push(spanA);
-    if (spanB.start >= 0) takenSpans.push(spanB);
+    if (matchA.span.start >= 0) takenSpans.push(matchA.span);
+    if (matchB.span.start >= 0) takenSpans.push(matchB.span);
 
     const id = label === "conflict" ? `c-${cIdx++}` : `chk-${chkIdx++}`;
     const conflict: ConflictFinding = {
@@ -397,10 +362,7 @@ export function buildAnalyzeResultFromAi(
       label,
       category: rc.category,
       quotes: ordered,
-      reason:
-        typeof rc.reason === "string" && rc.reason.trim().length > 0
-          ? rc.reason.trim()
-          : "Conflicting statements in request.",
+      reason: rc.reason,
       sourceIds: [`ai-src-${id}-a`, `ai-src-${id}-b`],
       conflictKind: label === "check" ? "tension" : "value",
     };
@@ -414,13 +376,13 @@ export function buildAnalyzeResultFromAi(
     aiConflicts.push(conflict);
   }
 
-  // Step 2: Parse AI single-quote findings with deterministic hedge/vague downgrades
-  for (const rf of raw.findings ?? []) {
-    if (!rf || !VALID_CATEGORIES.has(rf.category)) continue;
-    if (rf.label !== "confirmed" && rf.label !== "unclear") continue;
+  // Step 2: Parse AI single-quote findings with commitment mapping, hedge downgrades,
+  // category-quote compatibility, and value grounding
+  for (const rf of validated.findings) {
+    const matched = findBestVerbatimSpanNormalized(text, rf.quote, takenSpans);
+    const span = matched.span;
+    const quote = matched.verbatimQuote;
 
-    const quote = typeof rf.quote === "string" ? rf.quote : "";
-    const span = findBestVerbatimSpan(text, quote, takenSpans);
     if (span.start >= 0) {
       const coveredByConflict = aiConflicts.some(
         (c) =>
@@ -433,43 +395,76 @@ export function buildAnalyzeResultFromAi(
       takenSpans.push(span);
     }
 
-    let label: "confirmed" | "unclear" = rf.label;
-    let note =
-      typeof rf.note === "string" && rf.note.trim().length > 0
-        ? rf.note.trim()
-        : label === "confirmed"
-          ? "Explicitly stated"
-          : "Needs clarification";
+    const commitmentResolved = resolveCommitmentOutcome(
+      rf.commitment,
+      rf.label,
+      rf.category,
+      quote,
+      rf.note,
+      shouldFlipToExclusion
+    );
+
+    let label: "confirmed" | "unclear" = commitmentResolved.label;
+    let category: Category = commitmentResolved.category;
+    let note = commitmentResolved.note;
+    let candidateValue = commitmentResolved.value ?? rf.value;
 
     if (label === "confirmed") {
       const downgradeReason = shouldDowngradeConfirmedToUnclear(
         text,
         span.start,
         span.end,
-        rf.category,
+        category,
         clauses
       );
       if (downgradeReason) {
         label = "unclear";
         note = downgradeReason;
+        candidateValue = undefined;
+      }
+    }
+
+    // B.3 Category-quote compatibility check (skip if invalid span so guard drops it)
+    if (span.start >= 0 && category !== "exclusion") {
+      const compat = validateCategoryQuoteCompatibility(
+        category,
+        label,
+        quote,
+        note
+      );
+      category = compat.category;
+      label = compat.label;
+      note = compat.note;
+      if (label !== "confirmed") {
+        candidateValue = undefined;
+      }
+    }
+
+    // B.4 Value grounding check (numbers, currencies, months must be grounded in quote)
+    if (span.start >= 0 && label === "confirmed" && candidateValue) {
+      const grounded = validateValueGrounding(label, quote, candidateValue);
+      label = grounded.label;
+      candidateValue = grounded.value;
+      if (!grounded.grounded && grounded.reason) {
+        note = grounded.reason;
       }
     }
 
     const finding: PresentFinding = {
       id: `f-${fIdx++}`,
       label,
-      category: rf.category,
+      category,
       quote,
       start: span.start,
       end: span.end,
       note,
     };
 
-    if (label === "confirmed" && typeof rf.value === "string" && rf.value.trim()) {
-      finding.value = rf.value.trim();
+    if (label === "confirmed" && typeof candidateValue === "string" && candidateValue.trim()) {
+      finding.value = candidateValue.trim();
     }
-    if (typeof rf.budgetRole === "string" && rf.budgetRole.trim()) {
-      finding.budgetRole = rf.budgetRole.trim();
+    if (label === "confirmed" && rf.budgetRole) {
+      finding.budgetRole = rf.budgetRole;
     }
 
     aiCandidates.push({
@@ -512,8 +507,8 @@ export function buildAnalyzeResultFromAi(
     aiConflicts.map((c) => c.category)
   );
   const irrelevantCategories = new Set<Category>(
-    (raw.irrelevantCategories ?? []).filter(
-      (cat) => VALID_CATEGORIES.has(cat) && !CORE_NEVER_IRRELEVANT.has(cat)
+    validated.irrelevantCategories.filter(
+      (cat) => !CORE_NEVER_IRRELEVANT.has(cat)
     )
   );
 

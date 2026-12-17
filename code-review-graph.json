@@ -1,23 +1,29 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 59,
+  "moduleCount": 61,
   "modules": [
     {
       "filePath": "api/analyze.ts",
       "role": "api",
-      "lines": 314,
+      "lines": 437,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
         "RawAiResponse",
+        "wrapUntrustedClientMessage",
+        "verifyFirmCommitmentsWithGroq",
         "analyzeWithGroqServer",
         "handler"
       ],
-      "internalImports": [],
+      "internalImports": [
+        "src/engine/aiValidation.ts"
+      ],
       "externalImports": [
         "node:http"
       ],
-      "importedBy": []
+      "importedBy": [
+        "src/engine/__tests__/phaseB.test.ts"
+      ]
     },
     {
       "filePath": "src/App.tsx",
@@ -620,6 +626,21 @@
       "importedBy": []
     },
     {
+      "filePath": "src/engine/__tests__/phaseB.test.ts",
+      "role": "test",
+      "lines": 362,
+      "exports": [],
+      "internalImports": [
+        "api/analyze.ts",
+        "src/engine/aiAdapter.ts",
+        "src/engine/aiValidation.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
       "filePath": "src/engine/__tests__/report.ts",
       "role": "test",
       "lines": 229,
@@ -668,7 +689,7 @@
     {
       "filePath": "src/engine/aiAdapter.ts",
       "role": "engine",
-      "lines": 571,
+      "lines": 566,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
@@ -676,6 +697,7 @@
         "buildAnalyzeResultFromAi"
       ],
       "internalImports": [
+        "src/engine/aiValidation.ts",
         "src/engine/analyze.ts",
         "src/engine/classify.ts",
         "src/engine/conflicts.ts",
@@ -692,6 +714,7 @@
       "importedBy": [
         "src/engine/__tests__/aiAdapter.test.ts",
         "src/engine/__tests__/phaseA.test.ts",
+        "src/engine/__tests__/phaseB.test.ts",
         "src/engine/aiClient.ts",
         "src/engine/index.ts"
       ]
@@ -712,6 +735,34 @@
       "importedBy": [
         "src/engine/__tests__/aiAdapter.test.ts",
         "src/engine/index.ts"
+      ]
+    },
+    {
+      "filePath": "src/engine/aiValidation.ts",
+      "role": "engine",
+      "lines": 659,
+      "exports": [
+        "AiCommitment",
+        "ValidatedAiFinding",
+        "ValidatedAiConflict",
+        "ValidatedAiResponse",
+        "VALID_CATEGORIES",
+        "validateRawAiResponse",
+        "findBestVerbatimSpanNormalized",
+        "validateCategoryQuoteCompatibility",
+        "validateValueGrounding",
+        "resolveCommitmentOutcome"
+      ],
+      "internalImports": [
+        "src/engine/lexicons.ts",
+        "src/engine/numbers.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "api/analyze.ts",
+        "src/engine/__tests__/phaseB.test.ts",
+        "src/engine/aiAdapter.ts"
       ]
     },
     {
@@ -971,6 +1022,7 @@
       "externalImports": [],
       "importedBy": [
         "src/engine/aiAdapter.ts",
+        "src/engine/aiValidation.ts",
         "src/engine/classify.ts",
         "src/engine/conflicts.ts",
         "src/engine/extractors.ts",
@@ -999,6 +1051,7 @@
       "importedBy": [
         "src/engine/__tests__/numbers.test.ts",
         "src/engine/aiAdapter.ts",
+        "src/engine/aiValidation.ts",
         "src/engine/classify.ts",
         "src/engine/extractors.ts"
       ]
@@ -1135,6 +1188,7 @@
         "src/engine/__tests__/summary.test.ts",
         "src/engine/aiAdapter.ts",
         "src/engine/aiClient.ts",
+        "src/engine/aiValidation.ts",
         "src/engine/analyze.ts",
         "src/engine/classify.ts",
         "src/engine/conflicts.ts",
