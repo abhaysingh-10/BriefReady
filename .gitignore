@@ -1,6 +1,8 @@
 # Project planning & reference context (local only)
 context/
 plan/
+*.md
+!README.md
 
 # Dependencies
 node_modules/

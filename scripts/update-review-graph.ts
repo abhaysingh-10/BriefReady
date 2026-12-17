@@ -327,6 +327,17 @@ function main(): void {
   const generatedJson = buildJsonPayload(nodes);
 
   if (!fs.existsSync(GRAPH_MD_PATH)) {
+    if (isCheck) {
+      const currentJson = fs.existsSync(GRAPH_JSON_PATH)
+        ? fs.readFileSync(GRAPH_JSON_PATH, "utf8")
+        : "";
+      if (currentJson !== generatedJson) {
+        console.error("code-review-graph.json is stale. Run `npm run graph:update` to refresh it.");
+        process.exit(1);
+      }
+      console.log(`Code review graph JSON is up to date (${nodes.length} modules).`);
+      return;
+    }
     console.error("CODE_REVIEW_GRAPH.md not found. Create it with GRAPH:START and GRAPH:END markers first.");
     process.exit(1);
   }
