@@ -53,7 +53,10 @@ export function App() {
       setChecklistItems(buildChecklist(res.findings));
       setQuestionsGreeting(getQuestionsGreeting(res.findings));
       setQuestions(
-        buildQuestions(res.findings).map((q) => ({ ...q, selected: true }))
+        buildQuestions(res.findings, res.unmatchedClauses).map((q) => ({
+          ...q,
+          selected: true,
+        }))
       );
       setHasUnsavedEdits(false);
       setView("results");

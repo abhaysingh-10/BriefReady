@@ -34,7 +34,7 @@
     {
       "filePath": "src/App.tsx",
       "role": "app-entry",
-      "lines": 203,
+      "lines": 206,
       "exports": [
         "App",
         "default"
