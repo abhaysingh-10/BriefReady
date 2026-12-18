@@ -29,6 +29,9 @@ jobs:
       - name: Type-check
         run: npx tsc --noEmit
 
+      - name: Lint (jsx-a11y & safety rules)
+        run: npm run lint
+
       - name: Run unit & contract tests
         run: npm test
 
