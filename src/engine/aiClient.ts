@@ -1,6 +1,13 @@
 import { analyze } from "./analyze";
 import { buildAnalyzeResultFromAi, type RawAiResponse } from "./aiAdapter";
-import type { AnalyzeResult } from "./types";
+import {
+  buildBriefFallbackSummary,
+  buildStructuredBriefFields,
+  validateAiSummaryResponse,
+  type StructuredSummaryPayload,
+} from "./briefSummary";
+import { buildProjectSummary } from "./summary";
+import type { AnalyzeResult, BriefField } from "./types";
 
 /**
  * Runs Groq-assisted semantic analysis via the server-side /api/analyze endpoint
@@ -80,4 +87,75 @@ export async function analyzeWithFallback(
       fallbackReason: "Offline or network timeout; ran local deterministic rules",
     };
   }
+}
+
+/**
+ * Calls /api/summarize to generate a professional AI-written project summary
+ * from the current structured Brief fields (with optional supporting context and
+ * removed-item exclusions). Returns null when the endpoint is unavailable,
+ * unconfigured, aborted, times out, or fails response validation.
+ *
+ * Only this file (aiClient.ts) is permitted to call fetch() in src/.
+ */
+export async function generateSummaryWithFallback(
+  input: StructuredSummaryPayload | BriefField[],
+  signal?: AbortSignal
+): Promise<string | null> {
+  const payload: StructuredSummaryPayload = Array.isArray(input)
+    ? {
+        fields: buildStructuredBriefFields(input),
+        removedItems: [],
+      }
+    : input;
+
+  try {
+    const response = await fetch("/api/summarize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fields: payload.fields,
+        ...(payload.supportingContext
+          ? { supportingContext: payload.supportingContext }
+          : {}),
+        ...(payload.removedItems.length > 0
+          ? { removedItems: payload.removedItems }
+          : {}),
+      }),
+      signal,
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const data = (await response.json()) as { summary?: string };
+    const validation = validateAiSummaryResponse(data.summary, payload);
+    if (!validation.valid) {
+      return null;
+    }
+
+    return validation.cleaned;
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      return null;
+    }
+    return null;
+  }
+}
+
+/**
+ * Builds a dynamic fallback summary from the current Brief fields (or findings).
+ * Used synchronously on initial render and whenever /api/summarize is unavailable.
+ */
+export function buildTemplateSummary(
+  input: AnalyzeResult["findings"] | BriefField[]
+): string {
+  if (input.length === 0) {
+    return buildBriefFallbackSummary([]);
+  }
+  const first = input[0] as { key?: unknown };
+  if (typeof first.key === "string") {
+    return buildBriefFallbackSummary(buildStructuredBriefFields(input as BriefField[]));
+  }
+  return buildProjectSummary(input as AnalyzeResult["findings"]).text;
 }

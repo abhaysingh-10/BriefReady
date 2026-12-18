@@ -33,7 +33,7 @@ export function ChecklistTab({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-[#5A3E46]">
-          Confirmed deliverables and pending decisions. Tick, edit, add, or remove items.
+          Confirmed details are auto-ticked; untick, edit, add, or remove any item.
         </p>
         <CopyButton
           label="Copy checklist"
@@ -55,7 +55,11 @@ export function ChecklistTab({
                 id={`chk-${item.id}`}
                 checked={item.checked}
                 onChange={() => onToggleItem(item.id)}
-                aria-label={`Mark "${item.text}" complete`}
+                aria-label={
+                  item.isConfirmed
+                    ? `Toggle confirmed item "${item.text}"`
+                    : `Mark "${item.text}" complete`
+                }
                 className="h-4 w-4 shrink-0 rounded border-[#A65F70] accent-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
               />
 
@@ -67,13 +71,21 @@ export function ChecklistTab({
                 className={cn(
                   "flex-1 min-w-0 rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 text-sm transition-colors",
                   "hover:bg-[#F7EEE5]/45 hover:border-[#DDAEAD] focus:bg-white focus:border-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20",
-                  item.checked
-                    ? "line-through text-[#8E7078]"
-                    : item.isConfirmed
+                  item.isConfirmed
+                    ? item.checked
                       ? "text-[#221216] font-semibold"
+                      : "text-[#5A3E46]"
+                    : item.checked
+                      ? "line-through text-[#8E7078]"
                       : "text-[#5A3E46]"
                 )}
               />
+
+              {item.isConfirmed && (
+                <span className="hidden sm:inline-flex shrink-0 rounded border border-[#A7CBB2] bg-[#E6F1E9] px-1.5 py-0.5 text-[10px] font-semibold text-[#1D472B]">
+                  Confirmed
+                </span>
+              )}
 
               <button
                 type="button"
