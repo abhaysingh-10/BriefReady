@@ -29,8 +29,8 @@ Every quoted finding and brief entry obeys strict safety invariants:
 
 By default, clicking **Review request** calls `analyzeWithFallback()` (`src/engine/aiClient.ts`):
 
-1. **Server-Side Guarded Groq AI (`api/analyze.ts`):** Sends the message to the stateless serverless route `POST /api/analyze`, which reads `GROQ_API_KEY` from server environment variables (never exposed to browser code or `VITE_*` env vars), enforces rate/size/content-type/CORS guards, asks Groq for structured extractions + commitment levels (`firm`, `optional`, `conditional`, `hypothetical`, `question`, `existing_state`, `third_party_example`, `negated`), validates/normalizes quotes against the original text (`src/engine/aiValidation.ts`), and merges them with the deterministic engine (`src/engine/aiAdapter.ts`). Whenever AI and deterministic rules disagree, the **more cautious (`Unclear`) label wins**.
-2. **Automatic Deterministic Fallback (`src/engine/analyze.ts`):** If `/api/analyze` is unavailable (for example, static preview without server keys, timeout, HTTP error, rate limit, or zero verified quotes), BriefReady automatically falls back to the pure in-browser deterministic engine.
+1. **Server-Side Guarded Groq AI (`api/analyze.ts`, `api/summarize.ts`):** Sends the message to the stateless serverless route `POST /api/analyze` (which reads `GROQ_API_KEY` from server environment variables, enforces rate/size/content-type/CORS guards, validates/normalizes quotes against the original text in `src/engine/aiValidation.ts`, and merges them with deterministic rules in `src/engine/aiAdapter.ts` where the **more cautious (`Unclear`) label wins**). Structured brief edits and summary regeneration can also call `POST /api/summarize` via `generateSummaryWithFallback()` (`src/engine/briefSummary.ts`, `src/hooks/useSummary.ts`) with validated fallback summaries (`buildTemplateSummary`).
+2. **Automatic Deterministic Fallback (`src/engine/analyze.ts`, `src/engine/briefSummary.ts`):** If `/api/analyze` or `/api/summarize` is unavailable (for example, static preview without server keys, timeout, HTTP error, rate limit, or unverified output), BriefReady automatically falls back to the pure in-browser deterministic engine and template summary builder.
 
 ---
 
@@ -61,9 +61,9 @@ For server-side Groq analysis in local serverless or Vercel deployments, set `GR
 
 ## Verification & Measured Results
 
-Measured on commit `7b373d2` (`npm test`, `npm run test:report`, `npm run lint`, `npm run build`, `npm run graph:check`):
+Measured on commit `b523f3f` (`npm test`, `npm run test:report`, `npm run lint`, `npm run build`, `npm run graph:check`):
 
-- **Unit & Contract Suite (`npm test`):** `21` test files, `126` tests passing (including 22-sample frozen baseline regression check with 11 allowlisted `4A.2` list-formatting diffs in `src/engine/__tests__/baseline.test.ts`, metamorphic tests, `fast-check` fuzzing, hostile-LLM fixtures, API handler tests, and static network/storage isolation checks).
+- **Unit & Contract Suite (`npm test`):** `23` test files, `163` tests passing (including 22-sample frozen baseline regression check with 11 allowlisted `4A.2` list-formatting diffs in `src/engine/__tests__/baseline.test.ts`, dynamic brief summary & `useSummary` suites, metamorphic tests, `fast-check` fuzzing, hostile-LLM fixtures, API handler tests, and static network/storage isolation checks).
 - **Evaluation Report (`npm run test:report` — 62 samples: 46 primary, 16 held-out):**
   - Quote integrity: `355 / 355` (**100.0%**)
   - Span overlap violations: `0`
@@ -75,7 +75,7 @@ Measured on commit `7b373d2` (`npm test`, `npm run test:report`, `npm run lint`,
   - Brief safety invariant: `744 / 744` (**100.0%**)
   - Summary traceability: `62 / 62` (**100.0%**)
   - Adversarial Evidence Guard drops: `3 / 3`
-  - Worst-case `5,000`-char runtime: `12.47 ms`
+  - Worst-case `5,000`-char runtime: `12.10 ms`
 - **Lint & Typecheck:** `npx tsc --noEmit` and `npm run lint` (`eslint-plugin-jsx-a11y` + banned `dangerouslySetInnerHTML`) exit cleanly with 0 errors and 0 warnings.
 - **UI Accessibility Audit:** Documented manually in [`docs/A11Y_CHECKLIST.md`](docs/A11Y_CHECKLIST.md).
 
