@@ -1,16 +1,30 @@
 export { analyze } from "./analyze";
 export { buildAnalyzeResultFromAi } from "./aiAdapter";
-export { analyzeWithFallback } from "./aiClient";
+export { analyzeWithFallback, generateSummaryWithFallback, buildTemplateSummary } from "./aiClient";
+export {
+  buildBriefFallbackSummary,
+  buildStructuredBriefFields,
+  computeBriefSignature,
+  computeRemovedBriefItems,
+  isPlaceholderBriefValue,
+  updateBriefFieldValue,
+  validateAiSummaryResponse,
+  type BriefFieldStatus,
+  type StructuredBriefField,
+  type StructuredSummaryPayload,
+} from "./briefSummary";
 export { isConflictOrCheckFinding, isContradictionFinding, isPresentFinding } from "./types";
 export {
   buildBrief,
   buildChecklist,
+  buildDynamicChecklist,
   buildQuestions,
   DEFAULT_QUESTIONS_GREETING,
   formatBriefForCopy,
   formatChecklistForCopy,
   formatQuestionsForCopy,
   getQuestionsGreeting,
+  type DynamicChecklistOptions,
 } from "./generators";
 export {
   buildProjectSummary,

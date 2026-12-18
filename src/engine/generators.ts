@@ -189,9 +189,12 @@ export function formatBriefForCopy(
   summaryText?: string
 ): string {
   const fieldLines = fields
-    .map((f) =>
-      f.conflictNote ? `${f.label}: ${f.value} (${f.conflictNote})` : `${f.label}: ${f.value}`
-    )
+    .map((f) => {
+      const displayValue = f.value.trim().length > 0 ? f.value : "To be confirmed";
+      return f.conflictNote
+        ? `${f.label}: ${displayValue} (${f.conflictNote})`
+        : `${f.label}: ${displayValue}`;
+    })
     .join("\n");
 
   const trimmedSummary = summaryText?.trim();
@@ -287,6 +290,173 @@ export function formatChecklistForCopy(items: ChecklistItem[]): string {
   return items
     .map((item) => `[${item.checked ? "x" : " "}] ${item.text}`)
     .join("\n");
+}
+
+export type DynamicChecklistOptions = {
+  findings?: Finding[];
+  editedBriefKeys?: ReadonlySet<BriefFieldKey>;
+  previousItems?: ChecklistItem[];
+  changedBriefKey?: BriefFieldKey;
+  editedChecklistIds?: ReadonlySet<string>;
+  deletedChecklistIds?: ReadonlySet<string>;
+};
+
+const BRIEF_PLACEHOLDER_RE =
+  /^(?:to\s+be\s+confirmed|tbc|tbd|not\s+confirmed|unconfirmed|unknown|none|n\/a|-+)$/i;
+
+function isBriefPlaceholder(value: string): boolean {
+  const trimmed = value.trim();
+  return trimmed.length === 0 || BRIEF_PLACEHOLDER_RE.test(trimmed);
+}
+
+function collectUnresolvedDetailsForCategory(
+  field: BriefField,
+  findings: Finding[],
+  isBriefEdited: boolean
+): string[] {
+  const details: string[] = [];
+  if (!isBriefEdited) {
+    if (field.conflictNote) details.push(field.conflictNote);
+    for (const hint of field.unclearHints ?? []) {
+      details.push(hint);
+    }
+    for (const f of findings) {
+      if (f.category !== field.key) continue;
+      if (isContradictionFinding(f)) {
+        if (!field.conflictNote) {
+          details.push(
+            `Client gave conflicting details: "${f.quotes[0].text}" and "${f.quotes[1].text}"`
+          );
+        }
+      } else if (f.label === "check") {
+        details.push(f.reason);
+      } else if (isPresentFinding(f) && f.label === "unclear") {
+        details.push(`Client wrote "${f.quote}"`);
+      }
+    }
+  } else if (!isBriefPlaceholder(field.value)) {
+    details.push(field.value.trim());
+  }
+  return deduplicateStrings(details);
+}
+
+/**
+ * Builds a dynamic, Brief-synchronized checklist covering all 12 Brief categories:
+ * - Confirmed Brief items appear first and are auto-ticked (`checked: true`), while
+ *   remaining toggleable (untickable) by the user.
+ * - Extra unedited unclear/check findings in otherwise confirmed categories are also listed.
+ * - All remaining unresolved/missing/unclear/conflicting Brief fields appear unticked.
+ * - Editing a Brief field dynamically updates and auto-ticks newly confirmed items while
+ *   preserving manual unticks/edits/custom items on untouched entries.
+ */
+export function buildDynamicChecklist(
+  briefFields: BriefField[],
+  options: DynamicChecklistOptions = {}
+): ChecklistItem[] {
+  const findings = options.findings ?? [];
+  const editedBriefKeys = options.editedBriefKeys;
+  const previousById = new Map<string, ChecklistItem>(
+    (options.previousItems ?? []).map((item) => [item.id, item])
+  );
+  const editedChecklistIds = options.editedChecklistIds;
+  const deletedChecklistIds = options.deletedChecklistIds;
+  const changedBriefKey = options.changedBriefKey;
+
+  const confirmedItems: ChecklistItem[] = [];
+  const pendingItems: ChecklistItem[] = [];
+
+  for (const field of briefFields) {
+    const id = `brief-${field.key}`;
+    const isThisFieldChanged = changedBriefKey === field.key;
+    const isDeleted =
+      !isThisFieldChanged && Boolean(deletedChecklistIds?.has(id));
+    const isBriefEdited = Boolean(editedBriefKeys?.has(field.key));
+    const prev = previousById.get(id);
+
+    if (field.isConfirmed && !isBriefPlaceholder(field.value)) {
+      if (!isDeleted) {
+        const defaultText = `${field.label} --> ${field.value.trim()}`;
+        const preserveManualText =
+          !isThisFieldChanged && Boolean(editedChecklistIds?.has(id)) && prev;
+        const text = preserveManualText ? prev.text : defaultText;
+        const checked = isThisFieldChanged
+          ? true
+          : prev && prev.isConfirmed
+            ? prev.checked
+            : true;
+
+        confirmedItems.push({
+          id,
+          text,
+          checked,
+          isConfirmed: true,
+          category: field.key,
+        });
+      }
+
+      // Surface any unedited unclear/check points that coexist in a confirmed category
+      if (!isBriefEdited) {
+        const extraDetails = collectUnresolvedDetailsForCategory(
+          { ...field, conflictNote: undefined, unclearHints: undefined },
+          findings,
+          false
+        );
+        extraDetails.forEach((detail, idx) => {
+          const extraId = `brief-${field.key}-unclear-${idx + 1}`;
+          if (deletedChecklistIds?.has(extraId)) return;
+          const extraPrev = previousById.get(extraId);
+          const defaultExtraText = `To be confirmed --> ${field.label} (${detail})`;
+          const text =
+            extraPrev && editedChecklistIds?.has(extraId)
+              ? extraPrev.text
+              : defaultExtraText;
+          pendingItems.push({
+            id: extraId,
+            text,
+            checked: extraPrev ? extraPrev.checked : false,
+            isConfirmed: false,
+            category: field.key,
+          });
+        });
+      }
+      continue;
+    }
+
+    if (isDeleted) continue;
+
+    const details = collectUnresolvedDetailsForCategory(
+      field,
+      findings,
+      isBriefEdited
+    );
+    const defaultPendingText =
+      details.length > 0
+        ? `To be confirmed --> ${field.label} (${details.join("; ")})`
+        : `To be confirmed --> ${field.label}`;
+    const preserveManualText =
+      !isThisFieldChanged && Boolean(editedChecklistIds?.has(id)) && prev;
+    const text = preserveManualText ? prev.text : defaultPendingText;
+    const checked = isThisFieldChanged
+      ? false
+      : prev && !prev.isConfirmed
+        ? prev.checked
+        : false;
+
+    pendingItems.push({
+      id,
+      text,
+      checked,
+      isConfirmed: false,
+      category: field.key,
+    });
+  }
+
+  const customItems = (options.previousItems ?? []).filter(
+    (item) =>
+      item.id.startsWith("custom-") && !deletedChecklistIds?.has(item.id)
+  );
+
+  return [...confirmedItems, ...pendingItems, ...customItems];
 }
 
 const UNCLEAR_QUESTION_VARIATIONS: Record<Category, string[]> = {

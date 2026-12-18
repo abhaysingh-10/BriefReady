@@ -3,12 +3,15 @@ import {
   analyze,
   buildBrief,
   buildChecklist,
+  buildDynamicChecklist,
   buildQuestions,
   formatBriefForCopy,
   formatChecklistForCopy,
   formatQuestionsForCopy,
   getQuestionsGreeting,
+  updateBriefFieldValue,
 } from "../index";
+import type { BriefFieldKey } from "../types";
 import { SAMPLE_REQUESTS } from "../samples";
 
 describe("Generators: Brief, Checklist, and Questions", () => {
@@ -152,5 +155,105 @@ describe("Generators: Brief, Checklist, and Questions", () => {
     expect(scopeQuestions[0].kind).toBe("conflict");
     expect(scopeQuestions[0].text).toContain("Which one should we go with?");
     expect(buildQuestions(res.findings)).toEqual(questions);
+  });
+
+  it("formats blank transient field edits as 'To be confirmed' in formatBriefForCopy", () => {
+    const brief = buildBrief(analyze("Need a website.").findings).map((f) =>
+      f.key === "budget" ? { ...f, value: "" } : f
+    );
+    const copied = formatBriefForCopy(brief);
+    expect(copied).toContain("Budget: To be confirmed");
+  });
+
+  it("buildDynamicChecklist auto-ticks all confirmed Brief items, includes all missing/unclear items, and dynamically auto-ticks newly filled Brief fields", () => {
+    const res = analyze(
+      "We need a website with about 5 pages and a contact form. Maybe an appointment booking option too, no blog. Budget is ₹25,000, deadline 20 January."
+    );
+    const initialBrief = buildBrief(res.findings);
+    const initialChecklist = buildDynamicChecklist(initialBrief, {
+      findings: res.findings,
+    });
+
+    // 1. Confirmed items from all Brief categories are present and auto-ticked
+    const deliverableItem = initialChecklist.find((i) => i.id === "brief-deliverable");
+    const budgetItem = initialChecklist.find((i) => i.id === "brief-budget");
+    const deadlineItem = initialChecklist.find((i) => i.id === "brief-deadline");
+    const exclusionItem = initialChecklist.find((i) => i.id === "brief-exclusion");
+    expect(deliverableItem).toMatchObject({
+      text: "Deliverable --> Website",
+      checked: true,
+      isConfirmed: true,
+    });
+    expect(budgetItem).toMatchObject({
+      text: "Budget --> ₹25,000",
+      checked: true,
+      isConfirmed: true,
+    });
+    expect(deadlineItem).toMatchObject({
+      text: "Deadline --> 20 January",
+      checked: true,
+      isConfirmed: true,
+    });
+    expect(exclusionItem).toMatchObject({
+      text: "Not included --> No blog",
+      checked: true,
+      isConfirmed: true,
+    });
+
+    // 2. Includes every unclear & missing item, including unclear feature alongside confirmed Contact form
+    const scopeItem = initialChecklist.find((i) => i.id === "brief-scope");
+    const extraUnclearFeature = initialChecklist.find(
+      (i) => i.id.startsWith("brief-feature-unclear")
+    );
+    const hostingItem = initialChecklist.find((i) => i.id === "brief-hosting");
+    expect(scopeItem).toMatchObject({ checked: false, isConfirmed: false });
+    expect(scopeItem?.text).toContain("about 5 pages");
+    expect(extraUnclearFeature).toMatchObject({ checked: false, isConfirmed: false });
+    expect(extraUnclearFeature?.text).toContain("Maybe an appointment booking");
+    expect(hostingItem).toMatchObject({
+      text: "To be confirmed --> Hosting and domain",
+      checked: false,
+      isConfirmed: false,
+    });
+
+    // 3. User manually unticks Budget, then fills in Scope ("5 pages") and Hosting ("Approx Vercel?") in Brief
+    const afterManualUntick = initialChecklist.map((item) =>
+      item.id === "brief-budget" ? { ...item, checked: false } : item
+    );
+    const editedKeys = new Set<BriefFieldKey>(["scope"]);
+    const updatedBrief1 = initialBrief.map((f) =>
+      f.key === "scope" ? updateBriefFieldValue(f, "5 pages") : f
+    );
+    const synced1 = buildDynamicChecklist(updatedBrief1, {
+      findings: res.findings,
+      editedBriefKeys: editedKeys,
+      previousItems: afterManualUntick,
+      changedBriefKey: "scope",
+    });
+
+    // Newly confirmed Scope auto-ticks; manually unticked Budget stays unticked
+    expect(synced1.find((i) => i.id === "brief-scope")).toMatchObject({
+      text: "Size and scope --> 5 pages",
+      checked: true,
+      isConfirmed: true,
+    });
+    expect(synced1.find((i) => i.id === "brief-budget")?.checked).toBe(false);
+
+    // Uncertain edit in Hosting ("Around AWS") stays unticked with unclear detail
+    editedKeys.add("hosting");
+    const updatedBrief2 = updatedBrief1.map((f) =>
+      f.key === "hosting" ? updateBriefFieldValue(f, "Around AWS") : f
+    );
+    const synced2 = buildDynamicChecklist(updatedBrief2, {
+      findings: res.findings,
+      editedBriefKeys: editedKeys,
+      previousItems: synced1,
+      changedBriefKey: "hosting",
+    });
+    expect(synced2.find((i) => i.id === "brief-hosting")).toMatchObject({
+      text: "To be confirmed --> Hosting and domain (Around AWS)",
+      checked: false,
+      isConfirmed: false,
+    });
   });
 });

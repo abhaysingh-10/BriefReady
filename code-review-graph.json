@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 72,
+  "moduleCount": 77,
   "modules": [
     {
       "filePath": "api/analyze.ts",
@@ -32,9 +32,31 @@
       ]
     },
     {
+      "filePath": "api/summarize.ts",
+      "role": "api",
+      "lines": 424,
+      "exports": [
+        "SummarizeFieldStatus",
+        "SummarizeFieldInput",
+        "SummarizeRequest",
+        "normalizeSummarizeFields",
+        "buildSummaryUserMessage",
+        "cleanAndValidateSummaryOutput",
+        "generateSummary",
+        "handler"
+      ],
+      "internalImports": [],
+      "externalImports": [
+        "node:http"
+      ],
+      "importedBy": [
+        "src/engine/__tests__/briefSummary.test.ts"
+      ]
+    },
+    {
       "filePath": "src/App.tsx",
       "role": "app-entry",
-      "lines": 206,
+      "lines": 286,
       "exports": [
         "App",
         "default"
@@ -43,7 +65,8 @@
         "src/components/InputView.tsx",
         "src/components/QuestionsTab.tsx",
         "src/components/ResultsView.tsx",
-        "src/engine/index.ts"
+        "src/engine/index.ts",
+        "src/hooks/useSummary.ts"
       ],
       "externalImports": [
         "react"
@@ -93,7 +116,7 @@
     {
       "filePath": "src/components/BriefTab.tsx",
       "role": "ui-component",
-      "lines": 99,
+      "lines": 208,
       "exports": [
         "BriefTab"
       ],
@@ -102,10 +125,12 @@
         "src/components/ProjectSummaryCard.tsx",
         "src/engine/generators.ts",
         "src/engine/types.ts",
+        "src/hooks/useSummary.ts",
         "src/lib/utils.ts"
       ],
       "externalImports": [
-        "lucide-react"
+        "lucide-react",
+        "react"
       ],
       "importedBy": [
         "src/components/ResultsView.tsx"
@@ -114,7 +139,7 @@
     {
       "filePath": "src/components/ChecklistTab.tsx",
       "role": "ui-component",
-      "lines": 114,
+      "lines": 126,
       "exports": [
         "ChecklistTab"
       ],
@@ -316,11 +341,13 @@
     {
       "filePath": "src/components/ProjectSummaryCard.tsx",
       "role": "ui-component",
-      "lines": 62,
+      "lines": 114,
       "exports": [
         "ProjectSummaryCard"
       ],
-      "internalImports": [],
+      "internalImports": [
+        "src/hooks/useSummary.ts"
+      ],
       "externalImports": [
         "lucide-react"
       ],
@@ -371,7 +398,7 @@
     {
       "filePath": "src/components/ResultsView.tsx",
       "role": "ui-component",
-      "lines": 244,
+      "lines": 259,
       "exports": [
         "ResultTabId",
         "ResultsView"
@@ -387,7 +414,8 @@
         "src/components/QuestionsTab.tsx",
         "src/components/SummaryBar.tsx",
         "src/components/ui/animated-tabs.tsx",
-        "src/engine/types.ts"
+        "src/engine/types.ts",
+        "src/hooks/useSummary.ts"
       ],
       "externalImports": [
         "react"
@@ -540,6 +568,21 @@
       "importedBy": []
     },
     {
+      "filePath": "src/engine/__tests__/briefSummary.test.ts",
+      "role": "test",
+      "lines": 539,
+      "exports": [],
+      "internalImports": [
+        "api/summarize.ts",
+        "src/engine/index.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
       "filePath": "src/engine/__tests__/conflicts.test.ts",
       "role": "test",
       "lines": 123,
@@ -593,11 +636,12 @@
     {
       "filePath": "src/engine/__tests__/generators.test.ts",
       "role": "test",
-      "lines": 157,
+      "lines": 260,
       "exports": [],
       "internalImports": [
         "src/engine/index.ts",
-        "src/engine/samples.ts"
+        "src/engine/samples.ts",
+        "src/engine/types.ts"
       ],
       "externalImports": [
         "vitest"
@@ -872,20 +916,25 @@
     {
       "filePath": "src/engine/aiClient.ts",
       "role": "engine",
-      "lines": 134,
+      "lines": 212,
       "exports": [
-        "analyzeWithFallback"
+        "analyzeWithFallback",
+        "generateSummaryWithFallback",
+        "buildTemplateSummary"
       ],
       "internalImports": [
         "src/engine/aiAdapter.ts",
         "src/engine/analyze.ts",
+        "src/engine/briefSummary.ts",
+        "src/engine/summary.ts",
         "src/engine/types.ts"
       ],
       "externalImports": [],
       "importedBy": [
         "src/engine/__tests__/aiAdapter.test.ts",
         "src/engine/__tests__/phaseF.test.ts",
-        "src/engine/index.ts"
+        "src/engine/index.ts",
+        "src/hooks/useSummary.ts"
       ]
     },
     {
@@ -977,6 +1026,33 @@
       ]
     },
     {
+      "filePath": "src/engine/briefSummary.ts",
+      "role": "engine",
+      "lines": 870,
+      "exports": [
+        "BriefFieldStatus",
+        "StructuredBriefField",
+        "StructuredSummaryPayload",
+        "isPlaceholderBriefValue",
+        "updateBriefFieldValue",
+        "buildStructuredBriefFields",
+        "computeRemovedBriefItems",
+        "computeBriefSignature",
+        "buildBriefFallbackSummary",
+        "validateAiSummaryResponse"
+      ],
+      "internalImports": [
+        "src/engine/lexicons.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/aiClient.ts",
+        "src/engine/index.ts",
+        "src/hooks/useSummary.ts"
+      ]
+    },
+    {
       "filePath": "src/engine/classify.ts",
       "role": "engine",
       "lines": 440,
@@ -1058,12 +1134,14 @@
     {
       "filePath": "src/engine/generators.ts",
       "role": "engine",
-      "lines": 763,
+      "lines": 933,
       "exports": [
         "buildBrief",
         "formatBriefForCopy",
         "buildChecklist",
         "formatChecklistForCopy",
+        "DynamicChecklistOptions",
+        "buildDynamicChecklist",
         "buildQuestions",
         "QUESTIONS_GREETING_VARIATIONS",
         "DEFAULT_QUESTIONS_GREETING",
@@ -1110,22 +1188,36 @@
     {
       "filePath": "src/engine/index.ts",
       "role": "engine",
-      "lines": 46,
+      "lines": 60,
       "exports": [
         "analyze",
         "buildAnalyzeResultFromAi",
         "analyzeWithFallback",
+        "generateSummaryWithFallback",
+        "buildTemplateSummary",
+        "buildBriefFallbackSummary",
+        "buildStructuredBriefFields",
+        "computeBriefSignature",
+        "computeRemovedBriefItems",
+        "isPlaceholderBriefValue",
+        "updateBriefFieldValue",
+        "validateAiSummaryResponse",
+        "BriefFieldStatus",
+        "StructuredBriefField",
+        "StructuredSummaryPayload",
         "isConflictOrCheckFinding",
         "isContradictionFinding",
         "isPresentFinding",
         "buildBrief",
         "buildChecklist",
+        "buildDynamicChecklist",
         "buildQuestions",
         "DEFAULT_QUESTIONS_GREETING",
         "formatBriefForCopy",
         "formatChecklistForCopy",
         "formatQuestionsForCopy",
         "getQuestionsGreeting",
+        "DynamicChecklistOptions",
         "buildProjectSummary",
         "formatConfirmedList",
         "formatRoleAwareBudgets",
@@ -1160,6 +1252,7 @@
         "src/engine/aiClient.ts",
         "src/engine/analyze.ts",
         "src/engine/audit.ts",
+        "src/engine/briefSummary.ts",
         "src/engine/generators.ts",
         "src/engine/lexicons.ts",
         "src/engine/summary.ts",
@@ -1170,8 +1263,10 @@
         "src/App.tsx",
         "src/components/NoteChip.tsx",
         "src/engine/__tests__/baseline.test.ts",
+        "src/engine/__tests__/briefSummary.test.ts",
         "src/engine/__tests__/generators.test.ts",
-        "src/engine/__tests__/report.ts"
+        "src/engine/__tests__/report.ts",
+        "src/hooks/__tests__/useSummary.test.ts"
       ]
     },
     {
@@ -1223,6 +1318,7 @@
         "src/engine/__tests__/fuzz.test.ts",
         "src/engine/aiAdapter.ts",
         "src/engine/aiValidation.ts",
+        "src/engine/briefSummary.ts",
         "src/engine/classify.ts",
         "src/engine/conflicts.ts",
         "src/engine/extractors.ts",
@@ -1376,6 +1472,7 @@
         "src/engine/__tests__/hostileLlm.test.ts",
         "src/engine/__tests__/summary.test.ts",
         "src/engine/aiAdapter.ts",
+        "src/engine/aiClient.ts",
         "src/engine/analyze.ts",
         "src/engine/generators.ts",
         "src/engine/index.ts"
@@ -1428,9 +1525,11 @@
         "src/components/SummaryBar.tsx",
         "src/components/statusStyles.ts",
         "src/engine/__tests__/aiAdapter.test.ts",
+        "src/engine/__tests__/briefSummary.test.ts",
         "src/engine/__tests__/conflicts.test.ts",
         "src/engine/__tests__/engine.test.ts",
         "src/engine/__tests__/fuzz.test.ts",
+        "src/engine/__tests__/generators.test.ts",
         "src/engine/__tests__/guard.test.ts",
         "src/engine/__tests__/hostileLlm.test.ts",
         "src/engine/__tests__/metamorphic.test.ts",
@@ -1446,6 +1545,7 @@
         "src/engine/aiValidation.ts",
         "src/engine/analyze.ts",
         "src/engine/audit.ts",
+        "src/engine/briefSummary.ts",
         "src/engine/classify.ts",
         "src/engine/conflicts.ts",
         "src/engine/extractors.ts",
@@ -1456,7 +1556,9 @@
         "src/engine/numbers.ts",
         "src/engine/requiredDecisions.ts",
         "src/engine/samples.ts",
-        "src/engine/summary.ts"
+        "src/engine/summary.ts",
+        "src/hooks/__tests__/useSummary.test.ts",
+        "src/hooks/useSummary.ts"
       ]
     },
     {
@@ -1466,6 +1568,21 @@
       "exports": [],
       "internalImports": [
         "src/hooks/useCopy.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/hooks/__tests__/useSummary.test.ts",
+      "role": "test",
+      "lines": 236,
+      "exports": [],
+      "internalImports": [
+        "src/engine/index.ts",
+        "src/engine/types.ts",
+        "src/hooks/useSummary.ts"
       ],
       "externalImports": [
         "vitest"
@@ -1488,6 +1605,36 @@
       "importedBy": [
         "src/components/CopyButton.tsx",
         "src/hooks/__tests__/useCopy.test.ts"
+      ]
+    },
+    {
+      "filePath": "src/hooks/useSummary.ts",
+      "role": "app-entry",
+      "lines": 342,
+      "exports": [
+        "SummaryStatus",
+        "SummaryOrigin",
+        "SummarySyncContext",
+        "SummaryStateSnapshot",
+        "SUMMARY_DEBOUNCE_MS",
+        "buildPayloadFromContext",
+        "createSummarySyncController",
+        "useSummary"
+      ],
+      "internalImports": [
+        "src/engine/aiClient.ts",
+        "src/engine/briefSummary.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "react"
+      ],
+      "importedBy": [
+        "src/App.tsx",
+        "src/components/BriefTab.tsx",
+        "src/components/ProjectSummaryCard.tsx",
+        "src/components/ResultsView.tsx",
+        "src/hooks/__tests__/useSummary.test.ts"
       ]
     },
     {

@@ -1,18 +1,20 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   analyzeWithFallback,
   buildBrief,
-  buildChecklist,
-  buildProjectSummary,
+  buildDynamicChecklist,
   buildQuestions,
   DEFAULT_QUESTIONS_GREETING,
   getQuestionsGreeting,
+  updateBriefFieldValue,
   type AnalyzeResult,
   type BriefField,
+  type BriefFieldKey,
   type ChecklistItem,
 } from "@/engine/index";
 import { InputView } from "@/components/InputView";
 import { ResultsView } from "@/components/ResultsView";
+import { useSummary } from "@/hooks/useSummary";
 import type { EditableQuestion } from "@/components/QuestionsTab";
 
 export function App() {
@@ -23,8 +25,6 @@ export function App() {
   const [analysisError, setAnalysisError] = useState<string | null>(null);
 
   const [analysis, setAnalysis] = useState<AnalyzeResult | null>(null);
-  const [summaryText, setSummaryText] = useState("");
-  const [initialSummaryText, setInitialSummaryText] = useState("");
   const [briefFields, setBriefFields] = useState<BriefField[]>([]);
   const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
   const [questionsGreeting, setQuestionsGreeting] = useState(
@@ -37,20 +37,47 @@ export function App() {
     window.scrollTo({ top: 0 });
   };
 
+  const initialBriefFieldsRef = useRef<BriefField[]>([]);
+  const editedChecklistIdsRef = useRef<Set<string>>(new Set());
+  const deletedChecklistIdsRef = useRef<Set<string>>(new Set());
+  const [editedBriefKeys, setEditedBriefKeys] = useState<Set<BriefFieldKey>>(
+    () => new Set()
+  );
+
+  const {
+    summaryText,
+    summaryStatus,
+    summaryOrigin,
+    hasPendingBriefChanges,
+    seedInitialSummary,
+    syncWithBrief,
+    setManualSummaryText,
+    regenerateNow,
+    resetSummary,
+  } = useSummary();
+
   const handleRunReview = async () => {
     if (isAnalyzing) return;
     setIsAnalyzing(true);
     setAnalysisError(null);
     try {
       const res = await analyzeWithFallback(inputText);
-      const nextSummary = (
-        res.summary ?? buildProjectSummary(res.findings)
-      ).text;
+      const nextBriefFields = buildBrief(res.findings);
+      const emptyEdited = new Set<BriefFieldKey>();
+
+      initialBriefFieldsRef.current = nextBriefFields;
+      editedChecklistIdsRef.current = new Set();
+      deletedChecklistIdsRef.current = new Set();
+      setEditedBriefKeys(emptyEdited);
+
       setAnalysis(res);
-      setSummaryText(nextSummary);
-      setInitialSummaryText(nextSummary);
-      setBriefFields(buildBrief(res.findings));
-      setChecklistItems(buildChecklist(res.findings));
+      setBriefFields(nextBriefFields);
+      setChecklistItems(
+        buildDynamicChecklist(nextBriefFields, {
+          findings: res.findings,
+          editedBriefKeys: emptyEdited,
+        })
+      );
       setQuestionsGreeting(getQuestionsGreeting(res.findings));
       setQuestions(
         buildQuestions(res.findings, res.unmatchedClauses).map((q) => ({
@@ -61,6 +88,14 @@ export function App() {
       setHasUnsavedEdits(false);
       setView("results");
       scrollToTop();
+
+      seedInitialSummary({
+        fields: nextBriefFields,
+        initialFields: nextBriefFields,
+        editedKeys: emptyEdited,
+        findings: res.findings,
+        supportingContext: inputText,
+      });
     } catch {
       setAnalysisError(
         "Could not complete the review right now. Your pasted request is safe below."
@@ -76,11 +111,14 @@ export function App() {
   };
 
   const handleStartOver = () => {
+    resetSummary();
+    initialBriefFieldsRef.current = [];
+    editedChecklistIdsRef.current = new Set();
+    deletedChecklistIdsRef.current = new Set();
+    setEditedBriefKeys(new Set());
     setInputText("");
     setWasTruncated(false);
     setAnalysis(null);
-    setSummaryText("");
-    setInitialSummaryText("");
     setBriefFields([]);
     setChecklistItems([]);
     setQuestionsGreeting(DEFAULT_QUESTIONS_GREETING);
@@ -92,14 +130,50 @@ export function App() {
 
   const handleUpdateSummaryText = (nextText: string) => {
     setHasUnsavedEdits(true);
-    setSummaryText(nextText);
+    setManualSummaryText(nextText);
+  };
+
+  const handleRegenerateSummary = () => {
+    regenerateNow({
+      fields: briefFields,
+      initialFields: initialBriefFieldsRef.current,
+      editedKeys: editedBriefKeys,
+      findings: analysis?.findings,
+      supportingContext: inputText,
+    });
   };
 
   const handleUpdateBriefField = (key: BriefField["key"], nextValue: string) => {
     setHasUnsavedEdits(true);
-    setBriefFields((prev) =>
-      prev.map((f) => (f.key === key ? { ...f, value: nextValue } : f))
+    const nextEditedKeys = new Set(editedBriefKeys);
+    nextEditedKeys.add(key);
+    setEditedBriefKeys(nextEditedKeys);
+
+    const nextFields = briefFields.map((f) =>
+      f.key === key ? updateBriefFieldValue(f, nextValue) : f
     );
+    setBriefFields(nextFields);
+
+    // Clear deleted flag for this field if user actively re-populated it in Brief
+    deletedChecklistIdsRef.current.delete(`brief-${key}`);
+    setChecklistItems((prev) =>
+      buildDynamicChecklist(nextFields, {
+        findings: analysis?.findings,
+        editedBriefKeys: nextEditedKeys,
+        previousItems: prev,
+        changedBriefKey: key,
+        editedChecklistIds: editedChecklistIdsRef.current,
+        deletedChecklistIds: deletedChecklistIdsRef.current,
+      })
+    );
+
+    syncWithBrief({
+      fields: nextFields,
+      initialFields: initialBriefFieldsRef.current,
+      editedKeys: nextEditedKeys,
+      findings: analysis?.findings,
+      supportingContext: inputText,
+    });
   };
 
   const handleToggleChecklistItem = (id: string) => {
@@ -113,6 +187,7 @@ export function App() {
 
   const handleUpdateChecklistItemText = (id: string, text: string) => {
     setHasUnsavedEdits(true);
+    editedChecklistIdsRef.current.add(id);
     setChecklistItems((prev) =>
       prev.map((item) => (item.id === id ? { ...item, text } : item))
     );
@@ -133,6 +208,7 @@ export function App() {
 
   const handleDeleteChecklistItem = (id: string) => {
     setHasUnsavedEdits(true);
+    deletedChecklistIdsRef.current.add(id);
     setChecklistItems((prev) => prev.filter((item) => item.id !== id));
   };
 
@@ -166,12 +242,16 @@ export function App() {
         text={inputText}
         analysis={analysis}
         summaryText={summaryText}
-        initialSummaryText={initialSummaryText}
+        summaryStatus={summaryStatus}
+        summaryOrigin={summaryOrigin}
+        hasPendingBriefChanges={hasPendingBriefChanges}
         briefFields={briefFields}
+        editedBriefKeys={editedBriefKeys}
         checklistItems={checklistItems}
         questionsGreeting={questionsGreeting}
         questions={questions}
         onUpdateSummaryText={handleUpdateSummaryText}
+        onRegenerateSummary={handleRegenerateSummary}
         onUpdateBriefField={handleUpdateBriefField}
         onToggleChecklistItem={handleToggleChecklistItem}
         onUpdateChecklistItemText={handleUpdateChecklistItemText}

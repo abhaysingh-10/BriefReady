@@ -47,7 +47,7 @@ describe("Privacy, Storage & Secret-Isolation Gate (Gate 5)", () => {
         ).toBe(false);
       }
 
-      // Only aiClient.ts may call fetch("/api/analyze")
+// Only aiClient.ts may call fetch("/api/analyze") or fetch("/api/summarize")
       if (rel !== "engine/aiClient.ts") {
         expect(
           /\bfetch\s*\(/.test(content),

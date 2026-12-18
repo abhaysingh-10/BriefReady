@@ -5,8 +5,10 @@ import { AnimatedTabs, type TabItem } from "@/components/ui/animated-tabs";
 import type {
   AnalyzeResult,
   BriefField,
+  BriefFieldKey,
   ChecklistItem,
 } from "@/engine/types";
+import type { SummaryOrigin, SummaryStatus } from "@/hooks/useSummary";
 import { BriefTab } from "./BriefTab";
 import { ChecklistTab } from "./ChecklistTab";
 import { FindingsTab, type FindingSelection } from "./FindingsTab";
@@ -21,12 +23,16 @@ type ResultsViewProps = {
   text: string;
   analysis: AnalyzeResult;
   summaryText: string;
-  initialSummaryText: string;
+  summaryStatus: SummaryStatus;
+  summaryOrigin: SummaryOrigin;
+  hasPendingBriefChanges: boolean;
   briefFields: BriefField[];
+  editedBriefKeys: ReadonlySet<BriefFieldKey>;
   checklistItems: ChecklistItem[];
   questionsGreeting: string;
   questions: EditableQuestion[];
   onUpdateSummaryText: (nextText: string) => void;
+  onRegenerateSummary: () => void;
   onUpdateBriefField: (key: BriefField["key"], value: string) => void;
   onToggleChecklistItem: (id: string) => void;
   onUpdateChecklistItemText: (id: string, text: string) => void;
@@ -44,12 +50,16 @@ export function ResultsView({
   text,
   analysis,
   summaryText,
-  initialSummaryText,
+  summaryStatus,
+  summaryOrigin,
+  hasPendingBriefChanges,
   briefFields,
+  editedBriefKeys,
   checklistItems,
   questionsGreeting,
   questions,
   onUpdateSummaryText,
+  onRegenerateSummary,
   onUpdateBriefField,
   onToggleChecklistItem,
   onUpdateChecklistItemText,
@@ -206,9 +216,14 @@ export function ResultsView({
               {activeTab === "brief" && (
                 <BriefTab
                   fields={briefFields}
+                  findings={analysis.findings}
+                  editedKeys={editedBriefKeys}
                   summaryText={summaryText}
-                  initialSummaryText={initialSummaryText}
+                  summaryStatus={summaryStatus}
+                  summaryOrigin={summaryOrigin}
+                  hasPendingBriefChanges={hasPendingBriefChanges}
                   onUpdateSummaryText={onUpdateSummaryText}
+                  onRegenerateSummary={onRegenerateSummary}
                   onUpdateField={onUpdateBriefField}
                 />
               )}
