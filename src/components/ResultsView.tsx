@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { BackToTopButton } from "@/components/BackToTopButton";
 import { BrandLogo } from "@/components/BrandLogo";
 import { AnimatedTabs, type TabItem } from "@/components/ui/animated-tabs";
 import type {
@@ -115,13 +116,18 @@ export function ResultsView({
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216] overflow-x-hidden">
-      <header className="border-b border-[#DDAEAD]/60 bg-[#FFFFFF]">
+    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216] overflow-x-clip">
+      <header className="sticky top-0 z-30 border-b border-[#DDAEAD]/60 bg-[#FFFFFF]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#713B4B]">
+          <button
+            type="button"
+            onClick={onEditRequest}
+            aria-label="BriefReady — go to home page"
+            className="shrink-0 inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#713B4B] select-none cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] hover:opacity-85 transition-opacity"
+          >
             <BrandLogo />
             <span>BriefReady</span>
-          </div>
+          </button>
 
           <div className="flex items-center gap-2 sm:gap-3">
             {selection && (
@@ -231,6 +237,7 @@ export function ResultsView({
           </section>
         </div>
       </main>
+      <BackToTopButton />
     </div>
   );
 }

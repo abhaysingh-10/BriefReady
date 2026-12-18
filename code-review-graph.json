@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 71,
+  "moduleCount": 72,
   "modules": [
     {
       "filePath": "api/analyze.ts",
@@ -34,7 +34,7 @@
     {
       "filePath": "src/App.tsx",
       "role": "app-entry",
-      "lines": 196,
+      "lines": 203,
       "exports": [
         "App",
         "default"
@@ -50,6 +50,25 @@
       ],
       "importedBy": [
         "src/main.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/BackToTopButton.tsx",
+      "role": "ui-component",
+      "lines": 59,
+      "exports": [
+        "BackToTopButton"
+      ],
+      "internalImports": [
+        "src/lib/useReducedMotion.ts"
+      ],
+      "externalImports": [
+        "lucide-react",
+        "motion/react",
+        "react"
+      ],
+      "importedBy": [
+        "src/components/ResultsView.tsx"
       ]
     },
     {
@@ -218,7 +237,7 @@
     {
       "filePath": "src/components/InputView.tsx",
       "role": "ui-component",
-      "lines": 471,
+      "lines": 480,
       "exports": [
         "MAX_INPUT_CHARS",
         "MIN_INPUT_CHARS",
@@ -228,7 +247,8 @@
       "internalImports": [
         "src/components/BrandLogo.tsx",
         "src/components/ui/text-generate-effect.tsx",
-        "src/config.ts"
+        "src/config.ts",
+        "src/lib/useReducedMotion.ts"
       ],
       "externalImports": [
         "react"
@@ -351,12 +371,13 @@
     {
       "filePath": "src/components/ResultsView.tsx",
       "role": "ui-component",
-      "lines": 237,
+      "lines": 244,
       "exports": [
         "ResultTabId",
         "ResultsView"
       ],
       "internalImports": [
+        "src/components/BackToTopButton.tsx",
         "src/components/BrandLogo.tsx",
         "src/components/BriefTab.tsx",
         "src/components/ChecklistTab.tsx",
@@ -1471,8 +1492,10 @@
         "react"
       ],
       "importedBy": [
+        "src/components/BackToTopButton.tsx",
         "src/components/BrandLogo.tsx",
         "src/components/FindingsTab.tsx",
+        "src/components/InputView.tsx",
         "src/components/OriginalPanel.tsx",
         "src/components/ui/animated-tabs.tsx",
         "src/components/ui/text-generate-effect.tsx"

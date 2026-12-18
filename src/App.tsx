@@ -33,6 +33,10 @@ export function App() {
   const [questions, setQuestions] = useState<EditableQuestion[]>([]);
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false);
 
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0 });
+  };
+
   const handleRunReview = async () => {
     if (isAnalyzing) return;
     setIsAnalyzing(true);
@@ -53,6 +57,7 @@ export function App() {
       );
       setHasUnsavedEdits(false);
       setView("results");
+      scrollToTop();
     } catch {
       setAnalysisError(
         "Could not complete the review right now. Your pasted request is safe below."
@@ -64,6 +69,7 @@ export function App() {
 
   const handleEditRequest = () => {
     setView("input");
+    scrollToTop();
   };
 
   const handleStartOver = () => {
@@ -78,6 +84,7 @@ export function App() {
     setQuestions([]);
     setHasUnsavedEdits(false);
     setView("input");
+    scrollToTop();
   };
 
   const handleUpdateSummaryText = (nextText: string) => {

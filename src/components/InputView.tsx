@@ -6,6 +6,7 @@ import {
   MAX_INPUT_CHARS,
   MIN_INPUT_CHARS,
 } from "@/config";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 
 export { MAX_INPUT_CHARS, MIN_INPUT_CHARS };
 
@@ -71,6 +72,7 @@ export function InputView({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
   const reviewButtonRef = useRef<HTMLButtonElement | null>(null);
+  const reducedMotion = useReducedMotion();
 
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     const raw = e.target.value;
@@ -116,12 +118,19 @@ export function InputView({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216] overflow-x-hidden">
-      <header className="border-b border-[#DDAEAD]/60 bg-[#FFFFFF]">
+    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216] overflow-x-clip">
+      <header className="sticky top-0 z-30 border-b border-[#DDAEAD]/60 bg-[#FFFFFF]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-4 py-4 sm:px-6 lg:px-8">
           <a
             href="#analyzer"
-            className="shrink-0 inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({
+                top: 0,
+                behavior: reducedMotion ? "auto" : "smooth",
+              });
+            }}
+            className="shrink-0 inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#713B4B] select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
           >
             <BrandLogo />
             <span>BriefReady</span>
@@ -154,7 +163,7 @@ export function InputView({
       </header>
 
       <main className="flex-1">
-        <section id="analyzer" className="mx-auto max-w-6xl px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-10 lg:px-8">
+        <section id="analyzer" className="scroll-mt-24 sm:scroll-mt-20 mx-auto max-w-6xl px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-10 lg:px-8">
           <div className="max-w-4xl space-y-3">
             <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">
               Client Brief Verification
@@ -358,7 +367,7 @@ export function InputView({
         </section>
 
         {/* Substantive Product Breakdown */}
-        <section id="how-it-works" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <section id="how-it-works" className="scroll-mt-24 sm:scroll-mt-20 mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <div className="border-t border-[#DDAEAD]/80 pt-8">
             <div className="flex flex-wrap items-baseline justify-between gap-2 mb-6">
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#221216]">
@@ -403,7 +412,7 @@ export function InputView({
           </div>
         </section>
 
-        <section id="labels" className="mx-auto max-w-6xl px-4 pb-8 sm:px-6 sm:pb-10 lg:px-8">
+        <section id="labels" className="scroll-mt-24 sm:scroll-mt-20 mx-auto max-w-6xl px-4 pb-8 sm:px-6 sm:pb-10 lg:px-8">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="rounded-xl border border-[#A7CBB2] bg-white p-5 border-l-4 border-l-[#3B6B4A] space-y-1.5">
               <p className="text-sm font-bold text-[#1D472B]">Confirmed</p>
@@ -428,7 +437,7 @@ export function InputView({
           </div>
         </section>
 
-        <section id="guard" className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 sm:pb-12 lg:px-8">
+        <section id="guard" className="scroll-mt-24 sm:scroll-mt-20 mx-auto max-w-6xl px-4 pb-10 sm:px-6 sm:pb-12 lg:px-8">
           <div className="rounded-2xl bg-[#713B4B] text-white p-6 sm:p-8 grid gap-6 md:grid-cols-12 md:items-center">
             <div className="md:col-span-7 space-y-2.5">
               <p className="font-mono text-xs uppercase tracking-wider text-[#DDAEAD]">
