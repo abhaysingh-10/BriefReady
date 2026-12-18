@@ -13,7 +13,7 @@ export const NOTE_TEXTS: Record<NoteId, string> = {
 };
 
 export const CORRECTION_TRIGGERS_RE =
-  /\b(?:actually|instead|change\s+that\s+to|make\s+it|scrap\s+that|updated|later\s+(?:they\s+)?said)\b/i;
+  /\b(?:actually|instead|change\s+that\s+to|make\s+it|scrap\s+that|updated|wait|sorry|correction|later\s+(?:on\s+)?(?:(?:they|he|she|we|i|the\s+client)\s+)?(?:said|asked|changed|updated|revised|mentioned|decided|confirmed))\b/i;
 
 export const BUDGET_ROLE_PATTERNS: { pattern: RegExp; role: string }[] = [
   { pattern: /\bfirst\s+payment\b/i, role: "First payment" },
@@ -294,13 +294,17 @@ export function findHedgesInClause(clauseText: string): HedgeMatch[] {
     }
   }
 
-  // C.1 "later" clause hedge (explicitly skip "no later than" / "not later than" for C.5 deadlines)
+  // C.1 "later" clause hedge (explicitly skip "no later than" / "not later than" for C.5 deadlines
+  // and narrative correction cues like "later they said", "later changed", "later updated")
   const laterRe = /\blater\b/gi;
   let lm: RegExpExecArray | null;
   while ((lm = laterRe.exec(clauseText)) !== null) {
     const before = clauseText.slice(Math.max(0, lm.index - 6), lm.index).toLowerCase();
-    const after = clauseText.slice(lm.index + lm[0].length, lm.index + lm[0].length + 6).toLowerCase();
-    if (/(?:no|not)\s+$/.test(before) && /^\s+than\b/.test(after)) {
+    const afterWide = clauseText.slice(lm.index + lm[0].length, lm.index + lm[0].length + 32).toLowerCase();
+    if (/(?:no|not)\s+$/.test(before) && /^\s+than\b/.test(afterWide)) {
+      continue;
+    }
+    if (/^\s+(?:on\s+)?(?:(?:they|he|she|we|i|the\s+client)\s+)?(?:said|asked|changed|updated|revised|mentioned|decided|confirmed)\b/.test(afterWide)) {
       continue;
     }
     matches.push({

@@ -201,21 +201,53 @@ export function detectConflicts(
   let conflictIdx = 1;
   let checkIdx = 1;
 
+  const formatCountWord = (n: number): string => (n === 2 ? "two" : String(n));
+
+  const formatExtraValuesSuffix = (
+    pair: [PresentFinding, PresentFinding],
+    distinctItems: PresentFinding[]
+  ): string => {
+    const shownIds = new Set([pair[0].id, pair[1].id]);
+    const extras = distinctItems
+      .filter((item) => !shownIds.has(item.id))
+      .map((item) => `"${item.quote}"`);
+    return extras.length > 0 ? ` (also ${extras.join(", ")})` : "";
+  };
+
+  const SCHEDULE_BUDGET_ROLES = new Set([
+    "deposit",
+    "advance",
+    "upfront",
+    "milestone",
+    "balance",
+    "first payment",
+    "monthly",
+    "retainer",
+    "rate",
+  ]);
+
   const registerConflict = (
     a: PresentFinding,
     b: PresentFinding,
     category: ConflictFinding["category"],
     reason: string,
-    conflictKind: "value" | "include_exclude"
+    conflictKind: "value" | "include_exclude",
+    extraEntries?: PresentFinding[]
   ) => {
     const [earlier, later] = sortPairChronologically(a, b);
     const id = `c-${conflictIdx++}`;
     const noteIds: NoteId[] = [];
-    if (
-      conflictKind === "value" &&
-      hasCorrectionTriggerBefore(text, earlier.end, later.start)
-    ) {
-      noteIds.push("laterMayBeCorrection");
+    if (conflictKind === "value") {
+      const hasTrigger =
+        hasCorrectionTriggerBefore(text, earlier.end, later.start) ||
+        (extraEntries ?? []).some(
+          (ex) =>
+            ex.start > earlier.end &&
+            hasCorrectionTriggerBefore(text, earlier.end, ex.start)
+        );
+      if (hasTrigger) {
+        noteIds.push("laterMayBeCorrection");
+      }
     }
 
     const conflict: ConflictFinding = {
@@ -257,12 +289,23 @@ export function detectConflicts(
       (e) => e.count !== first.count && !consumedIds.has(e.finding.id)
     );
     if (differing && !consumedIds.has(first.finding.id)) {
+      const distinctEntries: { finding: PresentFinding; count: number }[] = [];
+      for (const e of entries) {
+        if (!distinctEntries.some((u) => u.count === e.count)) {
+          distinctEntries.push(e);
+        }
+      }
+      const extraSuffix = formatExtraValuesSuffix(
+        [first.finding, differing.finding],
+        distinctEntries.map((e) => e.finding)
+      );
       registerConflict(
         first.finding,
         differing.finding,
         "scope",
-        `The client gave two different ${family} counts.`,
-        "value"
+        `The client gave ${formatCountWord(distinctEntries.length)} different ${family} counts${extraSuffix}.`,
+        "value",
+        entries.map((e) => e.finding)
       );
       for (const extra of entries) {
         if (!consumedIds.has(extra.finding.id)) {
@@ -285,12 +328,23 @@ export function detectConflicts(
         !consumedIds.has(d.id)
     );
     if (differing && !consumedIds.has(first.id)) {
+      const distinctDeadlines: PresentFinding[] = [];
+      for (const d of confirmedDeadlines) {
+        if (!distinctDeadlines.some((u) => !datesDiffer(u.value!, d.value!))) {
+          distinctDeadlines.push(d);
+        }
+      }
+      const extraSuffix = formatExtraValuesSuffix(
+        [first, differing],
+        distinctDeadlines
+      );
       registerConflict(
         first,
         differing,
         "deadline",
-        "The client gave two different deadline dates.",
-        "value"
+        `The client gave ${formatCountWord(distinctDeadlines.length)} different deadline dates${extraSuffix}.`,
+        "value",
+        confirmedDeadlines
       );
       for (const extra of confirmedDeadlines) {
         if (!consumedIds.has(extra.id)) {
@@ -300,9 +354,12 @@ export function detectConflicts(
     }
   }
 
-  // C1c: Budget conflicts (two differing Confirmed total budgets without distinct role words)
+  // C1c: Budget conflicts (two differing Confirmed total budgets without distinct payment-schedule role words)
   const confirmedTotalBudgets = presentConfirmed.filter(
-    (f) => f.category === "budget" && f.value && (!f.budgetRole || f.budgetRole === "Total")
+    (f) =>
+      f.category === "budget" &&
+      f.value &&
+      (!f.budgetRole || !SCHEDULE_BUDGET_ROLES.has(f.budgetRole.toLowerCase().trim()))
   );
   if (confirmedTotalBudgets.length >= 2) {
     const first = confirmedTotalBudgets[0];
@@ -313,12 +370,23 @@ export function detectConflicts(
         !consumedIds.has(b.id)
     );
     if (differing && !consumedIds.has(first.id)) {
+      const distinctBudgets: PresentFinding[] = [];
+      for (const b of confirmedTotalBudgets) {
+        if (!distinctBudgets.some((u) => !budgetsDiffer(u.value!, b.value!))) {
+          distinctBudgets.push(b);
+        }
+      }
+      const extraSuffix = formatExtraValuesSuffix(
+        [first, differing],
+        distinctBudgets
+      );
       registerConflict(
         first,
         differing,
         "budget",
-        "The client gave two different budget amounts.",
-        "value"
+        `The client gave ${formatCountWord(distinctBudgets.length)} different budget amounts${extraSuffix}.`,
+        "value",
+        confirmedTotalBudgets
       );
       for (const extra of confirmedTotalBudgets) {
         if (!consumedIds.has(extra.id)) {

@@ -154,9 +154,12 @@ CORE RULES:
    - "negated": explicitly excluded/not wanted ("no blog", "skip login", "leave out hosting", "out of scope").
 2. EXACT VERBATIM QUOTES ONLY:
    - Every "quote", "quoteA", and "quoteB" MUST be copied CHARACTER-FOR-CHARACTER from <CLIENT_MESSAGE>. Never paraphrase or fabricate.
+   - Keep quotes atomic and minimal (no trailing commas/periods, prefer "blog" over "add a blog", split compound lists like "store and members area" into separate findings).
+   - Always extract the core deliverable noun (e.g., "website" even when preceded by "one-page" or "5-page"). Mark bare "store"/"shop" without "online" or "e-commerce" context as "conditional" (unclear), not "firm".
 3. CONTRADICTIONS & TENSIONS:
-   - Put mutually exclusive facts in "conflicts" with label="conflict" (C1 differing counts/dates/budgets, C2 requested & excluded, or incompatible technical constraints). Set "isCorrection": true if words like "actually", "instead", "make it", "change that to", "scrap that" introduce the later statement.
-   - Put single-page tension alongside store/members-area/blog in "conflicts" with label="check".
+   - Put mutually exclusive facts in "conflicts" with label="conflict" (C1 differing counts/dates/budgets, C2 requested & excluded, or incompatible technical constraints). Set "isCorrection": true if words like "actually", "instead", "make it", "change that to", "scrap that", "wait", "sorry", or "later they said" introduce the later statement.
+   - Do NOT also list conflicted quotes as "firm" in "findings". For 3+ competing values in the same category (e.g., "one-page", "5 pages", "12 pages"), report the conflict in "conflicts" and mark any extra competing values "conditional" (unclear) rather than "firm".
+   - Put single-page tension alongside store/members-area/blog in "conflicts" with label="check" ONLY when the page count is not already contradicted.
 4. CATEGORIES (exact keys only):
    deliverable, scope, feature, deadline, budget, content, design, technology, hosting, revisions, definition_of_done, exclusion.
 5. IRRELEVANT CATEGORIES:

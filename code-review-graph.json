@@ -5,7 +5,7 @@
     {
       "filePath": "api/analyze.ts",
       "role": "api",
-      "lines": 711,
+      "lines": 714,
       "exports": [
         "DEFAULT_GROQ_MODEL",
         "resetRateLimitStore",
@@ -538,7 +538,7 @@
     {
       "filePath": "src/engine/__tests__/aiAdapter.test.ts",
       "role": "test",
-      "lines": 433,
+      "lines": 647,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -585,7 +585,7 @@
     {
       "filePath": "src/engine/__tests__/conflicts.test.ts",
       "role": "test",
-      "lines": 166,
+      "lines": 186,
       "exports": [],
       "internalImports": [
         "src/engine/analyze.ts",
@@ -922,7 +922,7 @@
     {
       "filePath": "src/engine/aiAdapter.ts",
       "role": "engine",
-      "lines": 694,
+      "lines": 835,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
@@ -1133,7 +1133,7 @@
     {
       "filePath": "src/engine/conflicts.ts",
       "role": "engine",
-      "lines": 430,
+      "lines": 498,
       "exports": [
         "DetectConflictsResult",
         "detectConflicts",
@@ -1338,7 +1338,7 @@
     {
       "filePath": "src/engine/lexicons.ts",
       "role": "engine",
-      "lines": 414,
+      "lines": 418,
       "exports": [
         "NOTE_TEXTS",
         "CORRECTION_TRIGGERS_RE",

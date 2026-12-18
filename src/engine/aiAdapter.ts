@@ -205,14 +205,42 @@ function spansOverlap(a: Span, b: Span): boolean {
   return a.start >= 0 && b.start >= 0 && a.start < b.end && b.start < a.end;
 }
 
-function conflictsOverlap(a: ConflictFinding, b: ConflictFinding): boolean {
-  if (a.category !== b.category) return false;
+const INCLUDE_EXCLUDE_CATEGORIES = new Set<Category>([
+  "feature",
+  "deliverable",
+  "exclusion",
+]);
+
+function conflictCategoriesCompatible(a: ConflictFinding, b: ConflictFinding): boolean {
+  if (a.category === b.category) return true;
   return (
+    (a.conflictKind === "include_exclude" || b.conflictKind === "include_exclude") &&
+    INCLUDE_EXCLUDE_CATEGORIES.has(a.category) &&
+    INCLUDE_EXCLUDE_CATEGORIES.has(b.category)
+  );
+}
+
+function conflictsOverlap(a: ConflictFinding, b: ConflictFinding): boolean {
+  if (!conflictCategoriesCompatible(a, b)) return false;
+  const bothOverlap =
     (spansOverlap(a.quotes[0].span, b.quotes[0].span) &&
       spansOverlap(a.quotes[1].span, b.quotes[1].span)) ||
     (spansOverlap(a.quotes[0].span, b.quotes[1].span) &&
-      spansOverlap(a.quotes[1].span, b.quotes[0].span))
-  );
+      spansOverlap(a.quotes[1].span, b.quotes[0].span));
+  if (bothOverlap) return true;
+
+  // For same-category value contradictions (3+ competing scope/deadline/budget values),
+  // prevent double-highlighting the same quote across two separate conflict cards.
+  if (
+    a.category === b.category &&
+    a.conflictKind === "value" &&
+    b.conflictKind === "value" &&
+    (a.category === "scope" || a.category === "deadline" || a.category === "budget")
+  ) {
+    return a.quotes.some((qa) => b.quotes.some((qb) => spansOverlap(qa.span, qb.span)));
+  }
+
+  return false;
 }
 
 type AnnotatedAiCandidate = {
@@ -264,6 +292,32 @@ function mergeFindings(
   };
 
   for (const { finding: aiFinding, rawLabel, rawCategory } of aiCandidates) {
+    // Unpack compound AI confirmed findings (e.g. "store and members area") when they
+    // wrap 2+ distinct non-overlapping deterministic findings so cautious/unclear sub-items
+    // (like bare "store") are preserved instead of silently swallowed.
+    if (
+      aiFinding.label === "confirmed" &&
+      aiFinding.start >= 0 &&
+      (aiFinding.category === "feature" || aiFinding.category === "deliverable")
+    ) {
+      const containedRules = ruleFindings
+        .map((rf, index) => ({ rf, index }))
+        .filter(
+          ({ rf, index }) =>
+            !usedRuleIndices.has(index) &&
+            rf.start >= aiFinding.start &&
+            rf.end <= aiFinding.end &&
+            (rf.end - rf.start) < (aiFinding.end - aiFinding.start)
+        );
+      if (containedRules.length >= 2) {
+        for (const { rf, index } of containedRules) {
+          usedRuleIndices.add(index);
+          merged.push(rf);
+        }
+        continue;
+      }
+    }
+
     let matchedRule: { finding: PresentFinding; index: number } | null = null;
 
     for (let i = 0; i < ruleFindings.length; i++) {
@@ -396,9 +450,6 @@ export function buildAnalyzeResultFromAi(
     const ordered: [typeof qA, typeof qB] =
       matchA.span.start <= matchB.span.start ? [qA, qB] : [qB, qA];
 
-    if (matchA.span.start >= 0) takenSpans.push(matchA.span);
-    if (matchB.span.start >= 0) takenSpans.push(matchB.span);
-
     const id = label === "conflict" ? `c-${cIdx++}` : `chk-${chkIdx++}`;
     const conflict: ConflictFinding = {
       id,
@@ -416,6 +467,26 @@ export function buildAnalyzeResultFromAi(
       conflict.noteIds = ["singlePageMayNotFit"];
     }
 
+    // Drop invalid AI conflicts immediately before they claim takenSpans,
+    // suppress real findings, or enter conflictSources / conflictCategories.
+    if (
+      matchA.span.start < 0 ||
+      matchA.span.end <= matchA.span.start ||
+      matchB.span.start < 0 ||
+      matchB.span.end <= matchB.span.start
+    ) {
+      validationDrops.push({
+        finding: conflict,
+        reason:
+          matchA.span.start < 0
+            ? `Unverified conflict quoteA: "${rc.quoteA}"`
+            : `Unverified conflict quoteB: "${rc.quoteB}"`,
+      });
+      continue;
+    }
+
+    takenSpans.push(matchA.span);
+    takenSpans.push(matchB.span);
     aiConflicts.push(conflict);
   }
 
@@ -603,31 +674,95 @@ export function buildAnalyzeResultFromAi(
   const detectedConflicts = withDetectedConflicts.filter(
     (f): f is ConflictFinding => isConflictOrCheckFinding(f)
   );
-  const nonOverlapAiConflicts = aiConflicts.filter(
-    (aiConf) => !detectedConflicts.some((dc) => conflictsOverlap(dc, aiConf))
-  );
+  const detectedContradictions = detectedConflicts.filter(isContradictionFinding);
+  const nonOverlapAiConflicts = aiConflicts.filter((aiConf) => {
+    if (detectedConflicts.some((dc) => conflictsOverlap(dc, aiConf))) {
+      return false;
+    }
+    // Suppress AI tension ("check") cards whose quotes are already in a contradiction
+    if (
+      !isContradictionFinding(aiConf) &&
+      detectedContradictions.some((dc) =>
+        aiConf.quotes.some((qa) => dc.quotes.some((qd) => spansOverlap(qa.span, qd.span)))
+      )
+    ) {
+      return false;
+    }
+    return true;
+  });
 
-  // Any PresentFinding already consumed into or overlapping a kept AI contradiction
-  // must not remain Confirmed/present alongside it (nor double-highlight the conflict span).
+  // Also suppress AI tension cards overlapping kept AI contradictions
   const keptAiContradictions = nonOverlapAiConflicts.filter((c) =>
     isContradictionFinding(c)
   );
-  const filteredWithDetectedConflicts =
-    keptAiContradictions.length === 0
-      ? withDetectedConflicts
-      : withDetectedConflicts.filter((f) => {
-          if (f.label === "missing" || isConflictOrCheckFinding(f)) return true;
-          return !keptAiContradictions.some((aiConf) =>
-            aiConf.quotes.some((q) => spansOverlap({ start: f.start, end: f.end }, q.span))
-          );
-        });
+  const filteredAiConflicts = nonOverlapAiConflicts.filter((aiConf) => {
+    if (isContradictionFinding(aiConf)) return true;
+    return !keptAiContradictions.some((kc) =>
+      aiConf.quotes.some((qa) => kc.quotes.some((qk) => spansOverlap(qa.span, qk.span)))
+    );
+  });
 
-  // Ensure conflict/check IDs remain unique across AI and deterministic detections
+  // Any PresentFinding already consumed into or overlapping a kept AI contradiction
+  // must not remain Confirmed/present alongside it (nor double-highlight the conflict span).
+  // Any non-consumed PresentFinding matched to a deduplicated AI value conflict quote
+  // must also be downgraded to unclear if it was still Confirmed (3-way overlap safety).
+  const droppedAiValueConflictQuotes = aiConflicts
+    .filter(
+      (aiConf) =>
+        isContradictionFinding(aiConf) &&
+        aiConf.conflictKind === "value" &&
+        !nonOverlapAiConflicts.includes(aiConf) &&
+        (aiConf.category === "scope" ||
+          aiConf.category === "deadline" ||
+          aiConf.category === "budget")
+    )
+    .flatMap((aiConf) =>
+      aiConf.quotes
+        .filter((q) => q.span.start >= 0 && q.span.end > q.span.start)
+        .map((q) => ({ category: aiConf.category, span: q.span }))
+    );
+
+  const filteredWithDetectedConflicts = withDetectedConflicts
+    .filter((f) => {
+      if (f.label === "missing" || isConflictOrCheckFinding(f)) return true;
+      if (keptAiContradictions.length === 0) return true;
+      return !keptAiContradictions.some((aiConf) =>
+        aiConf.quotes.some((q) => spansOverlap({ start: f.start, end: f.end }, q.span))
+      );
+    })
+    .map((f) => {
+      if (
+        f.label === "confirmed" &&
+        !isConflictOrCheckFinding(f) &&
+        droppedAiValueConflictQuotes.some(
+          (dq) =>
+            dq.category === f.category &&
+            spansOverlap({ start: f.start, end: f.end }, dq.span)
+        )
+      ) {
+        return {
+          ...f,
+          label: "unclear" as const,
+          value: undefined,
+          note: "Additional conflicting figure stated; confirm with client",
+        };
+      }
+      return f;
+    });
+
+  // Ensure conflict/check IDs remain unique across AI and deterministic detections.
+  // Build a fresh conflictSources map keyed strictly by the NEW deterministic conflict IDs
+  // so an AI conflict can NEVER collide with or inherit a deterministic conflict's sources
+  // (and guard() can NEVER restore unrelated Confirmed findings at the front of the list).
   let mergedConflictIdx = 1;
   let mergedCheckIdx = 1;
-  const dedupedConflictSources = new Map(conflictSources);
+  const aiConflictSet = new Set<ConflictFinding>(filteredAiConflicts);
+  const remappedConflictSources = new Map<
+    string,
+    [PresentFinding, PresentFinding]
+  >();
   const reindexedConflicts = [
-    ...nonOverlapAiConflicts,
+    ...filteredAiConflicts,
     ...filteredWithDetectedConflicts.filter((f): f is ConflictFinding =>
       isConflictOrCheckFinding(f)
     ),
@@ -636,17 +771,23 @@ export function buildAnalyzeResultFromAi(
     const nextId = isTension
       ? `chk-${mergedCheckIdx++}`
       : `c-${mergedConflictIdx++}`;
-    if (nextId !== c.id && dedupedConflictSources.has(c.id)) {
-      const src = dedupedConflictSources.get(c.id)!;
-      dedupedConflictSources.delete(c.id);
-      dedupedConflictSources.set(nextId, src);
+    if (!aiConflictSet.has(c) && conflictSources.has(c.id)) {
+      remappedConflictSources.set(nextId, conflictSources.get(c.id)!);
     }
     return nextId === c.id ? c : { ...c, id: nextId };
   });
 
-  const remainingAfterConflicts = filteredWithDetectedConflicts.filter(
-    (f) => !isConflictOrCheckFinding(f)
-  );
+  // Final safety invariant: no PresentFinding may remain Confirmed if its span overlaps
+  // ANY valid contradiction quote in reindexedConflicts.
+  const allContradictions = reindexedConflicts.filter(isContradictionFinding);
+  const remainingAfterConflicts = filteredWithDetectedConflicts
+    .filter((f) => !isConflictOrCheckFinding(f))
+    .filter((f) => {
+      if (f.label !== "confirmed" || allContradictions.length === 0) return true;
+      return !allContradictions.some((conf) =>
+        conf.quotes.some((q) => spansOverlap({ start: f.start, end: f.end }, q.span))
+      );
+    });
 
   const finalFindings: Finding[] = [
     ...reindexedConflicts,
@@ -654,12 +795,12 @@ export function buildAnalyzeResultFromAi(
   ];
 
   // Step 6: Evidence Guard + residual unmatched audit + summary + counts + hybrid metadata
-  const preGuardCheck = guard(text, finalFindings, dedupedConflictSources);
+  const preGuardCheck = guard(text, finalFindings, remappedConflictSources);
   const residualCandidates = findResidualUnmatchedClauses(text, preGuardCheck.valid);
   const guardResult = guard(
     text,
     finalFindings,
-    dedupedConflictSources,
+    remappedConflictSources,
     residualCandidates
   );
   if (validationDrops.length > 0) {

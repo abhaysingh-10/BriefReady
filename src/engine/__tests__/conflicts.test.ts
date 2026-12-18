@@ -150,6 +150,26 @@ describe("Contradiction Detection (R3-1: C1, C2, C3)", () => {
     const budgetConflict = contradictions.find((c) => c.category === "budget");
     expect(budgetConflict?.quotes.map((q) => q.text)).toEqual(["₹40,000", "₹75,000"]);
     expect(budgetConflict?.noteIds).toContain("laterMayBeCorrection");
+
+    // 3-way scope conflict accurately counts 3 different page counts and names the 3rd quote
+    const scopeConflict = contradictions.find((c) => c.category === "scope");
+    expect(scopeConflict?.reason).toBe('The client gave 3 different page counts (also "12 pages").');
+
+    // Deadline conflict preceded by "wait" attaches laterMayBeCorrection
+    const deadlineConflict = contradictions.find((c) => c.category === "deadline");
+    expect(deadlineConflict?.noteIds).toContain("laterMayBeCorrection");
+  });
+
+  it("does not hedge budget with narrative 'later they said' even without a comma", () => {
+    const res = analyze("Budget ₹40,000 later they said ₹75,000 total.");
+    const contradictions = res.findings.filter(isContradictionFinding);
+    const budgetConflict = contradictions.find((c) => c.category === "budget");
+    expect(budgetConflict).toBeDefined();
+    expect(budgetConflict?.quotes.map((q) => q.text)).toEqual(["₹40,000", "₹75,000"]);
+    expect(budgetConflict?.noteIds).toContain("laterMayBeCorrection");
+    expect(
+      res.findings.filter((f) => f.label === "unclear" && !isContradictionFinding(f))
+    ).toHaveLength(0);
   });
 
   it("produces 0 false conflicts across all original non-contradictory samples", () => {

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildAnalyzeResultFromAi, type RawAiResponse } from "../aiAdapter";
 import { analyzeWithFallback } from "../aiClient";
 import { buildBrief, buildQuestions } from "../generators";
-import { isContradictionFinding } from "../types";
+import { isContradictionFinding, isPresentFinding } from "../types";
 
 describe("Guarded AI Adapter & Offline Fallback", () => {
   afterEach(() => {
@@ -428,5 +428,219 @@ describe("Guarded AI Adapter & Offline Fallback", () => {
     expect(brief.find((b) => b.key === "scope")?.value).toBe("To be confirmed");
     expect(brief.find((b) => b.key === "deadline")?.value).toBe("To be confirmed");
     expect(brief.find((b) => b.key === "budget")?.value).toBe("To be confirmed");
+
+    // Compound AI feature "store and members area" unpacks so bare "store" stays unclear
+    // and "members area" stays confirmed
+    expect(
+      res.findings.some(
+        (f) =>
+          isPresentFinding(f) &&
+          f.label === "unclear" &&
+          f.category === "deliverable" &&
+          f.quote === "store"
+      )
+    ).toBe(true);
+    expect(
+      res.findings.some(
+        (f) =>
+          isPresentFinding(f) &&
+          f.label === "confirmed" &&
+          f.category === "feature" &&
+          f.quote === "members area"
+      )
+    ).toBe(true);
+  });
+
+  it("dedupes cross-category include/exclude conflicts, 3-way partial overlaps, and conflicted tensions", () => {
+    const text =
+      "We need a one-page website for our store and members area. Make it 5 pages with a contact form and no login. Actually make it 12 pages, users must log in, and add a blog.";
+
+    const raw: RawAiResponse = {
+      findings: [
+        {
+          label: "confirmed",
+          category: "feature",
+          quote: "contact form",
+          value: "Contact form",
+          note: "Contact form",
+        },
+        {
+          label: "confirmed",
+          category: "scope",
+          quote: "12 pages",
+          value: "12 pages",
+          note: "12 pages",
+        },
+      ],
+      conflicts: [
+        // Cross-category exclusion vs deterministic feature
+        {
+          label: "conflict",
+          category: "exclusion",
+          quoteA: "no login",
+          quoteB: "users must log in",
+          reason: "Login contradiction",
+        },
+        // Partial 3-way overlap with deterministic ("one-page", "5 pages")
+        {
+          label: "conflict",
+          category: "scope",
+          quoteA: "5 pages",
+          quoteB: "12 pages",
+          reason: "Page count changed again",
+          isCorrection: true,
+        },
+        // Tension check overlapping conflicted "one-page" must be suppressed
+        {
+          label: "check",
+          category: "scope",
+          quoteA: "one-page",
+          quoteB: "members area",
+          reason: "Single page may not fit members area",
+        },
+      ],
+    };
+
+    const res = buildAnalyzeResultFromAi(text, raw);
+    const scopeConflicts = res.findings.filter(
+      (f) => f.label === "unclear" && "quotes" in f && f.category === "scope"
+    );
+    expect(scopeConflicts).toHaveLength(1);
+
+    const tensionChecks = res.findings.filter((f) => f.label === "check");
+    expect(tensionChecks).toHaveLength(0);
+
+    const loginConflicts = res.findings.filter(
+      (f) =>
+        isContradictionFinding(f) &&
+        f.quotes.some((q) => /log\s?in/i.test(q.text))
+    );
+    expect(loginConflicts).toHaveLength(1);
+
+    // "12 pages" must remain unclear, never confirmed
+    expect(
+      res.findings.some(
+        (f) => f.label === "confirmed" && f.category === "scope"
+      )
+    ).toBe(false);
+  });
+
+  it("isolates invalid AI conflicts so they never erase real findings or restore unrelated Confirmed budgets", () => {
+    const text =
+      "We need a one-page website for our store and members area. Make it 5 pages with a contact form and no login. Actually make it 12 pages, users must log in, and add a blog. Deadline is 2027-01-20, wait we need to launch by 2027-03-10. Budget ₹40,000, later they said ₹75,000 total.";
+
+    const raw: RawAiResponse = {
+      findings: [
+        {
+          label: "confirmed",
+          category: "deliverable",
+          quote: "website",
+          value: "Website",
+          note: "Core deliverable",
+        },
+        {
+          label: "confirmed",
+          category: "feature",
+          quote: "members area",
+          value: "Members area",
+          note: "Requested feature",
+        },
+        {
+          label: "confirmed",
+          category: "feature",
+          quote: "contact form",
+          value: "Contact form",
+          note: "Requested feature",
+        },
+        {
+          label: "confirmed",
+          category: "feature",
+          quote: "blog",
+          value: "Blog",
+          note: "Requested feature after correction",
+        },
+        {
+          label: "confirmed",
+          category: "budget",
+          quote: "₹40,000",
+          value: "₹40,000",
+          budgetRole: "Initial",
+          note: "Explicit budget stated",
+        },
+        {
+          label: "confirmed",
+          category: "budget",
+          quote: "₹75,000",
+          value: "₹75,000",
+          budgetRole: "Total",
+          note: "Explicit budget stated",
+        },
+      ],
+      conflicts: [
+        {
+          label: "conflict",
+          category: "feature",
+          quoteA: "no login",
+          quoteB: "users must log in",
+          reason: "Conflicting login requirements",
+          isCorrection: true,
+        },
+        // Invalid because "no login" is already claimed by conflict #1
+        {
+          label: "conflict",
+          category: "feature",
+          quoteA: "members area",
+          quoteB: "no login",
+          reason: "Members area needs login",
+        },
+        {
+          label: "conflict",
+          category: "scope",
+          quoteA: "12 pages",
+          quoteB: "no login",
+          reason: "Invalid pair",
+        },
+      ],
+    };
+
+    const res = buildAnalyzeResultFromAi(text, raw);
+
+    // Invalid AI conflicts are recorded in guard.dropped
+    expect(res.guard.dropped.length).toBeGreaterThanOrEqual(2);
+
+    // Zero budget, deadline, scope, or exclusion findings may leak as Confirmed
+    expect(
+      res.findings.filter(
+        (f) =>
+          f.label === "confirmed" &&
+          (f.category === "budget" ||
+            f.category === "deadline" ||
+            f.category === "scope" ||
+            f.category === "exclusion")
+      )
+    ).toHaveLength(0);
+
+    // Valid findings whose spans touched an invalid AI conflict must survive
+    expect(
+      res.findings.some(
+        (f) =>
+          isPresentFinding(f) &&
+          f.label === "confirmed" &&
+          f.category === "feature" &&
+          f.quote === "members area"
+      )
+    ).toBe(true);
+    expect(
+      res.findings.some(
+        (f) =>
+          isPresentFinding(f) &&
+          f.label === "unclear" &&
+          f.category === "scope" &&
+          f.quote === "12 pages"
+      )
+    ).toBe(true);
+
+    // All 4 contradictions remain distinct
+    expect(res.findings.filter(isContradictionFinding)).toHaveLength(4);
   });
 });
