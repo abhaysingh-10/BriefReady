@@ -26,8 +26,14 @@ pnpm-debug.log*
 !.env.example
 *.local
 
-# Test coverage
+# Test coverage & temporary verification dumps
 coverage/
+verification/
+live-eval.json
+blind-eval.json
+probes.json
+*.tmp
+*.bak
 
 # Editor & OS files
 .DS_Store
