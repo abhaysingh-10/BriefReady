@@ -1,4 +1,4 @@
-import { Cpu, Info, Sparkles } from "lucide-react";
+import { Info } from "lucide-react";
 import { STATUS_CONFIG } from "./statusStyles";
 import {
   isConflictOrCheckFinding,
@@ -23,7 +23,6 @@ function countFindingQuotes(f: Finding): number {
 export function SummaryBar({
   findings,
   guard,
-  mode = "deterministic",
   fallbackReason,
 }: SummaryBarProps) {
   const confirmedCount = findings.filter((f) => f.label === "confirmed").length;
@@ -73,31 +72,9 @@ export function SummaryBar({
             <span className="font-mono tabular-nums">{missingCount}</span>
             <span>Missing</span>
           </span>
-
-          {guard.dropped.length > 0 && (
-            <span className="rounded-md border border-[#E0BE90] bg-[#FBF0E1] px-3 py-1.5 text-xs font-semibold text-[#6B4214]">
-              {guard.dropped.length}{" "}
-              {guard.dropped.length === 1 ? "item" : "items"} removed: could not be verified
-            </span>
-          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold ${
-              mode === "ai"
-                ? "border-conflict-border bg-conflict-subtle text-conflict"
-                : "border-[#DDAEAD] bg-[#F7EEE5]/60 text-[#5A3E46]"
-            }`}
-          >
-            {mode === "ai" ? (
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            <span>{mode === "ai" ? "Groq AI · Guarded" : "Local Rules"}</span>
-          </span>
-
           <span className="rounded-md bg-[#713B4B] px-3 py-1.5 font-mono text-xs font-medium text-[#FAF8F6]">
             {presentValidQuotes} of {totalQuotesChecked} quotes verified
           </span>

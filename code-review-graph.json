@@ -420,7 +420,7 @@
     {
       "filePath": "src/components/SummaryBar.tsx",
       "role": "ui-component",
-      "lines": 123,
+      "lines": 100,
       "exports": [
         "SummaryBar"
       ],
