@@ -227,4 +227,25 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
       }
     });
   });
+
+  describe("F3: Optionality phrases beat vague 'nice'", () => {
+    it("does not emit a design finding for 'would be nice', 'nice to have', or 'nice if'", () => {
+      for (const text of [
+        "Login would be nice but not mandatory",
+        "Blog is nice to have",
+        "Gallery would be nice if possible",
+      ]) {
+        const res = analyze(text);
+        expect(res.findings.filter((f) => f.category === "design" && f.label !== "missing")).toHaveLength(0);
+        expect(res.findings.some((f) => isPresentFinding(f) && f.label === "unclear")).toBe(true);
+      }
+    });
+
+    it("still treats genuine style usage like 'a nice clean website' as design Unclear", () => {
+      const res = analyze("a nice clean website");
+      expect(
+        res.findings.some((f) => f.label === "unclear" && f.category === "design")
+      ).toBe(true);
+    });
+  });
 });

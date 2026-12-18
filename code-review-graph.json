@@ -701,7 +701,7 @@
     {
       "filePath": "src/engine/__tests__/phaseC.test.ts",
       "role": "test",
-      "lines": 231,
+      "lines": 252,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -998,7 +998,7 @@
     {
       "filePath": "src/engine/extractors.ts",
       "role": "engine",
-      "lines": 861,
+      "lines": 875,
       "exports": [
         "RawCandidate",
         "extractDeliverables",
@@ -1163,7 +1163,7 @@
     {
       "filePath": "src/engine/lexicons.ts",
       "role": "engine",
-      "lines": 398,
+      "lines": 399,
       "exports": [
         "NOTE_TEXTS",
         "CORRECTION_TRIGGERS_RE",

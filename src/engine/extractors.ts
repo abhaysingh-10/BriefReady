@@ -821,11 +821,25 @@ export function extractVagueTerms(text: string): RawCandidate[] {
 
   for (const entry of VAGUE_LEXICON) {
     out.push(
-      ...collectMatches(text, entry.pattern, () => ({
-        label: "unclear",
-        category: entry.category,
-        note: entry.note,
-      }))
+      ...collectMatches(text, entry.pattern, (m) => {
+        if (entry.category === "design" && /^nice$/i.test(m[0])) {
+          const before = text.slice(Math.max(0, m.index - 16), m.index).toLowerCase();
+          const after = text
+            .slice(m.index + m[0].length, m.index + m[0].length + 14)
+            .toLowerCase();
+          if (
+            /(?:would|'d|will|'ll)\s+be\s+$/.test(before) ||
+            /^\s+(?:to\s+have|if)\b/.test(after)
+          ) {
+            return null;
+          }
+        }
+        return {
+          label: "unclear",
+          category: entry.category,
+          note: entry.note,
+        };
+      })
     );
   }
 

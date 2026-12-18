@@ -215,6 +215,7 @@ const CLAUSE_HEDGE_PATTERNS: RegExp[] = [
   // C.1: Optionality & priority markers
   /\bnice\s+to\s+have\b/gi,
   /\bwould\s+be\s+nice\b/gi,
+  /\bnice\s+if\b/gi,
   /\bideally\b/gi,
   /\bpreferably\b/gi,
   /\bif\s+possible\b/gi,
