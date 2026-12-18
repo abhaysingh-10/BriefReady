@@ -81,7 +81,12 @@ function collectMatches(
 export function extractDeliverables(text: string): RawCandidate[] {
   const hasPrimaryWeb = PRIMARY_WEB_DELIVERABLE_RE.test(text);
 
-  const specs: { re: RegExp; value: string; featureWhenSecondary?: boolean }[] = [
+  const specs: {
+    re: RegExp;
+    value: string;
+    featureWhenSecondary?: boolean;
+    bareUnclearDeliverable?: boolean;
+  }[] = [
     // e.g., "e-commerce store", "online shop"
     {
       re: /\b(?:e-?commerce|ecommerce|online)\s+(?:store|shop)\b/gi,
@@ -117,12 +122,25 @@ export function extractDeliverables(text: string): RawCandidate[] {
     { re: /\bblog\b/gi, value: "Blog", featureWhenSecondary: true },
     // e.g., "newsletter"
     { re: /\bnewsletter\b/gi, value: "Newsletter", featureWhenSecondary: true },
+    // F6: bare "store" / "shop" without e-commerce/online/app/play qualifier -> deliverable Unclear
+    { re: /\b(?:store|shop)\b/gi, value: "Store", bareUnclearDeliverable: true },
   ];
 
   const out: RawCandidate[] = [];
   for (const spec of specs) {
     out.push(
       ...collectMatches(text, spec.re, (m) => {
+        if (spec.bareUnclearDeliverable) {
+          const before = text.slice(Math.max(0, m.index - 16), m.index).toLowerCase();
+          if (/(?:e-?commerce|ecommerce|online|app|play)\s+$/.test(before)) {
+            return null;
+          }
+          return {
+            label: "unclear",
+            category: "deliverable",
+            note: 'Bare "store"/"shop" without online or physical context',
+          };
+        }
         if (spec.featureWhenSecondary) {
           const prefix = text.slice(Math.max(0, m.index - 20), m.index).toLowerCase();
           const isAdditive = /\b(?:with|add|include|plus|have)\s+(?:a\s+|an\s+|the\s+)?$/.test(prefix);

@@ -133,9 +133,35 @@ export function extractBudgetNumbers(text: string): RawCandidate[] {
     }
   }
 
-  // 2. N1 Digit/decimal + magnitude word in budget context (e.g. "budget is 5 hundred", "budget is 2 lakh", "₹2 lakh", "1.5L", "2 lacs", "3 crore", "$1.5 million")
+  // 2. N1 Digit/decimal + magnitude word in budget context (e.g. "budget is 5 hundred", "budget is 2 lakh", "₹2 lakh", "2 lacs", "3 crore", "$1.5 million")
+  // Note: F6 handles single-letter "L" shorthand ("1.5L", "20L") strictly as Unclear when a cost word is in the same clause.
+  const costWordRe = /\b(?:budget|cost|price|pay|rs|inr)\b|₹/i;
+  const shorthandLRe = /(?:₹\s*|rs\.?\s*|inr\s*)?\b\d[\d,]*(?:\.\d+)?l\b/gi;
+  shorthandLRe.lastIndex = 0;
+  let lm: RegExpExecArray | null;
+  while ((lm = shorthandLRe.exec(text)) !== null) {
+    const start = lm.index;
+    const end = start + lm[0].length;
+    if (out.some((o) => start < o.end && o.start < end)) continue;
+    // Check containing sentence/clause span delimited by ., !, ?, ;, \n, ,
+    let clauseStart = start;
+    while (clauseStart > 0 && !/[.!?\n;,]/.test(text[clauseStart - 1])) clauseStart--;
+    let clauseEnd = end;
+    while (clauseEnd < text.length && !/[.!?\n;,]/.test(text[clauseEnd])) clauseEnd++;
+    const clauseText = text.slice(clauseStart, clauseEnd);
+    if (!costWordRe.test(clauseText)) continue;
+    out.push({
+      label: "unclear",
+      category: "budget",
+      start,
+      end,
+      note: "Shorthand 'L' budget figure requires currency/magnitude clarification",
+      noteIds: ["currencyOrMagnitudeMissing"],
+    });
+  }
+
   const n1BudgetRe = new RegExp(
-    `(?:\\bbudget\\s+(?:is|of|:)\\s*)?((?:${CUR_SYMBOL_RE}\\s*)?\\d[\\d,]*(?:\\.\\d+)?(?:\\s+(?:${MAGNITUDE_ALT})|l\\b)(?:\\s+(?:${CURRENCY_WORDS_ALT}))?)(?=\\s+budget\\b|\\b|\\s*$)`,
+    `(?:\\bbudget\\s+(?:is|of|:)\\s*)?((?:${CUR_SYMBOL_RE}\\s*)?\\d[\\d,]*(?:\\.\\d+)?(?:\\s+(?:${MAGNITUDE_ALT}))(?:\\s+(?:${CURRENCY_WORDS_ALT}))?)(?=\\s+budget\\b|\\b|\\s*$)`,
     "gi"
   );
   n1BudgetRe.lastIndex = 0;
@@ -152,13 +178,9 @@ export function extractBudgetNumbers(text: string): RawCandidate[] {
     const hasCurrency =
       new RegExp(CUR_SYMBOL_RE, "i").test(core) ||
       new RegExp(`\\b(?:${CURRENCY_WORDS_ALT})\\b`, "i").test(core);
-    const isIndianCurrencyMag = /\b(?:lakh|lakhs|lac|lacs|crore|crores)\b|\d+(?:\.\d+)?l\b/i.test(
+    const isIndianCurrencyMag = /\b(?:lakh|lakhs|lac|lacs|crore|crores)\b/i.test(
       core
     );
-    // Avoid matching standalone "1.5L" (e.g. "1.5L bottle") without budget or currency cue
-    if (/\d+(?:\.\d+)?l$/i.test(core) && !hasBudgetPrefix && !hasBudgetSuffix && !hasCurrency) {
-      continue;
-    }
 
     if (!hasBudgetPrefix && !hasBudgetSuffix && !hasCurrency && !isIndianCurrencyMag) {
       continue;

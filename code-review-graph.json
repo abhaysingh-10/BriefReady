@@ -701,7 +701,7 @@
     {
       "filePath": "src/engine/__tests__/phaseC.test.ts",
       "role": "test",
-      "lines": 288,
+      "lines": 320,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -999,7 +999,7 @@
     {
       "filePath": "src/engine/extractors.ts",
       "role": "engine",
-      "lines": 875,
+      "lines": 893,
       "exports": [
         "RawCandidate",
         "extractDeliverables",
@@ -1204,7 +1204,7 @@
     {
       "filePath": "src/engine/numbers.ts",
       "role": "engine",
-      "lines": 339,
+      "lines": 361,
       "exports": [
         "parseNumericMagnitude",
         "parseSpelledNumber",

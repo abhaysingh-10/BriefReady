@@ -108,7 +108,7 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
 
       expect(analyze("Budget is ₹15,000/-.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
       expect(analyze("Budget is Rs15000.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
-      expect(analyze("Budget is 1.5L.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
+      expect(analyze("Budget is 1.5L.").findings.find((f) => f.category === "budget")?.label).toBe("unclear");
       expect(analyze("Budget is Rs 2 lacs.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
       expect(analyze("Budget is 15K INR.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
 
@@ -282,6 +282,38 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
           (f) => f.label === "confirmed" && f.category === "feature" && isPresentFinding(f) && f.value === "Login"
         )
       ).toBe(true);
+    });
+  });
+
+  describe("F6: Ambiguous bare 'store'/'shop' and '1.5L'/'20L' shorthand", () => {
+    it("extracts bare 'store'/'shop' as deliverable Unclear cleanly and preserves 'blog' + 'store' in 'Not only ... but also ...'", () => {
+      const res = analyze("Not only a blog but also a store");
+      expect(res.findings.filter((f) => f.category === "exclusion")).toHaveLength(0);
+      expect(
+        res.findings.some(
+          (f) => f.category === "deliverable" && f.label === "confirmed" && isPresentFinding(f) && f.quote === "blog"
+        )
+      ).toBe(true);
+      expect(
+        res.findings.some(
+          (f) => f.category === "deliverable" && f.label === "unclear" && isPresentFinding(f) && f.quote === "store"
+        )
+      ).toBe(true);
+    });
+
+    it("marks '1.5L'/'20L' with a cost word Unclear (currencyOrMagnitudeMissing) and leaves bare '1.5L bottle' out of budget", () => {
+      for (const costPhrase of ["budget 1.5L", "cost is 20L", "price ₹1.5L"]) {
+        const res = analyze(costPhrase);
+        const budget = res.findings.find((f) => f.category === "budget");
+        expect(budget?.label).toBe("unclear");
+        if (budget && isPresentFinding(budget)) {
+          expect(budget.noteIds).toContain("currencyOrMagnitudeMissing");
+        }
+      }
+
+      const bottle = analyze("1.5L bottle");
+      expect(bottle.findings.find((f) => f.category === "budget")?.label).toBe("missing");
+      expect(bottle.unmatchedClauses?.some((u) => u.quote.includes("1.5L"))).toBe(true);
     });
   });
 });
