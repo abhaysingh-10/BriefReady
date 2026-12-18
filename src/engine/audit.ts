@@ -9,13 +9,22 @@ import {
 } from "./types";
 
 const REQUEST_VERB_PHRASE_RE =
-  /\b(?:need|needs|needed|want|wants|wanted|require|requires|required|looking\s+for|should|must|please(?:\s+also)?\s+(?:add|make|build|create|include|do|handle)|chahiye|चाहिए)\b/iu;
+  /\b(?:need|needs|needed|want|wants|wanted|require|requires|required|looking\s+for|should|must|please(?:\s+also)?\s+(?:add|make|build|create|include|do|handle|sort(?:\s+out)?|arrange|manage|take\s+care\s+of|set\s+up|configure|integrate|fix|address)|chahiye|चाहिए)\b/iu;
 
-const POLITE_FILLER_OR_CONTACT_RE =
-  /^(?:hi|hello|hey|dear|thanks|thank\s+you|regards|best|warm\s+regards|cheers|please\s+(?:feel\s+free|let\s+me\s+know|reach\s+out|call|email|contact)|let\s+me\s+know\s+if\s+you\s+need\s+anything|hope\s+you(?:'re|\s+are)\s+doing)\b/i;
+const SINGLE_POLITE_FILLER_RE =
+  /^\s*(?:(?:hi|hello|hey)(?:\s+(?:there|team|everyone|all|[a-z]{1,20}))?|dear\s+[a-z\s]{1,24}|thanks(?:\s+(?:a\s+lot|so\s+much|in\s+advance|for\s+(?:reading|your\s+time|helping|the\s+help)))?|thank\s+you(?:\s+(?:so\s+much|very\s+much|in\s+advance))?|(?:(?:best|warm)\s+regards|regards|best|sincerely|cheers)(?:\s*,\s*[a-z\s.]{1,24})?|please\s+(?:feel\s+free\s+to\s+(?:reach\s+out|contact|call|email)|let\s+me\s+know(?:\s+if\s+you\s+need\s+(?:anything|anything\s+else|more\s+info|details))?|reach\s+out|call\s+me|email\s+me)|let\s+me\s+know\s+if\s+you\s+need\s+(?:anything|anything\s+else|more\s+info|details)|hope\s+you(?:'re|\s+are)\s+doing(?:\s+well)?)[!.,\s]*$/i;
+
+function isWholeClausePoliteFiller(trimmedClause: string): boolean {
+  if (SINGLE_POLITE_FILLER_RE.test(trimmedClause)) return true;
+  const parts = trimmedClause
+    .split(/\s*,\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return parts.length > 0 && parts.every((p) => SINGLE_POLITE_FILLER_RE.test(p));
+}
 
 const PRICE_OR_TIMING_INQUIRY_RE =
-  /^\s*(?:how\s+(?:much|long)\b[^.!?\n]{0,80}(?:cost|price|budget|take|long|charge)|when\s+(?:can|could|should|will|would)\s+(?:you|we|this)\s+(?:start|begin|finish|deliver|launch)|what\s+(?:is|would|should)\s+(?:the\s+)?(?:cost|price|budget|timeline|turnaround))\b/i;
+  /^\s*(?:(?:hi|hello|hey|thanks|thank\s+you)[,\s]+)*(?:how\s+(?:much|long)\s+(?:will|would|should|could|does|is|are)\s+(?:this|it|that|all\s+this|the\s+project)\s+(?:cost|price|take)(?:\s+(?:and\s+when\s+(?:can|could|should|will|would)\s+(?:you|we)\s+(?:start|begin|finish|deliver|launch)))?|when\s+(?:can|could|should|will|would)\s+(?:you|we|this)\s+(?:start|begin|finish|deliver|launch)|what\s+(?:is|would\s+be|should\s+be)\s+(?:the\s+)?(?:cost|price|budget|timeline|turnaround))\s*[?.!]*\s*$/i;
 
 const STANDALONE_NUMBER_RE = /\d+(?:,\d+)*(?:\.\d+)?/g;
 
@@ -117,7 +126,7 @@ export function findResidualUnmatchedClauses(
     if (!hasUncoveredNumber) {
       if (!hasRequestVerb) continue;
       if (
-        POLITE_FILLER_OR_CONTACT_RE.test(trimmedClause) ||
+        isWholeClausePoliteFiller(trimmedClause) ||
         PRICE_OR_TIMING_INQUIRY_RE.test(trimmedClause)
       ) {
         continue;

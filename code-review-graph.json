@@ -753,7 +753,7 @@
     {
       "filePath": "src/engine/__tests__/phaseE.test.ts",
       "role": "test",
-      "lines": 168,
+      "lines": 184,
       "exports": [],
       "internalImports": [
         "src/engine/analyze.ts",
@@ -952,7 +952,7 @@
     {
       "filePath": "src/engine/audit.ts",
       "role": "engine",
-      "lines": 224,
+      "lines": 233,
       "exports": [
         "findResidualUnmatchedClauses",
         "NumericCoverageAudit",

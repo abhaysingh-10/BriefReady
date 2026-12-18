@@ -164,4 +164,20 @@ describe("Phase E: Residual Clause Audit & Numeric Coverage Audit", () => {
     const crmGap = analyze("Build a 5-page website. We also need custom CRM automation synced to Zendesk.");
     expect(crmGap.unmatchedClauses?.some((u) => u.quote.includes("CRM"))).toBe(true);
   });
+
+  it("H2: anchors polite filler and price/timing inquiry suppression to the whole clause", () => {
+    const appStoreMixed = analyze("Thanks, please also handle the app store thing.");
+    expect(appStoreMixed.unmatchedClauses?.some((u) => /app store/i.test(u.quote))).toBe(true);
+
+    const vendorMixed = analyze("Hi! Please also sort out the vendor thing.");
+    expect(vendorMixed.unmatchedClauses?.some((u) => /vendor/i.test(u.quote))).toBe(true);
+
+    const costPlusRequest = analyze(
+      "How much will it cost, and please also integrate HubSpot CRM?"
+    );
+    expect(costPlusRequest.unmatchedClauses?.some((u) => /HubSpot CRM/i.test(u.quote))).toBe(true);
+
+    expect(analyze("Thanks!").unmatchedClauses ?? []).toEqual([]);
+    expect(analyze("How much will it cost?").unmatchedClauses ?? []).toEqual([]);
+  });
 });
