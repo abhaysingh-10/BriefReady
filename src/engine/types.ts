@@ -119,6 +119,11 @@ export type AnalyzeMeta = {
   mode?: "deterministic" | "ai";
   fallbackReason?: FallbackReason;
   engineDisagreements?: number;
+  aiMoreConfident?: number;
+  rulesMoreConfident?: number;
+  disagreementsByCategory?: Partial<
+    Record<Category, { aiMoreConfident: number; rulesMoreConfident: number }>
+  >;
   aiContribution?: number;
   ruleContribution?: number;
 };

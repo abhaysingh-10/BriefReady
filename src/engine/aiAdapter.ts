@@ -227,11 +227,36 @@ function mergeFindings(
 ): {
   merged: PresentFinding[];
   disagreements: number;
+  aiMoreConfident: number;
+  rulesMoreConfident: number;
+  disagreementsByCategory: Partial<
+    Record<Category, { aiMoreConfident: number; rulesMoreConfident: number }>
+  >;
   ruleContribution: number;
 } {
   const merged: PresentFinding[] = [];
   const usedRuleIndices = new Set<number>();
   let disagreements = 0;
+  let aiMoreConfident = 0;
+  let rulesMoreConfident = 0;
+  const disagreementsByCategory: Partial<
+    Record<Category, { aiMoreConfident: number; rulesMoreConfident: number }>
+  > = {};
+
+  const recordDisagreement = (
+    cat: Category,
+    dir: "aiMoreConfident" | "rulesMoreConfident"
+  ) => {
+    disagreements++;
+    if (dir === "aiMoreConfident") aiMoreConfident++;
+    else rulesMoreConfident++;
+    const bucket = disagreementsByCategory[cat] ?? {
+      aiMoreConfident: 0,
+      rulesMoreConfident: 0,
+    };
+    bucket[dir]++;
+    disagreementsByCategory[cat] = bucket;
+  };
 
   for (const { finding: aiFinding, rawLabel, rawCategory } of aiCandidates) {
     let matchedRule: { finding: PresentFinding; index: number } | null = null;
@@ -250,16 +275,22 @@ function mergeFindings(
       const effectiveAi = applyNegationFlip(aiFinding, clauses);
 
       // Count disagreement if Groq's original label or wanted/exclusion polarity disagreed
-      const hadLocalDowngrade =
-        rawLabel !== effectiveAi.label || rawCategory !== effectiveAi.category;
-      const rulePolarizedMismatch =
-        rawLabel !== ruleFinding.label ||
-        (shouldFlipToExclusion(rawCategory) &&
-          rawCategory !== "exclusion" &&
-          ruleFinding.category === "exclusion");
+      const aiWasDowngradedOrFlipped =
+        rawLabel === "confirmed" &&
+        (effectiveAi.label === "unclear" ||
+          ruleFinding.label === "unclear" ||
+          (shouldFlipToExclusion(rawCategory) &&
+            rawCategory !== "exclusion" &&
+            ruleFinding.category === "exclusion"));
+      const rulesWereMoreConfident =
+        rawLabel === "unclear" &&
+        ruleFinding.label === "confirmed" &&
+        ruleFinding.category !== "exclusion";
 
-      if (hadLocalDowngrade || rulePolarizedMismatch) {
-        disagreements++;
+      if (aiWasDowngradedOrFlipped || rawLabel !== effectiveAi.label || rawCategory !== effectiveAi.category) {
+        recordDisagreement(rawCategory, "aiMoreConfident");
+      } else if (rulesWereMoreConfident) {
+        recordDisagreement(rawCategory, "rulesMoreConfident");
       }
 
       if (effectiveAi.category === "exclusion" || ruleFinding.category === "exclusion") {
@@ -286,7 +317,7 @@ function mergeFindings(
       const changedLocally =
         rawLabel !== flipped.label || rawCategory !== flipped.category;
       if (changedLocally) {
-        disagreements++;
+        recordDisagreement(rawCategory, "aiMoreConfident");
       }
       merged.push(flipped);
     }
@@ -304,7 +335,14 @@ function mergeFindings(
     (rf, i) => !usedRuleIndices.has(i) && isHighPrecisionRuleAddition(rf)
   ).length;
 
-  return { merged, disagreements, ruleContribution };
+  return {
+    merged,
+    disagreements,
+    aiMoreConfident,
+    rulesMoreConfident,
+    disagreementsByCategory,
+    ruleContribution,
+  };
 }
 
 /**
@@ -481,8 +519,14 @@ export function buildAnalyzeResultFromAi(
   }
 
   // Step 3: Merge AI + deterministic findings, apply N2/N3 ambiguity & overlap/dedupe cleanup
-  const { merged: mergedPresent, disagreements, ruleContribution } =
-    mergeFindings(aiCandidates, rulePresentFindings, clauses);
+  const {
+    merged: mergedPresent,
+    disagreements,
+    aiMoreConfident,
+    rulesMoreConfident,
+    disagreementsByCategory,
+    ruleContribution,
+  } = mergeFindings(aiCandidates, rulePresentFindings, clauses);
 
   const verifiedAiFindingCount = aiCandidates.filter(
     (c) => c.finding.start >= 0 && c.finding.end > c.finding.start
@@ -582,6 +626,9 @@ export function buildAnalyzeResultFromAi(
     meta: {
       mode: "ai",
       engineDisagreements: disagreements,
+      aiMoreConfident,
+      rulesMoreConfident,
+      disagreementsByCategory,
       aiContribution,
       ruleContribution,
     },

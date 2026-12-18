@@ -663,5 +663,27 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
         ).toBe("confirmed");
       }
     });
+
+    it("tracks directional disagreement telemetry (aiMoreConfident vs rulesMoreConfident) and category breakdown", () => {
+      const res = buildAnalyzeResultFromAi("Build a website, budget ₹50,000, maybe 5 pages.", {
+        findings: [
+          { label: "unclear", category: "deliverable", quote: "website", note: "AI unsure" },
+          { commitment: "firm", category: "scope", quote: "5 pages", value: "5 pages" },
+          { commitment: "firm", category: "budget", quote: "₹50,000", value: "₹50,000" },
+        ],
+        conflicts: [],
+      });
+      expect(res.meta?.engineDisagreements).toBe(2);
+      expect(res.meta?.aiMoreConfident).toBe(1);
+      expect(res.meta?.rulesMoreConfident).toBe(1);
+      expect(res.meta?.disagreementsByCategory?.scope).toEqual({
+        aiMoreConfident: 1,
+        rulesMoreConfident: 0,
+      });
+      expect(res.meta?.disagreementsByCategory?.deliverable).toEqual({
+        aiMoreConfident: 0,
+        rulesMoreConfident: 1,
+      });
+    });
   });
 });

@@ -671,7 +671,7 @@
     {
       "filePath": "src/engine/__tests__/phaseA.test.ts",
       "role": "test",
-      "lines": 668,
+      "lines": 690,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -765,7 +765,7 @@
     {
       "filePath": "src/engine/__tests__/report.ts",
       "role": "test",
-      "lines": 365,
+      "lines": 462,
       "exports": [],
       "internalImports": [
         "src/engine/guard.ts",
@@ -811,7 +811,7 @@
     {
       "filePath": "src/engine/aiAdapter.ts",
       "role": "engine",
-      "lines": 590,
+      "lines": 637,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
@@ -1336,7 +1336,7 @@
     {
       "filePath": "src/engine/types.ts",
       "role": "engine",
-      "lines": 178,
+      "lines": 183,
       "exports": [
         "Label",
         "Span",

@@ -256,7 +256,7 @@ const syntheticBad: Finding[] = [
 ];
 const guardCheck = guard("Build a website.", syntheticBad);
 
-// Offline AI replay probes to report engine disagreement rate
+// Offline AI replay probes to report engine disagreement rate, direction & category breakdown
 const replayProbes = [
   {
     text: "Need a modern website with about 5 pages by Friday, budget $2,000.",
@@ -281,14 +281,96 @@ const replayProbes = [
       conflicts: [],
     },
   },
+  {
+    text: "Build a website, budget ₹50,000.",
+    raw: {
+      findings: [
+        { label: "unclear" as const, category: "deliverable" as const, quote: "website", note: "AI hesitated" },
+        { commitment: "firm" as const, category: "budget" as const, quote: "₹50,000", value: "₹50,000", note: "Budget" },
+      ],
+      conflicts: [],
+    },
+  },
 ];
 
 let totalAiInputs = 0;
 let totalDisagreements = 0;
+let totalAiMoreConfident = 0;
+let totalRulesMoreConfident = 0;
+const replayDisagreementsByCat: Partial<
+  Record<Category, { aiMoreConfident: number; rulesMoreConfident: number }>
+> = {};
+
 for (const probe of replayProbes) {
   totalAiInputs += probe.raw.findings.length;
   const r = buildAnalyzeResultFromAi(probe.text, probe.raw);
   totalDisagreements += r.meta?.engineDisagreements ?? 0;
+  totalAiMoreConfident += r.meta?.aiMoreConfident ?? 0;
+  totalRulesMoreConfident += r.meta?.rulesMoreConfident ?? 0;
+  for (const [cat, bucket] of Object.entries(r.meta?.disagreementsByCategory ?? {})) {
+    const c = cat as Category;
+    const agg = replayDisagreementsByCat[c] ?? { aiMoreConfident: 0, rulesMoreConfident: 0 };
+    agg.aiMoreConfident += bucket.aiMoreConfident;
+    agg.rulesMoreConfident += bucket.rulesMoreConfident;
+    replayDisagreementsByCat[c] = agg;
+  }
+}
+
+// F8: Corpus N1-N4 ambiguity recall and false-flag audit
+const AMBIGUITY_POS_IDS = new Set([
+  "n1-budget-5-hundred",
+  "n1-budget-2-lakh",
+  "n4-spelled-out-budget",
+  "n2-bare-small-budget",
+  "n3-shared-bare-figure",
+  "heldout-retainer-and-spelled-words",
+]);
+let ambiguityExpectedTotal = 0;
+let ambiguityMatched = 0;
+let ambiguityFalseFlags = 0;
+
+for (const sample of SAMPLE_REQUESTS) {
+  const res = analyze(sample.text);
+  const flaggedAmbiguity = res.findings.filter(
+    (f): f is PresentFinding =>
+      isPresentFinding(f) &&
+      Boolean(f.noteIds?.some((n) => n === "currencyOrMagnitudeMissing" || n === "sharedFigure"))
+  );
+
+  if (AMBIGUITY_POS_IDS.has(sample.id)) {
+    ambiguityExpectedTotal++;
+    const needAmbiguityFlag =
+      sample.id === "n2-bare-small-budget" || sample.id === "n3-shared-bare-figure";
+    if (needAmbiguityFlag) {
+      const expectedNote =
+        sample.id === "n2-bare-small-budget" ? "currencyOrMagnitudeMissing" : "sharedFigure";
+      if (flaggedAmbiguity.some((f) => f.noteIds?.includes(expectedNote))) {
+        ambiguityMatched++;
+      } else {
+        console.error(`[AMBIGUITY MISS] Sample "${sample.id}" missing ${expectedNote}`);
+      }
+    } else {
+      const budgetMatched = sample.expected
+        .filter((e) => e.category === "budget")
+        .every((e) =>
+          res.findings.some(
+            (f) =>
+              f.category === e.category &&
+              f.label === e.label &&
+              (!e.quoteSubstr || (isPresentFinding(f) && f.quote.toLowerCase().includes(e.quoteSubstr.toLowerCase())))
+          )
+        );
+      if (budgetMatched && flaggedAmbiguity.length === 0) {
+        ambiguityMatched++;
+      } else {
+        ambiguityFalseFlags += flaggedAmbiguity.length;
+        console.error(`[AMBIGUITY N1/N4 FAIL] Sample "${sample.id}"`);
+      }
+    }
+  } else if (flaggedAmbiguity.length > 0) {
+    ambiguityFalseFlags += flaggedAmbiguity.length;
+    console.error(`[AMBIGUITY FALSE FLAG] Sample "${sample.id}"`);
+  }
 }
 
 const pct = (num: number, den: number): string =>
@@ -305,6 +387,10 @@ const totalSummaryCount = primary.summaryTotal + heldOut.summaryTotal;
 const totalConflictsCaught = primary.conflictSamplesCaught + heldOut.conflictSamplesCaught;
 const totalConflictSamples = primary.conflictSamplesTotal + heldOut.conflictSamplesTotal;
 const totalFalseConflicts = primary.falseConflicts + heldOut.falseConflicts;
+const heldOutAccPct =
+  heldOut.totalExpectations > 0
+    ? (heldOut.passedExpectations / heldOut.totalExpectations) * 100
+    : 100;
 
 console.log("=== BriefReady Engine Evaluation Report ===");
 console.log(
@@ -316,10 +402,13 @@ console.log(
   `Primary expectations:      ${primary.passedExpectations}/${primary.totalExpectations} (${pct(primary.passedExpectations, primary.totalExpectations)}%)`
 );
 console.log(
-  `Held-out expectations:     ${heldOut.passedExpectations}/${heldOut.totalExpectations} (${pct(heldOut.passedExpectations, heldOut.totalExpectations)}%)`
+  `Held-out expectations:     ${heldOut.passedExpectations}/${heldOut.totalExpectations} (${pct(heldOut.passedExpectations, heldOut.totalExpectations)}%) [gate >= 90%]`
 );
 console.log(
   `False-Confirmed violations:${totalFalseConfirmed}/${totalForbiddenChecks} (${totalForbiddenChecks > 0 ? ((totalFalseConfirmed / totalForbiddenChecks) * 100).toFixed(1) : "0.0"}%)`
+);
+console.log(
+  `Ambiguity (N1-N4) recall:  ${ambiguityMatched}/${ambiguityExpectedTotal} (${pct(ambiguityMatched, ambiguityExpectedTotal)}%), falseFlags=${ambiguityFalseFlags}`
 );
 console.log(
   `Conflicts caught:          ${totalConflictsCaught}/${totalConflictSamples} (${pct(totalConflictsCaught, totalConflictSamples)}%)`
@@ -329,8 +418,12 @@ console.log(`Brief safety invariant:    ${totalBriefSafe}/${totalBriefFields} ($
 console.log(`Summary traceability:      ${totalSummaryTrace}/${totalSummaryCount} (${pct(totalSummaryTrace, totalSummaryCount)}%)`);
 console.log(`Adversarial guard drops:   ${guardCheck.dropped.length}/${syntheticBad.length}`);
 console.log(
-  `AI replay disagreement:    ${totalDisagreements}/${totalAiInputs} (${pct(totalDisagreements, totalAiInputs)}%)`
+  `AI replay disagreement:    ${totalDisagreements}/${totalAiInputs} (${pct(totalDisagreements, totalAiInputs)}%) [AI more confident: ${totalAiMoreConfident}, Rules more confident: ${totalRulesMoreConfident}]`
 );
+const catBreakdown = Object.entries(replayDisagreementsByCat)
+  .map(([c, b]) => `${c}(ai=${b.aiMoreConfident},rules=${b.rulesMoreConfident})`)
+  .join(", ");
+console.log(`AI disagreement by cat:    ${catBreakdown || "none"}`);
 console.log(`Corpus execution time:     ${corpusElapsedMs.toFixed(2)} ms`);
 console.log(`5,000-char worst-case:     ${worstCaseMs.toFixed(2)} ms`);
 
@@ -352,7 +445,11 @@ if (
   totalValidQuotes !== totalQuoted ||
   primary.overlapViolations + heldOut.overlapViolations > 0 ||
   primary.passedExpectations !== primary.totalExpectations ||
+  heldOut.forbiddenViolations > 0 ||
+  heldOutAccPct < 90 ||
   totalFalseConfirmed > 0 ||
+  ambiguityMatched !== ambiguityExpectedTotal ||
+  ambiguityFalseFlags > 0 ||
   totalFalseConflicts > 0 ||
   primary.conflictSamplesCaught !== primary.conflictSamplesTotal ||
   totalBriefSafe !== totalBriefFields ||
