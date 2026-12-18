@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 70,
+  "moduleCount": 71,
   "modules": [
     {
       "filePath": "api/analyze.ts",
@@ -549,7 +549,7 @@
     {
       "filePath": "src/engine/__tests__/fuzz.test.ts",
       "role": "test",
-      "lines": 103,
+      "lines": 109,
       "exports": [],
       "internalImports": [
         "src/engine/analyze.ts",
@@ -701,7 +701,7 @@
     {
       "filePath": "src/engine/__tests__/phaseC.test.ts",
       "role": "test",
-      "lines": 320,
+      "lines": 349,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -954,7 +954,7 @@
     {
       "filePath": "src/engine/classify.ts",
       "role": "engine",
-      "lines": 470,
+      "lines": 440,
       "exports": [
         "hasClauseNegationAt",
         "shouldFlipToExclusion",
@@ -969,6 +969,7 @@
         "src/engine/lexicons.ts",
         "src/engine/numbers.ts",
         "src/engine/preprocess.ts",
+        "src/engine/scopeWindow.ts",
         "src/engine/segment.ts",
         "src/engine/types.ts"
       ],
@@ -1165,7 +1166,7 @@
     {
       "filePath": "src/engine/lexicons.ts",
       "role": "engine",
-      "lines": 399,
+      "lines": 414,
       "exports": [
         "NOTE_TEXTS",
         "CORRECTION_TRIGGERS_RE",
@@ -1187,6 +1188,7 @@
         "NEGATION_PREFIX_TRIGGERS"
       ],
       "internalImports": [
+        "src/engine/scopeWindow.ts",
         "src/engine/types.ts"
       ],
       "externalImports": [],
@@ -1292,9 +1294,28 @@
       ]
     },
     {
+      "filePath": "src/engine/scopeWindow.ts",
+      "role": "engine",
+      "lines": 181,
+      "exports": [
+        "ScopeSegment",
+        "splitScopeSegments",
+        "findContainingScopeSegment",
+        "hasHardSeparatorStrictlyBetween",
+        "isWithinBoundedNegationWindow",
+        "isWithinBoundedHedgeWindow"
+      ],
+      "internalImports": [],
+      "externalImports": [],
+      "importedBy": [
+        "src/engine/classify.ts",
+        "src/engine/lexicons.ts"
+      ]
+    },
+    {
       "filePath": "src/engine/segment.ts",
       "role": "engine",
-      "lines": 185,
+      "lines": 194,
       "exports": [
         "Clause",
         "segmentClauses"

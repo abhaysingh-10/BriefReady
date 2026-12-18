@@ -27,6 +27,9 @@ const RESPONSIBILITY_PREFIX_RE =
 const NEGATION_PREFIX_RE =
   /^(?:no|not|without|except|don't need|do not need|don't want|do not want)\s+/i;
 
+const HEDGE_LIST_PREFIX_RE =
+  /^(?:maybe|perhaps|probably|possibly|i think|i guess|not sure|shayad)\s+/i;
+
 const CONJUNCTION_RIGHT_STARTER_RE =
   /^(?:maybe|perhaps|probably|possibly|roughly|around|about|approximately|i think|i guess|not sure|might|could be|no\b|not\b|don't\b|do not\b|without\b|except\b|i\b|i'll\b|i've\b|we\b|we'll\b|you\b|you'll\b|it\b|there\b|also\b|please\b|need\b|want\b|add\b|include\b|make\b|keep\b|build\b|a\b|an\b|the\b|\d+)/i;
 
@@ -147,9 +150,15 @@ function splitOnConjunctions(
       shouldSplit = !RESPONSIBILITY_PREFIX_RE.test(leftTrimmed);
     } else {
       // Plain " and ": split if it won't break "I'll send X and Y" / "no X and Y"
+      // or sentence-initial hedged list "Maybe 5 pages and a blog" (keep "website with maybe 6 pages and a gallery" splitting cleanly)
+      const leftIsHedgeList =
+        cursor === 0 &&
+        HEDGE_LIST_PREFIX_RE.test(leftTrimmed) &&
+        /^(?:a|an|the)\s+[a-z]+/i.test(rightRest);
       const leftIsCompoundGuard =
         RESPONSIBILITY_PREFIX_RE.test(leftTrimmed) ||
-        NEGATION_PREFIX_RE.test(leftTrimmed);
+        NEGATION_PREFIX_RE.test(leftTrimmed) ||
+        leftIsHedgeList;
       if (!leftIsCompoundGuard && CONJUNCTION_RIGHT_STARTER_RE.test(rightRest)) {
         shouldSplit = true;
       }

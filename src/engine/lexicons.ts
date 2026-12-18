@@ -1,3 +1,7 @@
+import {
+  hasHardSeparatorStrictlyBetween,
+  isWithinBoundedHedgeWindow,
+} from "./scopeWindow";
 import type { Category, NoteId } from "./types";
 
 export const NOTE_TEXTS: Record<NoteId, string> = {
@@ -339,7 +343,18 @@ export function doesHedgeApplyToSpan(
   if (category === "content" && /^(?:later|eventually)$/i.test(h.phrase)) {
     return false;
   }
-  if (h.scope === "clause") return true;
+  if (h.scope === "clause") {
+    if (hasHardSeparatorStrictlyBetween(clauseText, h.start, h.end, localStart, localEnd)) {
+      return false;
+    }
+    return isWithinBoundedHedgeWindow(
+      clauseText,
+      h.start,
+      h.end,
+      localStart,
+      localEnd
+    );
+  }
 
   const beforeGap = clauseText.slice(h.end, localStart);
   const afterGap = clauseText.slice(localEnd, h.start);

@@ -3,7 +3,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { analyze } from "../analyze";
 import { auditNumericCoverage } from "../audit";
-import { findHedgesInClause } from "../lexicons";
+import { doesHedgeApplyToSpan, findHedgesInClause } from "../lexicons";
 import { maskNonProjectText } from "../preprocess";
 import { segmentClauses } from "../segment";
 import { verifySummaryTraceability } from "../summary";
@@ -67,7 +67,7 @@ describe("Phase G.3: Property-Based Fuzzing (fast-check)", () => {
           const numAudit = auditNumericCoverage(text, res);
           expect(numAudit.uncoveredNumbers).toHaveLength(0);
 
-          // 5. No Confirmed finding lies inside a clause-scoped hedge
+          // 5. No Confirmed finding has an applicable hedge inside its scope window
           const clauses = segmentClauses(maskNonProjectText(text));
           for (const f of present) {
             if (f.label !== "confirmed") continue;
@@ -75,8 +75,14 @@ describe("Phase G.3: Property-Based Fuzzing (fast-check)", () => {
               clauses.find((c) => f.start >= c.start && f.end <= c.end) ??
               clauses.find((c) => f.start >= c.start && f.start < c.end);
             if (!containingClause) continue;
-            const clauseHedges = findHedgesInClause(containingClause.text).filter(
-              (h) => h.scope === "clause"
+            const clauseHedges = findHedgesInClause(containingClause.text).filter((h) =>
+              doesHedgeApplyToSpan(
+                h,
+                containingClause.text,
+                f.start - containingClause.start,
+                f.end - containingClause.start,
+                f.category
+              )
             );
             expect(clauseHedges).toHaveLength(0);
           }

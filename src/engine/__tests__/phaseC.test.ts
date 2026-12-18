@@ -316,4 +316,33 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
       expect(bottle.unmatchedClauses?.some((u) => u.quote.includes("1.5L"))).toBe(true);
     });
   });
+
+  describe("F9: Bounded hedge scope for run-on messages", () => {
+    it("confirms website and contact form in heldout-whatsapp-emoji-burst while keeping hedged items Unclear", () => {
+      const msg =
+        "hey bro need website asap 👍 maybe 5 pages contact form n gallery budget around 15k";
+      const res = analyze(msg);
+
+      expect(
+        res.findings.find(
+          (f) => f.category === "deliverable" && isPresentFinding(f) && f.quote === "website"
+        )?.label
+      ).toBe("confirmed");
+      expect(
+        res.findings.find(
+          (f) => f.category === "feature" && isPresentFinding(f) && f.quote === "contact form"
+        )?.label
+      ).toBe("confirmed");
+      expect(res.findings.find((f) => f.category === "deadline")?.label).toBe("unclear");
+      expect(res.findings.find((f) => f.category === "scope")?.label).toBe("unclear");
+      expect(res.findings.find((f) => f.category === "budget")?.label).not.toBe("confirmed");
+    });
+
+    it("still downgrades both items in 'Maybe 5 pages and a blog' (single attached list)", () => {
+      const res = analyze("Maybe 5 pages and a blog");
+      expect(res.findings.filter((f) => f.label === "confirmed")).toHaveLength(0);
+      expect(res.findings.find((f) => f.category === "scope")?.label).toBe("unclear");
+      expect(res.findings.find((f) => f.category === "deliverable")?.label).toBe("unclear");
+    });
+  });
 });

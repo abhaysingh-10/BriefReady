@@ -8,6 +8,11 @@ import {
 } from "./lexicons";
 import { applyNumberAmbiguityChecks } from "./numbers";
 import { maskNonProjectText } from "./preprocess";
+import {
+  findContainingScopeSegment,
+  isWithinBoundedNegationWindow,
+  splitScopeSegments,
+} from "./scopeWindow";
 import { segmentClauses, type Clause } from "./segment";
 import type { Category, PresentFinding } from "./types";
 
@@ -51,49 +56,14 @@ function findContainingClause(clauses: Clause[], start: number, end: number): Cl
   return null;
 }
 
-const NEGATION_SCOPE_HARD_STOP_RE = /[;\r\n!?]|\bbut\b/i;
-
-const NEGATION_SCOPE_PREPOSITION_START_RE =
-  /^(?:by|on|with|using|in|for|at|from|via|before|after|until|within|about|around|during|since|under|over)\b/i;
-
-const NEGATION_SCOPE_BREAKER_RE =
-  /\b(?:need|want|use|using|add|include|have|build|make|create|get|keep|discuss|send|provide|also|plus|will|can|should|would|must|may|might|we|i|you|they|he|she|it|client|then|next)\b/i;
-
-const NEGATION_SCOPE_MONTH_OR_DATE_RE =
-  /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow)\b/i;
-
-function isWithinBoundedNegationScope(between: string): boolean {
-  if (!between.trim()) return true;
-  if (NEGATION_SCOPE_HARD_STOP_RE.test(between)) return false;
-
-  // Scope continues only across comma/or/nor/and-separated short noun phrases (<= 3 content words),
-  // stopping at prepositions, dates, digits/currency, or verbs/clause restarts.
-  const segments = between
-    .trim()
-    .split(/\s*(?:,\s*(?:or|nor|and)\b|,|\b(?:or|nor|and)\b)\s*/i);
-
-  for (const rawSeg of segments) {
-    const seg = rawSeg.trim();
-    if (!seg) continue;
-    if (/\d|[₹$€£]/.test(seg)) return false;
-    if (NEGATION_SCOPE_MONTH_OR_DATE_RE.test(seg)) return false;
-    if (NEGATION_SCOPE_PREPOSITION_START_RE.test(seg)) return false;
-    if (NEGATION_SCOPE_BREAKER_RE.test(seg)) return false;
-
-    const words = seg.split(/\s+/).filter(Boolean);
-    const contentWords =
-      words.length > 0 && /^(?:a|an|the|any)$/i.test(words[0])
-        ? words.slice(1)
-        : words;
-    if (contentWords.length > 3) return false;
-  }
-
-  return true;
-}
-
 function hasActiveNegationBefore(clauseText: string, localStart: number): boolean {
-  // Check from the start of the clause, or after a positive restart like ", we want"
-  const prefix = clauseText.slice(0, localStart);
+  const segments = splitScopeSegments(clauseText);
+  const seg = findContainingScopeSegment(segments, localStart, localStart);
+  const segText = seg ? seg.text : clauseText;
+  const segLocalStart = seg ? localStart - seg.start : localStart;
+
+  // Check from the start of the scope segment, or after a positive restart like ", we want"
+  const prefix = segText.slice(0, segLocalStart);
   const restartMatch = /,\s*(?:we|i|you|just|only|please)\b[^,]*$/i.exec(prefix);
   const effectivePrefix = restartMatch
     ? prefix.slice(restartMatch.index + 1)
@@ -109,7 +79,7 @@ function hasActiveNegationBefore(clauseText: string, localStart: number): boolea
     if (/^skip\b/i.test(m[0]) && SKIP_NON_EXCLUSION_AFTER_RE.test(after)) {
       continue;
     }
-    if (isWithinBoundedNegationScope(after)) {
+    if (isWithinBoundedNegationWindow(after)) {
       return true;
     }
   }
