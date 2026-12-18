@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:report": "tsx src/engine/__tests__/report.ts",
     "graph:update": "tsx scripts/update-review-graph.ts",
-    "graph:check": "tsx scripts/update-review-graph.ts --check"
+    "graph:check": "tsx scripts/update-review-graph.ts --check",
+    "eval:live": "node --env-file-if-exists=.env --import tsx scripts/eval-live.ts"
   },
   "dependencies": {
     "@fontsource/bricolage-grotesque": "^5.3.2",
