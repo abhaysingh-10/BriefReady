@@ -349,10 +349,31 @@ const HOSTING_CUE_RE =
 const TECH_CUE_RE =
   /\b(?:react|next\.?js|node\.?js|node|wordpress|shopify|wix|webflow|squarespace|flutter|django|figma|vue|angular|laravel|typescript|javascript|python|php|ruby|rails|java|swift|kotlin|html|css|tailwind|postgres|mysql|mongo|mongodb|supabase|stripe|razorpay|hubspot|salesforce|airtable|notion|zapier|cms|crm|api|graphql|rest|backend|frontend|database|tech|stack|platform|framework|software|plugin|theme)\b/i;
 
+const OTHER_CATEGORY_CUE_RE =
+  /\b(?:website|site|landing\s+page|web\s+app|mobile\s+app|app|portfolio|dashboard|portal|logo|brochure|poster|video|blog|newsletter|store|shop|crm|cms|login|log\s+in|sign\s*in|sign\s*up|register|registration|booking|appointment|payment|checkout|cart|gallery|search|chat|contact\s+form|dark\s+mode|reviews|analytics|seo|email|content|photos?|copy|text|images?|assets?|revisions?|changes?|edits?|approved?|sign[-\s]?off|lighthouse|wcag|speed|accessible)\b/i;
+
+function hasAnyCategoryCue(quote: string): boolean {
+  if (
+    SCOPE_CUE_RE.test(quote) ||
+    DEADLINE_CUE_RE.test(quote) ||
+    BUDGET_CUE_RE.test(quote) ||
+    HOSTING_CUE_RE.test(quote) ||
+    TECH_CUE_RE.test(quote) ||
+    OTHER_CATEGORY_CUE_RE.test(quote)
+  ) {
+    return true;
+  }
+  return VAGUE_LEXICON.some((v) => {
+    v.pattern.lastIndex = 0;
+    return v.pattern.test(quote);
+  });
+}
+
 /**
  * B.3 Validates whether an extracted quote plausibly belongs to its AI category.
  * If blatantly mismatched (e.g. "$500" under scope, or "Vercel" under technology),
- * re-routes to the obvious category or downgrades to `unclear`.
+ * re-routes to the obvious category, downgrades to `unclear` when another cue exists,
+ * or marks `drop: true` when the quote contains zero cues for any category (F7).
  */
 export function validateCategoryQuoteCompatibility(
   category: Category,
@@ -364,6 +385,7 @@ export function validateCategoryQuoteCompatibility(
   label: "confirmed" | "unclear";
   note: string;
   changed: boolean;
+  drop?: boolean;
 } {
   const isVagueDesign = VAGUE_LEXICON.some((v) => {
     v.pattern.lastIndex = 0;
@@ -391,6 +413,15 @@ export function validateCategoryQuoteCompatibility(
           changed: true,
         };
       }
+      if (!hasAnyCategoryCue(quote)) {
+        return {
+          category,
+          label,
+          note: "Incompatible scope quote contains no cue for any category",
+          changed: true,
+          drop: true,
+        };
+      }
       return {
         category,
         label: "unclear",
@@ -401,6 +432,15 @@ export function validateCategoryQuoteCompatibility(
   }
 
   if (category === "deadline" && !DEADLINE_CUE_RE.test(quote)) {
+    if (!hasAnyCategoryCue(quote)) {
+      return {
+        category,
+        label,
+        note: "Incompatible deadline quote contains no cue for any category",
+        changed: true,
+        drop: true,
+      };
+    }
     return {
       category,
       label: "unclear",
@@ -416,6 +456,15 @@ export function validateCategoryQuoteCompatibility(
         label,
         note: "Re-routed from budget to deadline",
         changed: true,
+      };
+    }
+    if (!hasAnyCategoryCue(quote)) {
+      return {
+        category,
+        label,
+        note: "Incompatible budget quote contains no cue for any category",
+        changed: true,
+        drop: true,
       };
     }
     return {
@@ -443,6 +492,15 @@ export function validateCategoryQuoteCompatibility(
         changed: true,
       };
     }
+    if (!hasAnyCategoryCue(quote)) {
+      return {
+        category,
+        label,
+        note: "Incompatible technology quote contains no cue for any category",
+        changed: true,
+        drop: true,
+      };
+    }
     return {
       category,
       label: "unclear",
@@ -458,6 +516,15 @@ export function validateCategoryQuoteCompatibility(
         label,
         note: "Re-routed from hosting to technology stack",
         changed: true,
+      };
+    }
+    if (!hasAnyCategoryCue(quote)) {
+      return {
+        category,
+        label,
+        note: "Incompatible hosting quote contains no cue for any category",
+        changed: true,
+        drop: true,
       };
     }
     return {

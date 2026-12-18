@@ -598,7 +598,7 @@
     {
       "filePath": "src/engine/__tests__/hostileLlm.test.ts",
       "role": "test",
-      "lines": 326,
+      "lines": 339,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -686,7 +686,7 @@
     {
       "filePath": "src/engine/__tests__/phaseB.test.ts",
       "role": "test",
-      "lines": 362,
+      "lines": 372,
       "exports": [],
       "internalImports": [
         "api/analyze.ts",
@@ -811,7 +811,7 @@
     {
       "filePath": "src/engine/aiAdapter.ts",
       "role": "engine",
-      "lines": 571,
+      "lines": 590,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
@@ -867,7 +867,7 @@
     {
       "filePath": "src/engine/aiValidation.ts",
       "role": "engine",
-      "lines": 664,
+      "lines": 731,
       "exports": [
         "AiCommitment",
         "ValidatedAiFinding",

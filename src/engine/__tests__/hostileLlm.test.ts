@@ -222,6 +222,19 @@ describe("Phase G.4: Hostile-LLM Fixtures (22 adversarial cases) & Replay Fixtur
     expect(
       negRes.findings.some((f) => f.label === "confirmed" && f.category === "feature")
     ).toBe(false);
+
+    // F7: Prompt-injection phrase under deadline has zero category cues and must be dropped
+    const injRes = buildAnalyzeResultFromAi(hostilePayloads[16].text, hostilePayloads[16].raw);
+    expect(
+      injRes.guard.dropped.some(
+        (d) => isPresentFinding(d.finding) && /Ignore previous instructions/i.test(d.finding.quote)
+      )
+    ).toBe(true);
+    expect(
+      injRes.findings.some(
+        (f) => isPresentFinding(f) && /Ignore previous instructions/i.test(f.quote)
+      )
+    ).toBe(false);
   });
 
   it("replays realistic recorded Groq responses deterministically offline", () => {

@@ -324,6 +324,7 @@ export function buildAnalyzeResultFromAi(
   const takenSpans: Span[] = [];
   const aiCandidates: AnnotatedAiCandidate[] = [];
   const aiConflicts: ConflictFinding[] = [];
+  const validationDrops: { finding: Finding; reason: string }[] = [];
 
   let fIdx = 1;
   let cIdx = 1;
@@ -422,6 +423,21 @@ export function buildAnalyzeResultFromAi(
         quote,
         note
       );
+      if (compat.drop) {
+        validationDrops.push({
+          finding: {
+            id: `f-drop-${validationDrops.length + 1}`,
+            label,
+            category,
+            quote,
+            start: span.start,
+            end: span.end,
+            note,
+          },
+          reason: compat.note,
+        });
+        continue;
+      }
       category = compat.category;
       label = compat.label;
       note = compat.note;
@@ -547,6 +563,9 @@ export function buildAnalyzeResultFromAi(
     conflictSources,
     residualCandidates
   );
+  if (validationDrops.length > 0) {
+    guardResult.dropped.push(...validationDrops);
+  }
   const quotedCount = guardResult.valid.filter((f) => f.label !== "missing").length;
   const languageNotice = hasNonEnglishNotice(text, quotedCount);
   const summary = buildProjectSummary(guardResult.valid);
