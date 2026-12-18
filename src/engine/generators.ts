@@ -646,22 +646,62 @@ export function buildQuestions(
   }
 
   if (unmatchedClauses && unmatchedClauses.length > 0) {
+    const MAX_UNMATCHED_QUESTIONS = 5;
+    const MAX_QUOTE_DISPLAY_CHARS = 80;
+
+    const truncateForDisplay = (raw: string): string => {
+      const compact = raw.replace(/\s+/g, " ").trim();
+      if (compact.length <= MAX_QUOTE_DISPLAY_CHARS) return compact;
+      return `${compact.slice(0, MAX_QUOTE_DISPLAY_CHARS - 3).trimEnd()}...`;
+    };
+
     const seenUnmatched = new Set<string>();
-    unmatchedClauses.forEach((u, idx) => {
-      const cleaned = u.quote.trim();
-      if (!cleaned) return;
-      const key = cleaned.toLowerCase();
-      if (seenUnmatched.has(key)) return;
+    const uniqueClauses: { compact: string; display: string }[] = [];
+    for (const u of unmatchedClauses) {
+      const compact = u.quote.replace(/\s+/g, " ").trim();
+      if (!compact) continue;
+      const key = compact.toLowerCase();
+      if (seenUnmatched.has(key)) continue;
       seenUnmatched.add(key);
+      uniqueClauses.push({
+        compact,
+        display: truncateForDisplay(u.quote),
+      });
+    }
+
+    const overflowed = uniqueClauses.length > MAX_UNMATCHED_QUESTIONS;
+    const specificCount = overflowed
+      ? MAX_UNMATCHED_QUESTIONS - 1
+      : uniqueClauses.length;
+
+    for (let i = 0; i < specificCount; i++) {
+      const { compact, display } = uniqueClauses[i];
+      const isSingleNumber = /^\d+(?:[.,]\d+)*$/.test(compact);
+      const isOnlyNumbers = /^[\d\s.,]+$/.test(compact);
+      const text = isSingleNumber
+        ? `What does '${display}' refer to?`
+        : isOnlyNumbers
+          ? `What do '${display}' refer to?`
+          : `Could you clarify what you mean by "${display}"?`;
 
       questions.push({
-        id: `q-unmatched-${idx + 1}`,
+        id: `q-unmatched-${i + 1}`,
         category: "scope",
-        text: `Could you clarify what you mean by "${cleaned}"?`,
-        priority: cleaned.length > 60 ? "later" : "next",
-        triggeredBy: `unmatched-${idx + 1}`,
+        text,
+        priority: compact.length > 60 ? "later" : "next",
+        triggeredBy: `unmatched-${i + 1}`,
       });
-    });
+    }
+
+    if (overflowed) {
+      questions.push({
+        id: `q-unmatched-${MAX_UNMATCHED_QUESTIONS}`,
+        category: "scope",
+        text: "Could you clarify the remaining unspecified requests or figures you mentioned?",
+        priority: "later",
+        triggeredBy: "unmatched-overflow",
+      });
+    }
   }
 
   return questions.sort(

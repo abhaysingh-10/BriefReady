@@ -732,7 +732,7 @@
     {
       "filePath": "src/engine/__tests__/phaseE.test.ts",
       "role": "test",
-      "lines": 79,
+      "lines": 128,
       "exports": [],
       "internalImports": [
         "src/engine/analyze.ts",
@@ -1031,7 +1031,7 @@
     {
       "filePath": "src/engine/generators.ts",
       "role": "engine",
-      "lines": 722,
+      "lines": 762,
       "exports": [
         "buildBrief",
         "formatBriefForCopy",

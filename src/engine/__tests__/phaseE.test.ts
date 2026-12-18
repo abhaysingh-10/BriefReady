@@ -75,4 +75,53 @@ describe("Phase E: Residual Clause Audit & Numeric Coverage Audit", () => {
     expect(audit.uncoveredNumbers).toEqual([]);
     expect(res.unmatchedClauses?.some((u) => u.quote.includes("42"))).toBe(true);
   });
+
+  it("truncates unmatched quotes <=80 chars, formats orphan numbers cleanly, caps at 5, and ignores plain filler without verbs/numbers", () => {
+    const longFiller = `Please also handle ${"enterprise ".repeat(12)}integrations cleanly.`;
+    const longRes = analyze(longFiller);
+    expect(longRes.unmatchedClauses).toHaveLength(1);
+    // Stored span stays verbatim
+    const stored = longRes.unmatchedClauses![0];
+    expect(longFiller.slice(stored.start, stored.end)).toBe(stored.quote);
+    expect(stored.quote.length).toBeGreaterThan(80);
+    const longQs = buildQuestions(longRes.findings, longRes.unmatchedClauses).filter((q) =>
+      q.id.startsWith("q-unmatched-")
+    );
+    expect(longQs).toHaveLength(1);
+    expect(longQs[0].text.length).toBeLessThan(200);
+    const quotedMatch = /"([^"]+)"/.exec(longQs[0].text);
+    expect(quotedMatch?.[1].length).toBeLessThanOrEqual(80);
+    expect(quotedMatch?.[1].endsWith("...")).toBe(true);
+
+    // Orphan number short template
+    const numRes = analyze("Build a website, 5.");
+    const numQs = buildQuestions(numRes.findings, numRes.unmatchedClauses).filter((q) =>
+      q.id.startsWith("q-unmatched-")
+    );
+    expect(numQs).toHaveLength(1);
+    expect(numQs[0].text).toBe("What does '5' refer to?");
+
+    // Capping >5 unmatched clauses into 4 specific + 1 merged remainder
+    const many = Array.from({ length: 8 }, (_, i) => `We need module_${i + 1}.`).join(" ");
+    const manyRes = analyze(many);
+    const manyQs = buildQuestions(manyRes.findings, manyRes.unmatchedClauses).filter((q) =>
+      q.id.startsWith("q-unmatched-")
+    );
+    expect(manyQs).toHaveLength(5);
+    expect(manyQs[4].text).toContain("remaining");
+
+    // Pathological "5 ".repeat(2500)
+    const pathoRes = analyze("5 ".repeat(2500));
+    const pathoUnmatchedQs = buildQuestions(pathoRes.findings, pathoRes.unmatchedClauses).filter(
+      (q) => q.id.startsWith("q-unmatched-")
+    );
+    expect(pathoUnmatchedQs.length).toBeLessThanOrEqual(5);
+    for (const q of pathoUnmatchedQs) {
+      expect(q.text.length).toBeLessThan(200);
+    }
+
+    // Clauses with no request verb and no number produce zero unmatchedClauses
+    const plainRes = analyze("Hello team, nice weather today.");
+    expect(plainRes.unmatchedClauses).toHaveLength(0);
+  });
 });
