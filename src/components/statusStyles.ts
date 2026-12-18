@@ -44,13 +44,6 @@ export const STATUS_CONFIG: Record<
     accentBorderClass: "border-[#A65F70]",
     markClass: "",
   },
-  conflict: {
-    label: "Conflict",
-    pillClass: "bg-conflict-subtle text-conflict border-conflict-border",
-    accentBorderClass: "border-conflict-border",
-    markClass:
-      "bg-conflict-subtle text-[#331461] underline decoration-conflict decoration-double decoration-2 underline-offset-4 hover:bg-[#E5D7FA]",
-  },
   check: {
     label: "Check this",
     pillClass: "bg-warning-subtle text-warning border-warning-border border-dashed",

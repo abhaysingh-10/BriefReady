@@ -15,7 +15,7 @@ import {
   resolveOverlaps,
   shouldFlipToExclusion,
 } from "./classify";
-import { detectConflicts } from "./conflicts";
+import { resolveUnclearAndConflicts } from "./conflicts";
 import { guard } from "./guard";
 import { hasNonEnglishNotice } from "./language";
 import { VAGUE_LEXICON, doesHedgeApplyToSpan, findHedgesInClause } from "./lexicons";
@@ -23,13 +23,15 @@ import { applyNumberAmbiguityChecks } from "./numbers";
 import { buildMissingFindings } from "./requiredDecisions";
 import { segmentClauses } from "./segment";
 import { buildProjectSummary } from "./summary";
-import type {
-  AnalyzeResult,
-  Category,
-  ConflictFinding,
-  Finding,
-  PresentFinding,
-  Span,
+import {
+  isConflictOrCheckFinding,
+  isContradictionFinding,
+  type AnalyzeResult,
+  type Category,
+  type ConflictFinding,
+  type Finding,
+  type PresentFinding,
+  type Span,
 } from "./types";
 
 export type RawAiFinding = {
@@ -388,7 +390,7 @@ export function buildAnalyzeResultFromAi(
     const id = label === "conflict" ? `c-${cIdx++}` : `chk-${chkIdx++}`;
     const conflict: ConflictFinding = {
       id,
-      label,
+      label: label === "conflict" ? "unclear" : "check",
       category: rc.category,
       quotes: ordered,
       reason: rc.reason,
@@ -415,7 +417,7 @@ export function buildAnalyzeResultFromAi(
     if (span.start >= 0) {
       const coveredByConflict = aiConflicts.some(
         (c) =>
-          c.label === "conflict" &&
+          isContradictionFinding(c) &&
           c.quotes.some(
             (q) => span.start < q.span.end && q.span.start < span.end
           )
@@ -581,13 +583,13 @@ export function buildAnalyzeResultFromAi(
 
   // Step 5: Run deterministic conflict detection across merged findings + dedupe against AI conflicts
   const combinedBeforeConflicts: Finding[] = [...resolvedPresent, ...missing];
-  const { findings: withDetectedConflicts, conflictSources } = detectConflicts(
+  const { findings: withDetectedConflicts, conflictSources } = resolveUnclearAndConflicts(
     combinedBeforeConflicts,
     text
   );
 
   const detectedConflicts = withDetectedConflicts.filter(
-    (f): f is ConflictFinding => f.label === "conflict" || f.label === "check"
+    (f): f is ConflictFinding => isConflictOrCheckFinding(f)
   );
   const nonOverlapAiConflicts = aiConflicts.filter(
     (aiConf) => !detectedConflicts.some((dc) => conflictsOverlap(dc, aiConf))

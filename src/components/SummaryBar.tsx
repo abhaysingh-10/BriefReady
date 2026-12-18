@@ -1,6 +1,11 @@
 import { Cpu, Info, Sparkles } from "lucide-react";
 import { STATUS_CONFIG } from "./statusStyles";
-import type { Finding, GuardResult } from "@/engine/types";
+import {
+  isConflictOrCheckFinding,
+  isContradictionFinding,
+  type Finding,
+  type GuardResult,
+} from "@/engine/types";
 
 type SummaryBarProps = {
   findings: Finding[];
@@ -11,7 +16,7 @@ type SummaryBarProps = {
 
 function countFindingQuotes(f: Finding): number {
   if (f.label === "missing") return 0;
-  if (f.label === "conflict" || f.label === "check") return f.quotes.length;
+  if (isConflictOrCheckFinding(f)) return f.quotes.length;
   return f.quotes ? f.quotes.length : 1;
 }
 
@@ -26,7 +31,7 @@ export function SummaryBar({
     (f) => f.label === "unclear" || f.label === "check"
   ).length;
   const missingCount = findings.filter((f) => f.label === "missing").length;
-  const conflictCount = findings.filter((f) => f.label === "conflict").length;
+  const conflictCount = findings.filter(isContradictionFinding).length;
 
   let presentValidQuotes = 0;
   for (const f of findings) {
@@ -67,17 +72,6 @@ export function SummaryBar({
           >
             <span className="font-mono tabular-nums">{missingCount}</span>
             <span>Missing</span>
-          </span>
-
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 font-semibold ${
-              conflictCount > 0
-                ? STATUS_CONFIG.conflict.pillClass
-                : "border-[#DDAEAD]/60 bg-[#F7EEE5]/40 text-[#5A3E46]"
-            }`}
-          >
-            <span className="font-mono tabular-nums">{conflictCount}</span>
-            <span>Conflict</span>
           </span>
 
           {guard.dropped.length > 0 && (

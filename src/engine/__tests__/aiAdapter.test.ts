@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildAnalyzeResultFromAi, type RawAiResponse } from "../aiAdapter";
 import { analyzeWithFallback } from "../aiClient";
 import { buildBrief, buildQuestions } from "../generators";
+import { isContradictionFinding } from "../types";
 
 describe("Guarded AI Adapter & Offline Fallback", () => {
   afterEach(() => {
@@ -96,7 +97,7 @@ describe("Guarded AI Adapter & Offline Fallback", () => {
     expect(res.findings.some((f) => f.category === "budget" && f.label === "confirmed")).toBe(
       false
     );
-    expect(res.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+    expect(res.findings.filter(isContradictionFinding)).toHaveLength(0);
 
     const brief = buildBrief(res.findings);
     expect(brief.find((b) => b.key === "budget")?.value).toBe("To be confirmed");

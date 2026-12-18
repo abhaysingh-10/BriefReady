@@ -129,10 +129,10 @@ export function QuestionsTab({
                                 <span
                                   className={cn(
                                     "inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold",
-                                    STATUS_CONFIG[q.kind].pillClass
+                                    STATUS_CONFIG[q.kind === "conflict" ? "unclear" : q.kind].pillClass
                                   )}
                                 >
-                                  {STATUS_CONFIG[q.kind].label}
+                                  {STATUS_CONFIG[q.kind === "conflict" ? "unclear" : q.kind].label}
                                 </span>
                               )}
                             </div>

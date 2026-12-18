@@ -126,7 +126,7 @@ describe("Evidence Guard", () => {
 
     const validConflict: Finding = {
       id: "c-1",
-      label: "conflict",
+      label: "unclear",
       category: "scope",
       quotes: [
         { span: { start: s1, end: e1 }, text: "5 page" },
@@ -134,6 +134,7 @@ describe("Evidence Guard", () => {
       ],
       reason: "Conflicting scope counts",
       sourceIds: ["f-1", "f-2"],
+      conflictKind: "value",
     };
 
     const goodRes = guard(conflictText, [validConflict]);

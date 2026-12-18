@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyzeWithGroqServer, wrapUntrustedClientMessage } from "../../../api/analyze";
 import { buildAnalyzeResultFromAi } from "../aiAdapter";
+import { isPresentFinding } from "../types";
 import {
   findBestVerbatimSpanNormalized,
   validateCategoryQuoteCompatibility,
@@ -94,7 +95,7 @@ describe("Phase B: AI Path Hardening", () => {
         (f) => f.category === "deliverable" && f.label === "confirmed"
       );
       expect(deliv).toBeDefined();
-      if (deliv && (deliv.label === "confirmed" || deliv.label === "unclear")) {
+      if (deliv && isPresentFinding(deliv)) {
         expect(deliv.quote).toBe("\u201CNorthstar \u2014 Client\u2019s   Hub\u201D");
         expect(text.slice(deliv.start, deliv.end)).toBe(deliv.quote);
       }

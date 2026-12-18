@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { analyze } from "../analyze";
 import { SAMPLE_REQUESTS } from "../samples";
-import { isPresentFinding, type PresentFinding } from "../types";
+import {
+  isContradictionFinding,
+  isPresentFinding,
+  type PresentFinding,
+} from "../types";
 
 describe("Deterministic analysis engine", () => {
   it("achieves 100% quote integrity and zero overlaps across all samples", () => {
@@ -9,10 +13,7 @@ describe("Deterministic analysis engine", () => {
       const result = analyze(sample.text);
       expect(result.guard.dropped).toHaveLength(0);
 
-      const present = result.findings.filter(
-        (f): f is PresentFinding =>
-          f.label === "confirmed" || f.label === "unclear"
-      );
+      const present = result.findings.filter(isPresentFinding);
       for (let i = 0; i < present.length; i++) {
         const f = present[i];
         expect(sample.text.slice(f.start, f.end)).toBe(f.quote);
@@ -29,6 +30,7 @@ describe("Deterministic analysis engine", () => {
         for (const exp of sample.expected) {
           const matched = result.findings.some((f) => {
             if (f.category !== exp.category || f.label !== exp.label) return false;
+            if (exp.isContradiction && !isContradictionFinding(f)) return false;
             if (!exp.quoteSubstr || f.label === "missing") return true;
             if (isPresentFinding(f)) {
               return f.quote.toLowerCase().includes(exp.quoteSubstr.toLowerCase());
@@ -64,8 +66,7 @@ describe("Deterministic analysis engine", () => {
     const scope = res.findings.find((f) => f.category === "scope");
     const blog = res.findings.find(
       (f): f is PresentFinding =>
-        (f.label === "confirmed" || f.label === "unclear") &&
-        f.quote.toLowerCase().includes("blog")
+        isPresentFinding(f) && f.quote.toLowerCase().includes("blog")
     );
     const budget = res.findings.find((f) => f.category === "budget");
     expect(scope?.label).toBe("unclear");
@@ -129,7 +130,7 @@ describe("Deterministic analysis engine", () => {
     const longRes = analyze(longText);
     expect(longRes.guard.dropped).toHaveLength(0);
     for (const f of longRes.findings) {
-      if (f.label === "confirmed" || f.label === "unclear") {
+      if (isPresentFinding(f)) {
         expect(longText.slice(f.start, f.end)).toBe(f.quote);
       }
     }

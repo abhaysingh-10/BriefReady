@@ -1,46 +1,46 @@
 import { describe, expect, it } from "vitest";
 import { analyze } from "../analyze";
 import { SAMPLE_REQUESTS } from "../samples";
+import { isContradictionFinding } from "../types";
 
 describe("Contradiction Detection (R3-1: C1, C2, C3)", () => {
-  it("flags C1 scope conflict with correction note and updates counts", () => {
+  it("flags C1 scope conflict with correction note under unclear label and updates counts", () => {
     const res = analyze("I need a 5 page website. Actually make it 12 pages.");
     expect(res.guard.dropped).toHaveLength(0);
 
-    const conflicts = res.findings.filter((f) => f.label === "conflict");
+    const conflicts = res.findings.filter(isContradictionFinding);
     expect(conflicts).toHaveLength(1);
 
     const c = conflicts[0];
-    if (c.label === "conflict") {
-      expect(c.category).toBe("scope");
-      expect(c.quotes[0].text).toBe("5 page");
-      expect(c.quotes[1].text).toBe("12 pages");
-      expect(c.noteIds).toContain("laterMayBeCorrection");
-    }
+    expect(c.label).toBe("unclear");
+    expect(c.category).toBe("scope");
+    expect(c.quotes[0].text).toBe("5 page");
+    expect(c.quotes[1].text).toBe("12 pages");
+    expect(c.noteIds).toContain("laterMayBeCorrection");
 
     expect(res.counts?.conflict).toBe(1);
     expect(res.counts?.confirmed).toBe(1); // only "website" remains Confirmed
     expect(res.counts?.quotesVerified).toBe(3); // "website" + 2 conflict quotes
   });
 
-  it("flags C1 deadline conflict across different dates", () => {
+  it("flags C1 deadline conflict across different dates under unclear label", () => {
     const res = analyze("Need it by 20 January. Launch must be by 5 January.");
-    const conflicts = res.findings.filter((f) => f.label === "conflict");
+    const conflicts = res.findings.filter(isContradictionFinding);
     expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].label).toBe("unclear");
     expect(conflicts[0].category).toBe("deadline");
   });
 
-  it("flags C1 budget conflict across competing total figures", () => {
+  it("flags C1 budget conflict across competing total figures under unclear label", () => {
     const res = analyze("Budget is ₹45,000. Actually budget is ₹60,000.");
-    const conflicts = res.findings.filter((f) => f.label === "conflict");
+    const conflicts = res.findings.filter(isContradictionFinding);
     expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].label).toBe("unclear");
     expect(conflicts[0].category).toBe("budget");
-    if (conflicts[0].label === "conflict") {
-      expect(conflicts[0].noteIds).toContain("laterMayBeCorrection");
-    }
+    expect(conflicts[0].noteIds).toContain("laterMayBeCorrection");
   });
 
-  it("recognizes login (D7) & members area (D9) and flags C2 include vs exclude", () => {
+  it("recognizes login (D7) & members area (D9) and flags C2 include vs exclude under unclear label", () => {
     const loginRes = analyze("Users must be able to log in.");
     expect(
       loginRes.findings.some(
@@ -49,12 +49,13 @@ describe("Contradiction Detection (R3-1: C1, C2, C3)", () => {
     ).toBe(true);
 
     const c2Res = analyze("No login. Users must be able to log in.");
-    const conflicts = c2Res.findings.filter((f) => f.label === "conflict");
+    const conflicts = c2Res.findings.filter(isContradictionFinding);
     expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].label).toBe("unclear");
     expect(conflicts[0].category).toBe("feature");
 
     const nonMatch = analyze("No blog. Users must be able to log in.");
-    expect(nonMatch.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+    expect(nonMatch.findings.filter(isContradictionFinding)).toHaveLength(0);
   });
 
   it("flags C3 'Check this' for one-page site with shop/members area, not with sections", () => {
@@ -62,30 +63,30 @@ describe("Contradiction Detection (R3-1: C1, C2, C3)", () => {
       "Just a simple one-page site with an online shop and a members area."
     );
     const checks = tension.findings.filter((f) => f.label === "check");
-    const conflicts = tension.findings.filter((f) => f.label === "conflict");
+    const conflicts = tension.findings.filter(isContradictionFinding);
     expect(checks).toHaveLength(1);
     expect(conflicts).toHaveLength(0);
     expect(tension.counts?.unclear).toBeGreaterThanOrEqual(1);
 
     const sectionsOk = analyze("One page site with 5 sections.");
     expect(sectionsOk.findings.filter((f) => f.label === "check")).toHaveLength(0);
-    expect(sectionsOk.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+    expect(sectionsOk.findings.filter(isContradictionFinding)).toHaveLength(0);
   });
 
   it("never flags any PRD 4.1 must-not-flag cases", () => {
     // 1. Repeated identical date
     const repeatDate = analyze("Launch by 20 January. We need it live by 20 January.");
-    expect(repeatDate.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+    expect(repeatDate.findings.filter(isContradictionFinding)).toHaveLength(0);
     expect(
       repeatDate.findings.filter((f) => f.label === "confirmed" && f.category === "deadline")
     ).toHaveLength(1);
 
     // 2. Range wording across clauses ("up to")
     const rangeUpTo = analyze("Budget is ₹45,000. We can go up to ₹80,000.");
-    expect(rangeUpTo.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+    expect(rangeUpTo.findings.filter(isContradictionFinding)).toHaveLength(0);
     const budget = rangeUpTo.findings.find((f) => f.category === "budget");
     expect(budget?.label).toBe("unclear");
-    if (budget && budget.label === "unclear") {
+    if (budget && budget.label === "unclear" && !isContradictionFinding(budget)) {
       expect(budget.noteIds).toContain("budgetRange");
     }
 
@@ -93,7 +94,7 @@ describe("Contradiction Detection (R3-1: C1, C2, C3)", () => {
     const depositTotal = analyze(
       "Need a deposit of ₹10,000 and total budget of ₹50,000."
     );
-    expect(depositTotal.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+    expect(depositTotal.findings.filter(isContradictionFinding)).toHaveLength(0);
     const budgets = depositTotal.findings.filter(
       (f) => f.label === "confirmed" && f.category === "budget"
     );
@@ -101,11 +102,11 @@ describe("Contradiction Detection (R3-1: C1, C2, C3)", () => {
 
     // 4. Different unit families (pages vs screens)
     const diffUnits = analyze("Website with 3 pages and 8 screens.");
-    expect(diffUnits.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+    expect(diffUnits.findings.filter(isContradictionFinding)).toHaveLength(0);
 
     // 5. Value + hedged value
     const hedged = analyze("Need 5 pages, maybe 10 pages.");
-    expect(hedged.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+    expect(hedged.findings.filter(isContradictionFinding)).toHaveLength(0);
   });
 
   it("produces 0 false conflicts across all original non-contradictory samples", () => {
@@ -113,7 +114,7 @@ describe("Contradiction Detection (R3-1: C1, C2, C3)", () => {
       if (sample.kind === "contradiction" || sample.kind === "check") continue;
       const res = analyze(sample.text);
       expect(
-        res.findings.filter((f) => f.label === "conflict"),
+        res.findings.filter(isContradictionFinding),
         `Sample "${sample.id}" must not produce a false Conflict`
       ).toHaveLength(0);
     }

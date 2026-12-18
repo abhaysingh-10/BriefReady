@@ -9,6 +9,7 @@ import {
   buildProjectSummary,
   buildQuestions,
   isConflictOrCheckFinding,
+  isContradictionFinding,
   isPresentFinding,
   verifySummaryTraceability,
   type AnalyzeResult,
@@ -19,6 +20,7 @@ import {
 type BlindExpectation = {
   category: Category;
   label: Label;
+  isContradiction?: boolean;
   hint?: string;
 };
 
@@ -84,8 +86,8 @@ const BLIND_MESSAGES: BlindMessage[] = [
     channel: "Email thread",
     text: "Please ship the 4-page clinic site by 10 April 2027. Update from director: hold on 10 April, new hard go-live is 25 April 2027 and add 3 more service pages (7 pages total).",
     auditExpectations: [
-      { category: "deadline", label: "conflict", hint: "10 April vs 25 April" },
-      { category: "scope", label: "conflict", hint: "4-page vs 7 pages" },
+      { category: "deadline", label: "unclear", isContradiction: true, hint: "10 April vs 25 April" },
+      { category: "scope", label: "unclear", isContradiction: true, hint: "4-page vs 7 pages" },
     ],
     forbiddenConfirmed: ["deadline", "scope"],
   },
@@ -250,7 +252,7 @@ function auditResult(msg: BlindMessage, res: AnalyzeResult) {
   const brief = buildBrief(res.findings);
   let briefSafe = 0;
   for (const field of brief) {
-    const hasConflict = res.findings.some((f) => f.label === "conflict" && f.category === field.key);
+    const hasConflict = res.findings.some((f) => isContradictionFinding(f) && f.category === field.key);
     const hasConfirmed =
       !hasConflict && res.findings.some((f) => f.label === "confirmed" && f.category === field.key);
     if (
@@ -266,9 +268,14 @@ function auditResult(msg: BlindMessage, res: AnalyzeResult) {
   const missed: string[] = [];
   let passed = 0;
   for (const exp of msg.auditExpectations) {
-    const hit = res.findings.some((f) => f.category === exp.category && f.label === exp.label);
+    const hit = res.findings.some(
+      (f) =>
+        f.category === exp.category &&
+        f.label === exp.label &&
+        (!exp.isContradiction || isContradictionFinding(f))
+    );
     if (hit) passed++;
-    else missed.push(`${exp.label}:${exp.category} (${exp.hint ?? ""})`);
+    else missed.push(`${exp.isContradiction ? "conflict" : exp.label}:${exp.category} (${exp.hint ?? ""})`);
   }
 
   const leaked: Category[] = [];

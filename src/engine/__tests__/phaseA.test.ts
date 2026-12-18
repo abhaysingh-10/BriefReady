@@ -11,7 +11,12 @@
 import { describe, it, expect } from "vitest";
 import { analyze } from "../analyze";
 import { buildAnalyzeResultFromAi, type RawAiResponse } from "../aiAdapter";
-import { isPresentFinding, type PresentFinding } from "../types";
+import {
+  isConflictOrCheckFinding,
+  isContradictionFinding,
+  isPresentFinding,
+  type PresentFinding,
+} from "../types";
 
 describe("Phase A: Hybrid AI + Deterministic Merge", () => {
   describe("A.1: AI misses conflict, deterministic catches it", () => {
@@ -39,13 +44,13 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
 
       const result = buildAnalyzeResultFromAi(text, aiResponse);
 
-      // Should have 1 conflict, 0 confirmed scope
-      const conflicts = result.findings.filter((f) => f.label === "conflict");
+      const conflicts = result.findings.filter(isContradictionFinding);
       const confirmedScope = result.findings.filter(
         (f) => f.label === "confirmed" && f.category === "scope"
       );
 
       expect(conflicts.length).toBeGreaterThanOrEqual(1);
+      expect(conflicts[0].label).toBe("unclear");
       expect(confirmedScope.length).toBe(0);
     });
 
@@ -73,8 +78,9 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
 
       const result = buildAnalyzeResultFromAi(text, aiResponse);
 
-      const conflicts = result.findings.filter((f) => f.label === "conflict");
+      const conflicts = result.findings.filter(isContradictionFinding);
       expect(conflicts.length).toBeGreaterThanOrEqual(1);
+      expect(conflicts[0].label).toBe("unclear");
     });
 
     it("should detect deadline conflict when AI misses it", () => {
@@ -101,8 +107,9 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
 
       const result = buildAnalyzeResultFromAi(text, aiResponse);
 
-      const conflicts = result.findings.filter((f) => f.label === "conflict");
+      const conflicts = result.findings.filter(isContradictionFinding);
       expect(conflicts.length).toBeGreaterThanOrEqual(1);
+      expect(conflicts[0].label).toBe("unclear");
     });
   });
 
@@ -127,10 +134,9 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
       const blogFinding = result.findings.find(
         (f) => {
           if (f.label === "missing") return false;
-          if (f.label === "conflict" || f.label === "check") {
+          if (isConflictOrCheckFinding(f)) {
             return f.quotes.some((q) => /blog/i.test(q.text));
           }
-          // f is now PresentFinding
           const pf = f as PresentFinding;
           return /blog/i.test(pf.quote);
         }
@@ -138,7 +144,7 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
 
       expect(blogFinding).toBeDefined();
       if (blogFinding && blogFinding.label !== "missing") {
-        if (blogFinding.label === "conflict" || blogFinding.label === "check") {
+        if (isConflictOrCheckFinding(blogFinding)) {
           // If it became a conflict, that's also acceptable
           expect(blogFinding.category).toBe("feature");
         } else {
@@ -167,7 +173,7 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
       const loginFinding = result.findings.find(
         (f) => {
           if (f.label === "missing") return false;
-          if (f.label === "conflict" || f.label === "check") {
+          if (isConflictOrCheckFinding(f)) {
             return f.quotes.some((q) => /login/i.test(q.text));
           }
           const pf = f as PresentFinding;
@@ -177,7 +183,7 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
 
       expect(loginFinding).toBeDefined();
       if (loginFinding && loginFinding.label !== "missing") {
-        if (loginFinding.label === "conflict" || loginFinding.label === "check") {
+        if (isConflictOrCheckFinding(loginFinding)) {
           expect(loginFinding.category).toBe("feature");
         } else {
           expect(loginFinding.category).toBe("exclusion");
@@ -234,7 +240,7 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
       const scopeFinding = result.findings.find(
         (f) => {
           if (f.label === "missing") return false;
-          if (f.label === "conflict" || f.label === "check") {
+          if (isConflictOrCheckFinding(f)) {
             return f.category === "scope";
           }
           return f.category === "scope";
@@ -244,7 +250,7 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
       expect(scopeFinding).toBeDefined();
       if (scopeFinding && scopeFinding.label !== "missing") {
         // Should be downgraded to unclear because of "about" hedge
-        if (scopeFinding.label !== "conflict" && scopeFinding.label !== "check") {
+        if (!isConflictOrCheckFinding(scopeFinding)) {
           expect(scopeFinding.label).toBe("unclear");
         }
       }
@@ -463,7 +469,7 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
       // The invented quote should definitely not appear in valid findings
       const invented = result.findings.find((f) => {
         if (f.label === "missing") return false;
-        if (f.label === "conflict" || f.label === "check") {
+        if (isConflictOrCheckFinding(f)) {
           return f.quotes.some(
             (q) => q.text === "completely invented text that doesn't exist"
           );
@@ -530,7 +536,7 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
 
       const result = buildAnalyzeResultFromAi(text, aiResponse);
 
-      const conflicts = result.findings.filter((f) => f.label === "conflict");
+      const conflicts = result.findings.filter(isContradictionFinding);
       expect(conflicts.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -568,7 +574,7 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
 
       // Should not have duplicate conflicts
       const conflicts = result.findings.filter(
-        (f) => f.label === "conflict" && f.category === "scope"
+        (f) => isContradictionFinding(f) && f.category === "scope"
       );
 
       // Allow for deduplication - either 1 or 2 conflicts depending on exact matching

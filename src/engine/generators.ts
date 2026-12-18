@@ -1,6 +1,7 @@
 import { REQUIRED_DECISION_CATEGORIES } from "./requiredDecisions";
 import { formatConfirmedList, formatRoleAwareBudgets } from "./summary";
 import {
+  isContradictionFinding,
   isPresentFinding,
   type BriefField,
   type BriefFieldKey,
@@ -112,18 +113,18 @@ export function buildBrief(findings: Finding[]): BriefField[] {
   const conflictsByCategory = new Map<Category, ConflictFinding[]>();
 
   for (const f of findings) {
-    if (f.label === "confirmed") {
-      const list = confirmedByCategory.get(f.category) ?? [];
-      list.push(f);
-      confirmedByCategory.set(f.category, list);
-    } else if (f.label === "unclear") {
-      const list = unclearByCategory.get(f.category) ?? [];
-      list.push(f);
-      unclearByCategory.set(f.category, list);
-    } else if (f.label === "conflict") {
+    if (isContradictionFinding(f)) {
       const list = conflictsByCategory.get(f.category) ?? [];
       list.push(f);
       conflictsByCategory.set(f.category, list);
+    } else if (f.label === "confirmed") {
+      const list = confirmedByCategory.get(f.category) ?? [];
+      list.push(f);
+      confirmedByCategory.set(f.category, list);
+    } else if (f.label === "unclear" && isPresentFinding(f)) {
+      const list = unclearByCategory.get(f.category) ?? [];
+      list.push(f);
+      unclearByCategory.set(f.category, list);
     }
   }
 
@@ -211,7 +212,7 @@ export function buildChecklist(findings: Finding[]): ChecklistItem[] {
 
   const conflictCats = new Set<Category>(
     findings
-      .filter((f): f is ConflictFinding => f.label === "conflict")
+      .filter(isContradictionFinding)
       .map((f) => f.category)
   );
 
@@ -551,7 +552,13 @@ export function buildQuestions(
   const checks: ConflictFinding[] = [];
 
   for (const f of findings) {
-    if (f.label === "unclear") {
+    if (isContradictionFinding(f)) {
+      if (!conflictsByCategory.has(f.category)) {
+        conflictsByCategory.set(f.category, f);
+      }
+    } else if (f.label === "check") {
+      checks.push(f);
+    } else if (f.label === "unclear" && isPresentFinding(f)) {
       const list = unclearByCategory.get(f.category) ?? [];
       list.push(f);
       unclearByCategory.set(f.category, list);
@@ -559,12 +566,6 @@ export function buildQuestions(
       if (!missingByCategory.has(f.category)) {
         missingByCategory.set(f.category, f);
       }
-    } else if (f.label === "conflict") {
-      if (!conflictsByCategory.has(f.category)) {
-        conflictsByCategory.set(f.category, f);
-      }
-    } else if (f.label === "check") {
-      checks.push(f);
     }
   }
 

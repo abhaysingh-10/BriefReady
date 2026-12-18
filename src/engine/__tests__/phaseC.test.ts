@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyze } from "../analyze";
 import { buildAnalyzeResultFromAi } from "../aiAdapter";
 import { buildBrief, buildQuestions } from "../generators";
-import { isPresentFinding } from "../types";
+import { isContradictionFinding, isPresentFinding } from "../types";
 
 describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
   describe("C.1: Optionality & priority markers", () => {
@@ -103,7 +103,9 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
         scopeRes.findings.some((f) => f.category === "scope" && f.label === "confirmed" && f.value === "25 screens")
       ).toBe(true);
       expect(
-        scopeRes.findings.some((f) => f.category === "scope" && f.label === "unclear" && /multi-page/i.test(f.quote))
+        scopeRes.findings.some(
+          (f) => f.category === "scope" && f.label === "unclear" && isPresentFinding(f) && /multi-page/i.test(f.quote)
+        )
       ).toBe(true);
 
       expect(analyze("Budget is ₹15,000/-.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
@@ -123,7 +125,7 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
 
     it("tags hourly/per-unit rates and percentage advances so they never conflict with total budget", () => {
       const rateRes = analyze("Hourly rate ₹500/hour, ₹1,000 per page, 50% advance, total budget ₹30,000.");
-      expect(rateRes.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+      expect(rateRes.findings.filter(isContradictionFinding)).toHaveLength(0);
       const budgets = rateRes.findings.filter(
         (f) => f.label === "confirmed" && f.category === "budget"
       );
@@ -145,7 +147,7 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
 
       const res = analyze(noisy);
       expect(res.guard.dropped).toHaveLength(0);
-      expect(res.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+      expect(res.findings.filter(isContradictionFinding)).toHaveLength(0);
       expect(res.findings.find((f) => f.category === "scope")?.label).toBe("confirmed");
       expect(res.findings.find((f) => f.category === "budget")?.label).toBe("missing");
 
@@ -214,7 +216,7 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
       ]) {
         const ruleRes = analyze(text);
         expect(
-          ruleRes.findings.some((f) => f.label === "conflict" && f.category === "scope")
+          ruleRes.findings.some((f) => isContradictionFinding(f) && f.category === "scope")
         ).toBe(true);
 
         const aiRes = buildAnalyzeResultFromAi(text, {
@@ -225,7 +227,7 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
           conflicts: [],
         });
         expect(
-          aiRes.findings.some((f) => f.label === "conflict" && f.category === "scope")
+          aiRes.findings.some((f) => isContradictionFinding(f) && f.category === "scope")
         ).toBe(true);
       }
     });

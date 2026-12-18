@@ -3,6 +3,7 @@ import type { Category, Label } from "./types";
 export type SampleExpectation = {
   category: Category;
   label: Label;
+  isContradiction?: boolean;
   quoteSubstr?: string;
 };
 
@@ -361,7 +362,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
     text: "I need a 5 page website. Actually make it 12 pages.",
     expected: [
       { category: "deliverable", label: "confirmed", quoteSubstr: "website" },
-      { category: "scope", label: "conflict", quoteSubstr: "5 page" },
+      { category: "scope", label: "unclear", isContradiction: true, quoteSubstr: "5 page" },
     ],
     forbiddenConfirmedCategories: ["scope"],
   },
@@ -373,7 +374,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
     text: "Need a website by 20 January. Launch must be by 5 January.",
     expected: [
       { category: "deliverable", label: "confirmed", quoteSubstr: "website" },
-      { category: "deadline", label: "conflict", quoteSubstr: "20 January" },
+      { category: "deadline", label: "unclear", isContradiction: true, quoteSubstr: "20 January" },
     ],
     forbiddenConfirmedCategories: ["deadline"],
   },
@@ -384,7 +385,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
     kind: "contradiction",
     text: "Need a portfolio site. Budget is ₹45,000. Actually budget is ₹60,000.",
     expected: [
-      { category: "budget", label: "conflict", quoteSubstr: "45,000" },
+      { category: "budget", label: "unclear", isContradiction: true, quoteSubstr: "45,000" },
     ],
     forbiddenConfirmedCategories: ["budget"],
   },
@@ -395,7 +396,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
     kind: "contradiction",
     text: "Website with no login. Users must be able to log in.",
     expected: [
-      { category: "feature", label: "conflict", quoteSubstr: "login" },
+      { category: "feature", label: "unclear", isContradiction: true, quoteSubstr: "login" },
     ],
     forbiddenConfirmedCategories: ["feature"],
   },
@@ -563,7 +564,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
     text: "Need a website with a blog. Actually no blog needed.",
     expected: [
       { category: "deliverable", label: "confirmed", quoteSubstr: "website" },
-      { category: "feature", label: "conflict", quoteSubstr: "blog" },
+      { category: "feature", label: "unclear", isContradiction: true, quoteSubstr: "blog" },
     ],
     forbiddenConfirmedCategories: ["feature"],
   },
@@ -574,7 +575,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
     kind: "contradiction",
     text: "E-commerce store with payment gateway, without payment integration.",
     expected: [
-      { category: "feature", label: "conflict", quoteSubstr: "payment" },
+      { category: "feature", label: "unclear", isContradiction: true, quoteSubstr: "payment" },
     ],
     forbiddenConfirmedCategories: ["feature"],
   },
@@ -701,7 +702,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
       { category: "deliverable", label: "confirmed", quoteSubstr: "e-commerce store" },
       { category: "scope", label: "confirmed", quoteSubstr: "15 products" },
       { category: "deadline", label: "confirmed", quoteSubstr: "10 June 2027" },
-      { category: "budget", label: "conflict", quoteSubstr: "90,000" },
+      { category: "budget", label: "unclear", isContradiction: true, quoteSubstr: "90,000" },
       { category: "definition_of_done", label: "unclear", quoteSubstr: "when it looks good" },
     ],
     forbiddenConfirmedCategories: ["definition_of_done", "budget"],
@@ -729,8 +730,8 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
     heldOut: true,
     text: "Need a 4-page website with no login, budget $1,500, due 2027-06-01. Actually make it 10 pages and add user login so clients can sign in.",
     expected: [
-      { category: "scope", label: "conflict", quoteSubstr: "4-page" },
-      { category: "feature", label: "conflict", quoteSubstr: "login" },
+      { category: "scope", label: "unclear", isContradiction: true, quoteSubstr: "4-page" },
+      { category: "feature", label: "unclear", isContradiction: true, quoteSubstr: "login" },
       { category: "budget", label: "confirmed", quoteSubstr: "$1,500" },
       { category: "deadline", label: "confirmed", quoteSubstr: "2027-06-01" },
     ],
@@ -853,7 +854,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
     text: "Need the brochure designed by 2027-07-10. Change that to 25 July 2027 so we can print early.",
     expected: [
       { category: "deliverable", label: "confirmed", quoteSubstr: "brochure" },
-      { category: "deadline", label: "conflict", quoteSubstr: "2027-07-10" },
+      { category: "deadline", label: "unclear", isContradiction: true, quoteSubstr: "2027-07-10" },
     ],
     forbiddenConfirmedCategories: ["deadline"],
   },

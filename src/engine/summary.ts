@@ -1,10 +1,11 @@
 import { REQUIRED_DECISION_CATEGORIES } from "./requiredDecisions";
-import type {
-  Category,
-  Finding,
-  PresentFinding,
-  ProjectSummary,
-  SummaryClause,
+import {
+  isContradictionFinding,
+  type Category,
+  type Finding,
+  type PresentFinding,
+  type ProjectSummary,
+  type SummaryClause,
 } from "./types";
 
 function deduplicateOrdered(values: string[]): string[] {
@@ -113,9 +114,9 @@ function formatCategoryClause(category: Category, displayText: string): string {
  */
 export function buildProjectSummary(findings: Finding[]): ProjectSummary {
   const conflictCats = new Set<Category>(
-    findings.filter((f) => f.label === "conflict").map((f) => f.category)
+    findings.filter(isContradictionFinding).map((f) => f.category)
   );
-  const conflictCount = findings.filter((f) => f.label === "conflict").length;
+  const conflictCount = findings.filter(isContradictionFinding).length;
 
   const confirmedByCategory = new Map<Category, PresentFinding[]>();
   const unresolvedCats = new Set<Category>();
@@ -128,7 +129,6 @@ export function buildProjectSummary(findings: Finding[]): ProjectSummary {
     } else if (
       f.label === "missing" ||
       f.label === "unclear" ||
-      f.label === "conflict" ||
       f.label === "check"
     ) {
       if (REQUIRED_DECISION_CATEGORIES.includes(f.category)) {
@@ -207,7 +207,7 @@ export function verifySummaryTraceability(
   summary: ProjectSummary
 ): boolean {
   const conflictCats = new Set<Category>(
-    findings.filter((f) => f.label === "conflict").map((f) => f.category)
+    findings.filter(isContradictionFinding).map((f) => f.category)
   );
   const byId = new Map<string, Finding>(findings.map((f) => [f.id, f]));
 

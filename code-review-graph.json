@@ -211,7 +211,7 @@
     {
       "filePath": "src/components/FindingsTab.tsx",
       "role": "ui-component",
-      "lines": 285,
+      "lines": 274,
       "exports": [
         "FindingSelection",
         "FindingsTab"
@@ -295,7 +295,7 @@
     {
       "filePath": "src/components/OriginalPanel.tsx",
       "role": "ui-component",
-      "lines": 266,
+      "lines": 264,
       "exports": [
         "OriginalPanel"
       ],
@@ -399,7 +399,7 @@
     {
       "filePath": "src/components/statusStyles.ts",
       "role": "ui-component",
-      "lines": 62,
+      "lines": 55,
       "exports": [
         "CATEGORY_DISPLAY_NAMES",
         "STATUS_CONFIG"
@@ -420,7 +420,7 @@
     {
       "filePath": "src/components/SummaryBar.tsx",
       "role": "ui-component",
-      "lines": 129,
+      "lines": 123,
       "exports": [
         "SummaryBar"
       ],
@@ -510,12 +510,13 @@
     {
       "filePath": "src/engine/__tests__/aiAdapter.test.ts",
       "role": "test",
-      "lines": 323,
+      "lines": 324,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
         "src/engine/aiClient.ts",
-        "src/engine/generators.ts"
+        "src/engine/generators.ts",
+        "src/engine/types.ts"
       ],
       "externalImports": [
         "vitest"
@@ -541,11 +542,12 @@
     {
       "filePath": "src/engine/__tests__/conflicts.test.ts",
       "role": "test",
-      "lines": 122,
+      "lines": 123,
       "exports": [],
       "internalImports": [
         "src/engine/analyze.ts",
-        "src/engine/samples.ts"
+        "src/engine/samples.ts",
+        "src/engine/types.ts"
       ],
       "externalImports": [
         "vitest"
@@ -555,7 +557,7 @@
     {
       "filePath": "src/engine/__tests__/engine.test.ts",
       "role": "test",
-      "lines": 178,
+      "lines": 179,
       "exports": [],
       "internalImports": [
         "src/engine/analyze.ts",
@@ -605,7 +607,7 @@
     {
       "filePath": "src/engine/__tests__/guard.test.ts",
       "role": "test",
-      "lines": 158,
+      "lines": 159,
       "exports": [],
       "internalImports": [
         "src/engine/guard.ts",
@@ -692,7 +694,7 @@
     {
       "filePath": "src/engine/__tests__/phaseA.test.ts",
       "role": "test",
-      "lines": 690,
+      "lines": 696,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -707,12 +709,13 @@
     {
       "filePath": "src/engine/__tests__/phaseB.test.ts",
       "role": "test",
-      "lines": 372,
+      "lines": 373,
       "exports": [],
       "internalImports": [
         "api/analyze.ts",
         "src/engine/aiAdapter.ts",
-        "src/engine/aiValidation.ts"
+        "src/engine/aiValidation.ts",
+        "src/engine/types.ts"
       ],
       "externalImports": [
         "vitest"
@@ -722,7 +725,7 @@
     {
       "filePath": "src/engine/__tests__/phaseC.test.ts",
       "role": "test",
-      "lines": 508,
+      "lines": 510,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -786,7 +789,7 @@
     {
       "filePath": "src/engine/__tests__/report.ts",
       "role": "test",
-      "lines": 505,
+      "lines": 504,
       "exports": [],
       "internalImports": [
         "src/engine/guard.ts",
@@ -832,7 +835,7 @@
     {
       "filePath": "src/engine/aiAdapter.ts",
       "role": "engine",
-      "lines": 637,
+      "lines": 639,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
@@ -916,8 +919,9 @@
     {
       "filePath": "src/engine/analyze.ts",
       "role": "engine",
-      "lines": 90,
+      "lines": 102,
       "exports": [
+        "detectConflicts",
         "computeCounts",
         "analyze"
       ],
@@ -1003,10 +1007,11 @@
     {
       "filePath": "src/engine/conflicts.ts",
       "role": "engine",
-      "lines": 392,
+      "lines": 403,
       "exports": [
         "DetectConflictsResult",
-        "detectConflicts"
+        "detectConflicts",
+        "resolveUnclearAndConflicts"
       ],
       "internalImports": [
         "src/engine/lexicons.ts",
@@ -1053,7 +1058,7 @@
     {
       "filePath": "src/engine/generators.ts",
       "role": "engine",
-      "lines": 762,
+      "lines": 763,
       "exports": [
         "buildBrief",
         "formatBriefForCopy",
@@ -1086,7 +1091,7 @@
     {
       "filePath": "src/engine/guard.ts",
       "role": "engine",
-      "lines": 117,
+      "lines": 118,
       "exports": [
         "guard"
       ],
@@ -1111,6 +1116,7 @@
         "buildAnalyzeResultFromAi",
         "analyzeWithFallback",
         "isConflictOrCheckFinding",
+        "isContradictionFinding",
         "isPresentFinding",
         "buildBrief",
         "buildChecklist",
@@ -1293,7 +1299,7 @@
     {
       "filePath": "src/engine/samples.ts",
       "role": "engine",
-      "lines": 874,
+      "lines": 875,
       "exports": [
         "SampleExpectation",
         "SampleRequest",
@@ -1378,7 +1384,7 @@
     {
       "filePath": "src/engine/types.ts",
       "role": "engine",
-      "lines": 183,
+      "lines": 195,
       "exports": [
         "Label",
         "Span",
@@ -1389,8 +1395,9 @@
         "MissingFinding",
         "ConflictFinding",
         "Finding",
-        "isPresentFinding",
         "isConflictOrCheckFinding",
+        "isContradictionFinding",
+        "isPresentFinding",
         "UnmatchedClause",
         "GuardResult",
         "AnalyzeCounts",
@@ -1420,6 +1427,8 @@
         "src/components/ResultsView.tsx",
         "src/components/SummaryBar.tsx",
         "src/components/statusStyles.ts",
+        "src/engine/__tests__/aiAdapter.test.ts",
+        "src/engine/__tests__/conflicts.test.ts",
         "src/engine/__tests__/engine.test.ts",
         "src/engine/__tests__/fuzz.test.ts",
         "src/engine/__tests__/guard.test.ts",
@@ -1427,6 +1436,7 @@
         "src/engine/__tests__/metamorphic.test.ts",
         "src/engine/__tests__/numbers.test.ts",
         "src/engine/__tests__/phaseA.test.ts",
+        "src/engine/__tests__/phaseB.test.ts",
         "src/engine/__tests__/phaseC.test.ts",
         "src/engine/__tests__/report.ts",
         "src/engine/__tests__/setup.test.ts",

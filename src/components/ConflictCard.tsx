@@ -22,7 +22,7 @@ export function ConflictCard({
   onLocateQuote,
   onSeeQuestion,
 }: ConflictCardProps) {
-  const status = STATUS_CONFIG.conflict;
+  const status = STATUS_CONFIG.unclear;
   const catLabel = CATEGORY_DISPLAY_NAMES[finding.category];
   const titleId = `conflict-title-${finding.id}`;
 
@@ -31,7 +31,7 @@ export function ConflictCard({
       role="group"
       aria-labelledby={titleId}
       className={cn(
-        "rounded-xl border border-l-[6px] border-l-conflict-border border-double bg-white p-4 space-y-3 transition-colors",
+        "rounded-xl border border-l-[6px] border-l-[#A86D28] bg-white p-4 space-y-3 transition-colors",
         isSelected
           ? "border-[#713B4B] bg-[#F7EEE5]/45 ring-2 ring-[#713B4B]/20"
           : "border-[#DDAEAD]/85"
@@ -57,7 +57,7 @@ export function ConflictCard({
           type="button"
           onClick={onHighlightBoth}
           aria-pressed={isSelected && selectedQuoteIndex === undefined}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-conflict-border bg-conflict-subtle px-2.5 py-1 text-[11px] font-semibold text-conflict hover:bg-[#E5D7FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E0BE90] bg-[#FBF0E1] px-2.5 py-1 text-[11px] font-semibold text-[#6B4214] hover:bg-[#F7E5CC] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
         >
           <Layers className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Highlight both</span>

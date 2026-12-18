@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { CardSpotlight } from "@/components/ui/card-spotlight";
 import {
+  isContradictionFinding,
   isPresentFinding,
   type ConflictFinding,
   type Finding,
@@ -49,16 +50,15 @@ export function FindingsTab({
     }
   }, [selection?.findingId, scrollTrigger, reducedMotion]);
 
-  const conflicts = findings.filter(
-    (f): f is ConflictFinding => f.label === "conflict"
-  );
+  const contradictions = findings.filter(isContradictionFinding);
   const confirmed = findings.filter(
     (f): f is PresentFinding => f.label === "confirmed"
   );
-  const unclearAndChecks = findings.filter(
-    (f): f is PresentFinding | ConflictFinding =>
-      f.label === "unclear" || f.label === "check"
-  );
+  const unclearAndChecks = [
+    ...contradictions,
+    ...findings.filter((f): f is ConflictFinding => f.label === "check"),
+    ...findings.filter((f): f is PresentFinding => f.label === "unclear" && isPresentFinding(f)),
+  ];
   const missing = findings.filter((f) => f.label === "missing");
 
   const renderPresentCard = (f: PresentFinding) => {
@@ -139,7 +139,7 @@ export function FindingsTab({
       )}
 
       {!noDetailsFound &&
-        conflicts.length === 0 &&
+        contradictions.length === 0 &&
         confirmed.length >= 4 &&
         missing.length <= 2 && (
           <p
@@ -152,38 +152,6 @@ export function FindingsTab({
               : `only ${missing.length} missing decision${missing.length === 1 ? "" : "s"} left to confirm.`}
           </p>
         )}
-
-      {conflicts.length > 0 && (
-        <section className="space-y-2.5">
-          <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-conflict">
-            Conflict ({conflicts.length})
-          </h3>
-          <div className="grid gap-3">
-            {conflicts.map((c) => {
-              const isSelected = selection?.findingId === c.id;
-              return (
-                <div
-                  key={c.id}
-                  ref={(el) => {
-                    cardRefs.current[c.id] = el;
-                  }}
-                >
-                  <ConflictCard
-                    finding={c}
-                    isSelected={isSelected}
-                    selectedQuoteIndex={isSelected ? selection?.quoteIndex : undefined}
-                    onHighlightBoth={() => onSelectFinding({ findingId: c.id })}
-                    onLocateQuote={(quoteIndex) =>
-                      onSelectFinding({ findingId: c.id, quoteIndex })
-                    }
-                    onSeeQuestion={onJumpToQuestions}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       <section className="space-y-2.5">
         <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">
@@ -213,6 +181,27 @@ export function FindingsTab({
                 return renderPresentCard(item);
               }
               const isSelected = selection?.findingId === item.id;
+              if (isContradictionFinding(item)) {
+                return (
+                  <div
+                    key={item.id}
+                    ref={(el) => {
+                      cardRefs.current[item.id] = el;
+                    }}
+                  >
+                    <ConflictCard
+                      finding={item}
+                      isSelected={isSelected}
+                      selectedQuoteIndex={isSelected ? selection?.quoteIndex : undefined}
+                      onHighlightBoth={() => onSelectFinding({ findingId: item.id })}
+                      onLocateQuote={(quoteIndex) =>
+                        onSelectFinding({ findingId: item.id, quoteIndex })
+                      }
+                      onSeeQuestion={onJumpToQuestions}
+                    />
+                  </div>
+                );
+              }
               return (
                 <div
                   key={item.id}

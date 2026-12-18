@@ -1,11 +1,20 @@
 import { findResidualUnmatchedClauses } from "./audit";
 import { classifyText } from "./classify";
-import { detectConflicts } from "./conflicts";
+import { detectConflicts, resolveUnclearAndConflicts } from "./conflicts";
 import { guard } from "./guard";
 import { hasNonEnglishNotice } from "./language";
 import { buildMissingFindings, combineFindings } from "./requiredDecisions";
 import { buildProjectSummary } from "./summary";
-import type { AnalyzeCounts, AnalyzeResult, Finding } from "./types";
+import {
+  isConflictOrCheckFinding,
+  isContradictionFinding,
+  isPresentFinding,
+  type AnalyzeCounts,
+  type AnalyzeResult,
+  type Finding,
+} from "./types";
+
+export { detectConflicts };
 
 export function computeCounts(
   validFindings: Finding[],
@@ -18,20 +27,22 @@ export function computeCounts(
   let quotesVerified = 0;
 
   for (const f of validFindings) {
-    if (f.label === "confirmed") {
-      confirmed++;
-      quotesVerified += f.quotes ? f.quotes.length : 1;
-    } else if (f.label === "unclear") {
+    if (f.label === "missing") {
+      missing++;
+    } else if (isContradictionFinding(f)) {
       unclear++;
-      quotesVerified += f.quotes ? f.quotes.length : 1;
-    } else if (f.label === "check") {
-      unclear++;
-      quotesVerified += f.quotes.length;
-    } else if (f.label === "conflict") {
       conflict++;
       quotesVerified += f.quotes.length;
-    } else {
-      missing++;
+    } else if (isConflictOrCheckFinding(f)) {
+      unclear++;
+      quotesVerified += f.quotes.length;
+    } else if (isPresentFinding(f)) {
+      if (f.label === "confirmed") {
+        confirmed++;
+      } else {
+        unclear++;
+      }
+      quotesVerified += f.quotes ? f.quotes.length : 1;
     }
   }
 
@@ -39,7 +50,7 @@ export function computeCounts(
   for (const d of dropped) {
     const f = d.finding;
     if (f.label === "missing") continue;
-    if (f.label === "conflict" || f.label === "check") {
+    if (isConflictOrCheckFinding(f)) {
       droppedQuotes += f.quotes.length;
     } else {
       droppedQuotes += f.quotes ? f.quotes.length : 1;
@@ -58,13 +69,14 @@ export function computeCounts(
 
 /**
  * Pure deterministic analysis entrypoint.
- * Always passes findings (including Conflicts and Check items) through the Evidence Guard.
+ * Merges unclear and contradiction findings under the "unclear" label while running both
+ * classifyText and detectConflicts, then verifies every quote via Evidence Guard.
  */
 export function analyze(text: string): AnalyzeResult {
   const { findings: present, settledCategories } = classifyText(text);
   const { missing, noDetailsFound } = buildMissingFindings(present, settledCategories);
   const combined = combineFindings(present, missing);
-  const { findings: withConflicts, conflictSources } = detectConflicts(combined, text);
+  const { findings: withConflicts, conflictSources } = resolveUnclearAndConflicts(combined, text);
   const residualCandidates = findResidualUnmatchedClauses(text, withConflicts);
   const guardResult = guard(text, withConflicts, conflictSources, residualCandidates);
 

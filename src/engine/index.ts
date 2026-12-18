@@ -1,7 +1,7 @@
 export { analyze } from "./analyze";
 export { buildAnalyzeResultFromAi } from "./aiAdapter";
 export { analyzeWithFallback } from "./aiClient";
-export { isConflictOrCheckFinding, isPresentFinding } from "./types";
+export { isConflictOrCheckFinding, isContradictionFinding, isPresentFinding } from "./types";
 export {
   buildBrief,
   buildChecklist,

@@ -219,7 +219,7 @@ export function detectConflicts(
 
     const conflict: ConflictFinding = {
       id,
-      label: "conflict",
+      label: "unclear",
       category,
       quotes: [toQuote(earlier), toQuote(later)],
       reason,
@@ -388,4 +388,15 @@ export function detectConflicts(
     findings: [...conflicts, ...remaining],
     conflictSources,
   };
+}
+
+/**
+ * Unified backend entry combining classification ("unclear") and contradiction detection
+ * ("detectConflicts") under the single "unclear" label while keeping both internal detectors.
+ */
+export function resolveUnclearAndConflicts(
+  findings: Finding[],
+  text: string
+): DetectConflictsResult {
+  return detectConflicts(findings, text);
 }

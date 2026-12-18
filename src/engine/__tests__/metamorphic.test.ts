@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyze } from "../analyze";
 import { SAMPLE_REQUESTS } from "../samples";
-import { isPresentFinding, type Finding } from "../types";
+import { isContradictionFinding, isPresentFinding, type Finding } from "../types";
 
 function confirmedSignatureSet(findings: Finding[]): Set<string> {
   const sigs = new Set<string>();
@@ -93,7 +93,7 @@ describe("Phase G.2: Metamorphic Invariants", () => {
       const doubled = `${sample.text}\n\n${sample.text}`;
       const res = analyze(doubled);
       expect(
-        res.findings.filter((f) => f.label === "conflict"),
+        res.findings.filter(isContradictionFinding),
         `Doubling "${sample.id}" must not invent a conflict`
       ).toHaveLength(0);
       expect(res.guard.dropped).toHaveLength(0);

@@ -1,4 +1,4 @@
-export type Label = "confirmed" | "unclear" | "missing" | "conflict" | "check";
+export type Label = "confirmed" | "unclear" | "missing" | "check";
 
 export type Span = {
   start: number;
@@ -54,7 +54,7 @@ export type MissingFinding = {
 
 export type ConflictFinding = {
   id: string;
-  label: "conflict" | "check";
+  label: "unclear" | "check";
   category: Category;
   quotes: [Quote, Quote]; // ordered chronologically by span.start
   reason: string;
@@ -65,12 +65,24 @@ export type ConflictFinding = {
 
 export type Finding = PresentFinding | MissingFinding | ConflictFinding;
 
-export function isPresentFinding(f: Finding): f is PresentFinding {
-  return f.label === "confirmed" || f.label === "unclear";
+export function isConflictOrCheckFinding(f: Finding): f is ConflictFinding {
+  return "quotes" in f && Array.isArray(f.quotes) && "reason" in f && "sourceIds" in f;
 }
 
-export function isConflictOrCheckFinding(f: Finding): f is ConflictFinding {
-  return f.label === "conflict" || f.label === "check";
+export function isContradictionFinding(
+  f: Finding
+): f is ConflictFinding & { label: "unclear" } {
+  return (
+    isConflictOrCheckFinding(f) &&
+    f.label === "unclear" &&
+    (f.conflictKind === "value" ||
+      f.conflictKind === "include_exclude" ||
+      f.conflictKind !== "tension")
+  );
+}
+
+export function isPresentFinding(f: Finding): f is PresentFinding {
+  return (f.label === "confirmed" || f.label === "unclear") && !isConflictOrCheckFinding(f);
 }
 
 export type UnmatchedClause = {

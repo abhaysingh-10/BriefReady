@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  isContradictionFinding,
   isPresentFinding,
   type Category,
   type Finding,
@@ -39,7 +40,6 @@ const LABEL_PRIORITY: Record<Label, number> = {
   confirmed: 1,
   unclear: 2,
   check: 3,
-  conflict: 4,
 };
 
 /**
@@ -83,6 +83,7 @@ function buildHighlightSegments(text: string, findings: Finding[]): Segment[] {
       continue;
     }
 
+    const pairedPriority = isContradictionFinding(f) ? 4 : LABEL_PRIORITY[f.label];
     f.quotes.forEach((q, idx) => {
       rawSpans.push({
         start: q.span.start,
@@ -93,7 +94,7 @@ function buildHighlightSegments(text: string, findings: Finding[]): Segment[] {
         label: f.label,
         category: f.category,
         note: f.reason,
-        priority: LABEL_PRIORITY[f.label],
+        priority: pairedPriority,
       });
     });
   }
@@ -193,9 +194,6 @@ export function OriginalPanel({
             </span>
             <span className="text-[#6B4214] border-b-2 border-dashed border-[#A86D28] pb-0.5">
               Unclear
-            </span>
-            <span className="text-conflict underline decoration-conflict decoration-double decoration-2 underline-offset-4 pb-0.5">
-              Conflict
             </span>
           </div>
         </div>

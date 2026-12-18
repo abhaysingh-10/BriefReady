@@ -1,4 +1,5 @@
 import {
+  isContradictionFinding,
   isPresentFinding,
   type Finding,
   type GuardResult,
@@ -82,7 +83,7 @@ export function guard(
 
     if (failReason) {
       dropped.push({ finding, reason: failReason });
-      if (finding.label === "conflict" && conflictSources?.has(finding.id)) {
+      if (isContradictionFinding(finding) && conflictSources?.has(finding.id)) {
         const sources = conflictSources.get(finding.id)!;
         for (const src of sources) {
           if (!verifyPresentFinding(text, src)) {

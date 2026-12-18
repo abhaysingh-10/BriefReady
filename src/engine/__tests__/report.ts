@@ -9,9 +9,10 @@ import {
 import { guard } from "../guard";
 import { SAMPLE_REQUESTS, type SampleRequest } from "../samples";
 import {
+  isConflictOrCheckFinding,
+  isContradictionFinding,
   isPresentFinding,
   type Category,
-  type ConflictFinding,
   type Finding,
   type PresentFinding,
 } from "../types";
@@ -95,12 +96,8 @@ function evaluateCorpus(samples: SampleRequest[], labelPrefix: string): CorpusSt
 
   for (const sample of samples) {
     const res = analyze(sample.text);
-    const singlePresent = res.findings.filter(
-      (f): f is PresentFinding => f.label === "confirmed" || f.label === "unclear"
-    );
-    const conflictOrCheck = res.findings.filter(
-      (f): f is ConflictFinding => f.label === "conflict" || f.label === "check"
-    );
+    const singlePresent = res.findings.filter(isPresentFinding);
+    const conflictOrCheck = res.findings.filter(isConflictOrCheckFinding);
 
     stats.totalFindings += res.findings.length;
 
@@ -127,7 +124,7 @@ function evaluateCorpus(samples: SampleRequest[], labelPrefix: string): CorpusSt
       }
     }
 
-    const emittedConflicts = res.findings.filter((f) => f.label === "conflict");
+    const emittedConflicts = res.findings.filter(isContradictionFinding);
     if (sample.kind === "contradiction") {
       stats.conflictSamplesTotal++;
       if (emittedConflicts.length > 0) {
@@ -147,6 +144,7 @@ function evaluateCorpus(samples: SampleRequest[], labelPrefix: string): CorpusSt
       stats.perCategory[exp.category].expected++;
       const matched = res.findings.some((f) => {
         if (f.category !== exp.category || f.label !== exp.label) return false;
+        if (exp.isContradiction && !isContradictionFinding(f)) return false;
         if (!exp.quoteSubstr || f.label === "missing") return true;
         return matchesQuoteSubstr(f, exp.quoteSubstr);
       });
@@ -176,7 +174,7 @@ function evaluateCorpus(samples: SampleRequest[], labelPrefix: string): CorpusSt
     for (const field of brief) {
       stats.briefTotalFields++;
       const hasConflict = res.findings.some(
-        (f) => f.label === "conflict" && f.category === field.key
+        (f) => isContradictionFinding(f) && f.category === field.key
       );
       const hasConfirmed =
         !hasConflict &&
@@ -244,7 +242,7 @@ const syntheticBad: Finding[] = [
   },
   {
     id: "adv-3",
-    label: "conflict",
+    label: "unclear",
     category: "scope",
     quotes: [
       { span: { start: 0, end: 5 }, text: "Build" },
@@ -252,6 +250,7 @@ const syntheticBad: Finding[] = [
     ],
     reason: "Hallucinated second quote",
     sourceIds: ["f-1", "f-2"],
+    conflictKind: "value",
   },
 ];
 const guardCheck = guard("Build a website.", syntheticBad);

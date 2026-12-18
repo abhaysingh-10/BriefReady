@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyze } from "../analyze";
 import { buildBrief, buildQuestions } from "../generators";
 import { parseNumericMagnitude, parseSpelledNumber } from "../numbers";
-import type { PresentFinding } from "../types";
+import { isContradictionFinding, type PresentFinding } from "../types";
 
 describe("Number Correctness Rules (N1, N4; fixes D1, D2, D8)", () => {
   it("parses magnitude words completely and never confirms partial digits (N1)", () => {
@@ -69,7 +69,7 @@ describe("Number Correctness Rules (N1, N4; fixes D1, D2, D8)", () => {
     const d2 = res2.findings.find((f) => f.category === "deadline");
     expect(b2?.label).toBe("confirmed");
     expect(d2?.label).toBe("unclear");
-    expect(res2.findings.filter((f) => f.label === "conflict")).toHaveLength(0);
+    expect(res2.findings.filter(isContradictionFinding)).toHaveLength(0);
 
     // Non-budget phrases and V2-9 bare phrase remain safe
     const noFlag = analyze("5 pages and 5 days.");

@@ -9,6 +9,7 @@ import {
   buildProjectSummary,
   buildQuestions,
   isConflictOrCheckFinding,
+  isContradictionFinding,
   isPresentFinding,
   verifySummaryTraceability,
   type Category,
@@ -219,7 +220,7 @@ async function main(): Promise<void> {
     for (const field of brief) {
       briefTotal++;
       const hasConflict = res.findings.some(
-        (f) => f.label === "conflict" && f.category === field.key
+        (f) => isContradictionFinding(f) && f.category === field.key
       );
       const hasConfirmed =
         !hasConflict &&
@@ -242,6 +243,7 @@ async function main(): Promise<void> {
       totalExpChecked++;
       const matched = res.findings.some((f) => {
         if (f.category !== exp.category || f.label !== exp.label) return false;
+        if (exp.isContradiction && !isContradictionFinding(f)) return false;
         if (!exp.quoteSubstr) return true;
         if (isPresentFinding(f)) {
           return f.quote.toLowerCase().includes(exp.quoteSubstr.toLowerCase());
