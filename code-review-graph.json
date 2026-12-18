@@ -722,7 +722,7 @@
     {
       "filePath": "src/engine/__tests__/phaseC.test.ts",
       "role": "test",
-      "lines": 349,
+      "lines": 458,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -1021,7 +1021,7 @@
     {
       "filePath": "src/engine/extractors.ts",
       "role": "engine",
-      "lines": 893,
+      "lines": 1142,
       "exports": [
         "RawCandidate",
         "extractDeliverables",

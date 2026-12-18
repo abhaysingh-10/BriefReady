@@ -72,6 +72,52 @@ function collectMatches(
   return out;
 }
 
+const FREELANCER_WORK_PREFIX_RE =
+  /\b(?:i\s+|we\s+)?(?:just\s+)?(?:saw|seen|loved?|like[ds]?|checked(?:\s+out)?|viewed|visited|browsed|admire[ds]?|impressed\s+by)\s+your\b/i;
+
+const ACTIVE_REQUEST_RESET_RE =
+  /\b(?:need|needs|want|wants|build|create|make|require|requires|looking\s+for|rebuild|redesign|develop|design)\b/i;
+
+const ATTACHED_ASSET_PREFIX_RE =
+  /\b(?:(?:i|we)(?:'ve|\s+have|\s+had)?\s+attached|attached(?:\s+(?:is|are))?|attaching|see\s+attached(?:\s+for)?|here(?:'s|\s+is)|enclosed(?:\s+(?:is|are))?)\s+(?:(?:our|my|the|a|an|some|all|these|this|current|existing|company)\s+){0,3}$/i;
+
+const NON_REQUEST_PREP_RESET_RE = /\b(?:for|on|into|from|to|with)\b/i;
+
+/**
+ * H1 helper: returns true when a candidate span sits inside a freelancer-work praise/reference
+ * phrase ("I saw your portfolio, website, brochure and video", "Love your logo") or is an
+ * attached client-owned asset ("Attached logo and photos").
+ */
+function isNonRequestReferenceOrAttachment(
+  text: string,
+  start: number,
+  allowAttachmentFilter: boolean
+): boolean {
+  let clauseStart = start;
+  while (clauseStart > 0 && !/[.!?\n;]/.test(text[clauseStart - 1])) {
+    clauseStart--;
+  }
+  const beforeInClause = text.slice(clauseStart, start);
+
+  if (allowAttachmentFilter && ATTACHED_ASSET_PREFIX_RE.test(beforeInClause)) {
+    return true;
+  }
+
+  FREELANCER_WORK_PREFIX_RE.lastIndex = 0;
+  let lastMatch: RegExpExecArray | null = null;
+  let m: RegExpExecArray | null;
+  const localRe = new RegExp(FREELANCER_WORK_PREFIX_RE.source, "gi");
+  while ((m = localRe.exec(beforeInClause)) !== null) {
+    lastMatch = m;
+  }
+  if (!lastMatch) return false;
+
+  const tail = beforeInClause.slice(lastMatch.index + lastMatch[0].length);
+  if (ACTIVE_REQUEST_RESET_RE.test(tail)) return false;
+  if (NON_REQUEST_PREP_RESET_RE.test(tail)) return false;
+  return true;
+}
+
 /**
  * Extracts explicit deliverable nouns.
  * DECISION: "blog" and "newsletter" are treated as features when paired with another
@@ -130,9 +176,35 @@ export function extractDeliverables(text: string): RawCandidate[] {
   for (const spec of specs) {
     out.push(
       ...collectMatches(text, spec.re, (m) => {
+        if (isNonRequestReferenceOrAttachment(text, m.index, true)) {
+          return null;
+        }
+        const before = text.slice(Math.max(0, m.index - 32), m.index).toLowerCase();
+        const after = text
+          .slice(m.index + m[0].length, m.index + m[0].length + 32)
+          .toLowerCase();
+
+        if (/^portfolio$/i.test(m[0])) {
+          if (/\b(?:stock|investment|financial|crypto|property|real\s+estate)\s+$/.test(before)) {
+            return null;
+          }
+        }
+        if (/^videos?$/i.test(m[0])) {
+          if (/^\s+(?:call|calls|meeting|meetings|chat|conference|conferencing|interview)\b/.test(after)) {
+            return null;
+          }
+        }
         if (spec.bareUnclearDeliverable) {
-          const before = text.slice(Math.max(0, m.index - 16), m.index).toLowerCase();
           if (/(?:e-?commerce|ecommerce|online|app|play)\s+$/.test(before)) {
+            return null;
+          }
+          if (
+            /^store$/i.test(m[0]) &&
+            /\b(?:to|can|will|should|must|we)\s+$/.test(before) &&
+            /^\s+(?:user\s+|customer\s+)?(?:data|files|records|images|photos|videos|items|passwords|tokens|info|information|history|logs|sessions)\b/.test(
+              after
+            )
+          ) {
             return null;
           }
           return {
@@ -485,6 +557,20 @@ export function extractContentResponsibilities(text: string): RawCandidate[] {
     }))
   );
 
+  // e.g., "I've attached logo and photos", "Attached logo and photos"
+  const clientAttachedRe = new RegExp(
+    `\\b(?:(?:i|we)(?:'ve|\\s+have|\\s+had)?\\s+attached|attached(?:\\s+(?:is|are))?|attaching)\\s+${assetList}`,
+    "gi"
+  );
+  out.push(
+    ...collectMatches(text, clientAttachedRe, (m) => ({
+      label: "confirmed",
+      category: "content",
+      value: `Client (${m[0].replace(/\s+/g, " ").trim()})`,
+      note: "Client attached content assets",
+    }))
+  );
+
   // e.g., "you will write the content"
   const freelancerSuppliesRe = new RegExp(
     `\\b(?:you'll|you will|you can|need you to|please)\\s+(?:write|create|provide|source|supply)\\s+${assetList}`,
@@ -550,12 +636,129 @@ export function extractFeatures(text: string): RawCandidate[] {
   const out: RawCandidate[] = [];
   for (const spec of specs) {
     out.push(
-      ...collectMatches(text, spec.re, () => ({
-        label: "confirmed",
-        category: "feature",
-        value: spec.value,
-        note: `Requested feature: ${spec.value}`,
-      }))
+      ...collectMatches(text, spec.re, (m) => {
+        if (isNonRequestReferenceOrAttachment(text, m.index, false)) {
+          return null;
+        }
+        const raw = m[0].toLowerCase().trim();
+        const before = text.slice(Math.max(0, m.index - 32), m.index).toLowerCase();
+        const after = text
+          .slice(m.index + m[0].length, m.index + m[0].length + 32)
+          .toLowerCase();
+
+        if (raw === "payment") {
+          if (
+            /\b(?:first|final|down|advance|milestone|balance|initial|second|partial|monthly|weekly)\s+$/.test(
+              before
+            ) ||
+            /^\s+(?:terms?|schedules?|plans?|milestones?|modes?|methods?|structure|breakdown|split|installments?|cycles?|frequency|details?|status|proof|receipt|link|reminder)\b/.test(
+              after
+            )
+          ) {
+            return null;
+          }
+        } else if (raw === "chat") {
+          if (
+            /\b(?:let's|lets|let\s+us|to|can|could|we'll|will|want\s+to|wanna|have\s+a|for\s+a|quick|brief|whatsapp|zoom|phone|video|team)\s+$/.test(
+              before
+            ) ||
+            /^\s+(?:about|over|with\s+(?:you|us|me|the)|tomorrow|later|soon|today|on\s+(?:call|zoom|phone|whatsapp|meet))\b/.test(
+              after
+            )
+          ) {
+            return null;
+          }
+        } else if (raw === "booking") {
+          if (
+            /^\s+(?:a\s+|an\s+|the\s+|our\s+|this\s+)?(?:call|meeting|session|consult(?:ation)?|chat|demo|interview|slot\s+with\s+you)\b/.test(
+              after
+            )
+          ) {
+            return null;
+          }
+        } else if (raw === "appointment") {
+          if (
+            /^\s+(?:with\s+(?:you|us|me)|to\s+(?:discuss|talk|meet|chat))\b/.test(after) ||
+            /\bschedule\s+an\s+$/.test(before)
+          ) {
+            return null;
+          }
+        } else if (raw === "map" || raw === "maps") {
+          if (
+            /\b(?:mind|road|site)\s+$/.test(before) ||
+            /^\s+(?:out\b|the\s+(?:plan|roadmap|scope|project|architecture|flow|workflow|process|requirements?)\b)/.test(
+              after
+            )
+          ) {
+            return null;
+          }
+        } else if (raw === "search") {
+          if (
+            /\bin\s+$/.test(before) ||
+            /^\s+(?:for\s+(?:a|an|the|new|good|reliable|experienced|someone)|engine\s+ranking|results?\b)/.test(
+              after
+            )
+          ) {
+            return null;
+          }
+        } else if (raw === "ordering") {
+          if (
+            /^\s+(?:my|our|the|these)\s+(?:thoughts|ideas|notes|priorities|tasks|items|steps)\b/.test(
+              after
+            )
+          ) {
+            return null;
+          }
+        } else if (raw === "reviews") {
+          if (
+            /\b(?:code|design|peer|internal|weekly|monthly|annual|performance|draft|team|client)\s+$/.test(
+              before
+            ) ||
+            /^\s+(?:the\s+(?:draft|proposal|mockups?|designs?|plan|scope|document)|our\s+)\b/.test(
+              after
+            )
+          ) {
+            return null;
+          }
+        } else if (raw === "whatsapp") {
+          if (
+            /\b(?:on|via|over|through|from|in)\s+$/.test(before) ||
+            /^\s+(?:group|messages?|msg|number|chat|call|thread|status)\b/.test(after)
+          ) {
+            return null;
+          }
+        } else if (raw === "register") {
+          if (
+            /\bcash\s+$/.test(before) ||
+            /^\s+(?:a\s+|an\s+|the\s+|my\s+|our\s+)?(?:domain|company|business|brand|trademark|gst|tax|with\s+(?:you|us|them))\b/.test(
+              after
+            )
+          ) {
+            return null;
+          }
+        } else if (raw === "login" || raw === "log in" || raw === "sign in" || raw === "sign-in") {
+          if (
+            /^\s+(?:credentials?|details?|info|passwords?|issues?|problems?|errors?)\b/.test(after)
+          ) {
+            return null;
+          }
+        } else if (raw === "gallery") {
+          if (/\b(?:art|fine\s+art|craft)\s+$/.test(before)) {
+            return null;
+          }
+        } else if (raw === "checkout") {
+          if (/^\s+(?:my|our|the|this)\s+(?:site|website|link|page|portfolio|work)\b/.test(after)) {
+            return null;
+          }
+        }
+
+        return {
+          label: "confirmed",
+          category: "feature",
+          value: spec.value,
+          note: `Requested feature: ${spec.value}`,
+        };
+      })
     );
   }
   return out;
@@ -588,12 +791,58 @@ export function extractTechAndHosting(text: string): RawCandidate[] {
 
   for (const [re, label] of techList) {
     out.push(
-      ...collectMatches(text, re, () => ({
-        label: "confirmed",
-        category: "technology",
-        value: label,
-        note: `Requested technology: ${label}`,
-      }))
+      ...collectMatches(text, re, (m) => {
+        if (isNonRequestReferenceOrAttachment(text, m.index, false)) {
+          return null;
+        }
+        const before = text.slice(Math.max(0, m.index - 24), m.index).toLowerCase();
+        const after = text
+          .slice(m.index + m[0].length, m.index + m[0].length + 32)
+          .toLowerCase();
+
+        if (m[0] === "react") {
+          if (
+            /^\s+(?:to|well|badly|quickly|fast|slowly|positively|negatively|against)\b/.test(after) ||
+            /\b(?:how\s+\w+\s+|won't|didn't|doesn't|don't|shouldn't|wouldn't|they|users|people|customers)\s+$/.test(
+              before
+            )
+          ) {
+            return null;
+          }
+        } else if (label === "Node.js" && m[0].toLowerCase() === "node") {
+          if (
+            /\b(?:each|every|single|parent|child|root|leaf|graph|tree)\s+$/.test(before) ||
+            /^\s+(?:in\s+(?:the|a)|of\s+(?:the|a)|graph|tree|structure|diagram|list|value|id)\b/.test(
+              after
+            )
+          ) {
+            return null;
+          }
+        } else if (label === "Angular") {
+          if (
+            /^\s+(?:design|style|look|corners?|shapes?|edges?|layout|aesthetic|typography|lines?)\b/.test(
+              after
+            )
+          ) {
+            return null;
+          }
+        } else if (label === "Vue") {
+          if (/\b(?:point\s+of|deja|déjà)\s+$/.test(before)) {
+            return null;
+          }
+        } else if (label === "Django") {
+          if (/^\s+unchained\b/.test(after)) {
+            return null;
+          }
+        }
+
+        return {
+          label: "confirmed",
+          category: "technology",
+          value: label,
+          note: `Requested technology: ${label}`,
+        };
+      })
     );
   }
 

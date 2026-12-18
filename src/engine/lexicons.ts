@@ -237,9 +237,9 @@ const CLAUSE_HEDGE_PATTERNS: RegExp[] = [
   /\bcan\s+it\s+(?:have|include|support)\b/gi,
   /\bcould\s+it\s+(?:have|include|support)\b/gi,
   /\bwhat\s+if\b/gi,
-  // C.3: Existing-state & third-party context (old site, competitor, previous dev)
-  /\bour\s+old\s+site\b/gi,
-  /\bcurrently\s+we\s+use\b/gi,
+  // C.3: Existing-state & third-party context (old/current site, competitor, previous dev)
+  /\b(?:our|my|the)\s+(?:old|current|existing|previous|legacy)\s+(?:site|website|app|system|platform|store|shop|portal|dashboard|logo|brochure|video|portfolio)\b/gi,
+  /\bcurrently\s+(?:we|i)\s+(?:use|have|run)\b/gi,
   /\bmy\s+previous\s+developer\b/gi,
   /\bpreviously\s+(?:used|we\s+used|built)\b/gi,
   /\bcompetitor\s+(?:has|uses)\b/gi,

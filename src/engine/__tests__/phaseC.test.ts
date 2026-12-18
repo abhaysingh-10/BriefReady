@@ -345,4 +345,113 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
       expect(res.findings.find((f) => f.category === "deliverable")?.label).toBe("unclear");
     });
   });
+
+  describe("H1: Non-request usage audit across feature, deliverable, and technology lexicons", () => {
+    it("ignores commercial payment terms, conversational verbs, and freelancer-work / attached-asset mentions (must-not-flag)", () => {
+      const noPayment = analyze("Budget ₹20,000, we can discuss payment terms, payment schedule, payment plan, payment milestones, and payment mode later.");
+      expect(noPayment.findings.some((f) => f.category === "feature" && f.label !== "missing")).toBe(false);
+      expect(noPayment.findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
+
+      // Feature lexicon ambiguous-word sweep (one must-not-flag sentence per ambiguous word)
+      const nonFeatureCases: string[] = [
+        "Let us chat tomorrow about the brief.",
+        "Let's chat on Zoom later.",
+        "Please review the draft and team reviews the draft before Friday.",
+        "Let's map out the plan and mind map this week.",
+        "I am in search for a designer right now.",
+        "We are booking a call and booking a meeting next week.",
+        "Wait, I am still ordering my thoughts.",
+        "Let's have a quick appointment to discuss timelines.",
+        "Here are my login details for the old site.",
+        "Please register a domain first and handle the cash register.",
+        "Website for our art gallery in Mumbai.",
+        "Message me on WhatsApp group tomorrow.",
+        "Please checkout our link before the meeting.",
+      ];
+      for (const sentence of nonFeatureCases) {
+        const res = analyze(sentence);
+        expect(
+          res.findings.filter((f) => f.category === "feature" && f.label === "confirmed"),
+          `False Confirmed feature in "${sentence}"`
+        ).toHaveLength(0);
+      }
+
+      // Deliverable lexicon ambiguous-word sweep + freelancer reference & attached assets
+      const sawPortfolio = analyze("I saw your portfolio, website, brochure and video. Love your logo.");
+      expect(
+        sawPortfolio.findings.filter((f) => f.category === "deliverable" && f.label !== "missing")
+      ).toHaveLength(0);
+
+      const nonDeliverableCases: string[] = [
+        "Let's jump on a video call tomorrow.",
+        "I manage an investment portfolio.",
+        "We need to store data safely on the server.",
+        "Can you check our old app in the app store?",
+      ];
+      for (const sentence of nonDeliverableCases) {
+        const res = analyze(sentence);
+        expect(
+          res.findings.filter((f) => f.category === "deliverable" && f.label === "confirmed"),
+          `False Confirmed deliverable in "${sentence}"`
+        ).toHaveLength(0);
+      }
+
+      // Client's current/existing system never yields Confirmed deliverable
+      const currentSite = analyze("Our current website is slow.");
+      expect(
+        currentSite.findings.filter((f) => f.category === "deliverable" && f.label === "confirmed")
+      ).toHaveLength(0);
+
+      // Attached assets stay valid Confirmed content ownership without becoming Confirmed deliverables
+      const attachedAssets = analyze("Attached logo and photos for the website.");
+      expect(
+        attachedAssets.findings.some(
+          (f) => f.category === "deliverable" && f.label === "confirmed" && isPresentFinding(f) && /logo/i.test(f.quote)
+        )
+      ).toBe(false);
+      expect(attachedAssets.findings.find((f) => f.category === "content")?.label).toBe("confirmed");
+      expect(attachedAssets.findings.find((f) => f.category === "deliverable")?.label).toBe("confirmed");
+
+      // Technology lexicon ambiguous-word sweep
+      const nonTechCases: string[] = [
+        "How users react to the new layout matters most.",
+        "Each node in the graph connects cleanly.",
+        "We want a sharp angular design with clean corners.",
+        "From my point of vue that looks reasonable.",
+      ];
+      for (const sentence of nonTechCases) {
+        const res = analyze(sentence);
+        expect(
+          res.findings.filter((f) => f.category === "technology" && f.label === "confirmed"),
+          `False Confirmed technology in "${sentence}"`
+        ).toHaveLength(0);
+      }
+    });
+
+    it("keeps genuine feature, deliverable, technology, and content requests Confirmed (positive controls)", () => {
+      const res = analyze(
+        "I saw your portfolio and now we need a website built in React with live chat, payment gateway, online ordering, map, search, appointment booking, login, gallery, and reviews. I've attached photos and copy."
+      );
+      expect(res.findings.find((f) => f.category === "deliverable")?.label).toBe("confirmed");
+      expect(res.findings.find((f) => f.category === "technology")?.label).toBe("confirmed");
+      expect(res.findings.find((f) => f.category === "content")?.label).toBe("confirmed");
+      const featVals = res.findings
+        .filter(isPresentFinding)
+        .filter((f) => f.category === "feature" && f.label === "confirmed")
+        .map((f) => f.value);
+      expect(featVals).toEqual(
+        expect.arrayContaining([
+          "Chat",
+          "Payment",
+          "Ordering",
+          "Map",
+          "Search",
+          "Appointment booking",
+          "Login",
+          "Gallery",
+          "Reviews",
+        ])
+      );
+    });
+  });
 });
