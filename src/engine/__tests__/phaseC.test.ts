@@ -467,4 +467,41 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
       );
     });
   });
+
+  describe("H4: Provider + hosting/domain longest-span consolidation", () => {
+    it("merges 'Vercel hosting' and 'GoDaddy domain' into one Confirmed hosting finding and asks no hosting question", () => {
+      const vercel = analyze("Need a website with Vercel hosting.");
+      const hostingFindings = vercel.findings
+        .filter(isPresentFinding)
+        .filter((f) => f.category === "hosting");
+      expect(hostingFindings).toHaveLength(1);
+      expect(hostingFindings[0].label).toBe("confirmed");
+      expect(hostingFindings[0].quote).toBe("Vercel hosting");
+      expect(hostingFindings[0].value).toBe("Vercel");
+
+      const qs = buildQuestions(vercel.findings, vercel.unmatchedClauses);
+      expect(qs.some((q) => q.category === "hosting")).toBe(false);
+
+      const godaddy = analyze("Website using GoDaddy domain.");
+      const gdHosting = godaddy.findings
+        .filter(isPresentFinding)
+        .filter((f) => f.category === "hosting");
+      expect(gdHosting).toHaveLength(1);
+      expect(gdHosting[0].label).toBe("confirmed");
+      expect(gdHosting[0].quote).toBe("GoDaddy domain");
+      expect(gdHosting[0].value).toBe("GoDaddy");
+      expect(
+        buildQuestions(godaddy.findings, godaddy.unmatchedClauses).some((q) => q.category === "hosting")
+      ).toBe(false);
+
+      // Bare hosting without provider still produces Unclear hosting and asks a hosting question
+      const bareHosting = analyze("Need a website and hosting.");
+      expect(bareHosting.findings.find((f) => f.category === "hosting")?.label).toBe("unclear");
+      expect(
+        buildQuestions(bareHosting.findings, bareHosting.unmatchedClauses).some(
+          (q) => q.category === "hosting"
+        )
+      ).toBe(true);
+    });
+  });
 });

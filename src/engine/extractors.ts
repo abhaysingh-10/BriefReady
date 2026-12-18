@@ -846,29 +846,38 @@ export function extractTechAndHosting(text: string): RawCandidate[] {
     );
   }
 
-  const hostingProviders: [RegExp, string][] = [
-    [/\bGitHub\s+Pages\b/gi, "GitHub Pages"],
-    [/\bVercel\b/gi, "Vercel"],
-    [/\bNetlify\b/gi, "Netlify"],
-    [/\bGoDaddy\b/gi, "GoDaddy"],
-    [/\bNamecheap\b/gi, "Namecheap"],
-    [/\bCloudflare\b/gi, "Cloudflare"],
-    [/\bAWS\b/gi, "AWS"],
-    [/\bFirebase\b/gi, "Firebase"],
-    [/\bHostinger\b/gi, "Hostinger"],
-    [/\bBluehost\b/gi, "Bluehost"],
-    [/\bSiteGround\b/gi, "SiteGround"],
-    [/\bDigitalOcean\b/gi, "DigitalOcean"],
+  const hostingProviderSpecs: [string, string][] = [
+    ["GitHub\\s+Pages", "GitHub Pages"],
+    ["Vercel", "Vercel"],
+    ["Netlify", "Netlify"],
+    ["GoDaddy", "GoDaddy"],
+    ["Namecheap", "Namecheap"],
+    ["Cloudflare", "Cloudflare"],
+    ["AWS", "AWS"],
+    ["Firebase", "Firebase"],
+    ["Hostinger", "Hostinger"],
+    ["Bluehost", "Bluehost"],
+    ["SiteGround", "SiteGround"],
+    ["DigitalOcean", "DigitalOcean"],
   ];
 
-  for (const [re, provider] of hostingProviders) {
+  for (const [patternCore, provider] of hostingProviderSpecs) {
+    const re = new RegExp(
+      `\\b${patternCore}(?:\\s+(?:hosting|domain(?:\\s+name)?))?\\b`,
+      "gi"
+    );
     out.push(
-      ...collectMatches(text, re, () => ({
-        label: "confirmed",
-        category: "hosting",
-        value: provider,
-        note: `Hosting/domain provider: ${provider}`,
-      }))
+      ...collectMatches(text, re, (m) => {
+        if (isNonRequestReferenceOrAttachment(text, m.index, false)) {
+          return null;
+        }
+        return {
+          label: "confirmed",
+          category: "hosting",
+          value: provider,
+          note: `Hosting/domain provider: ${provider}`,
+        };
+      })
     );
   }
 

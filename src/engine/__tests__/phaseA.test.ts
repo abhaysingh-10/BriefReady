@@ -587,7 +587,7 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
           .map((f) => f.quote)
       ).toEqual(["no login"]);
       expect(
-        rulePresent.find((f) => f.label === "confirmed" && f.quote === "Vercel")?.category
+        rulePresent.find((f) => f.label === "confirmed" && f.quote === "Vercel hosting")?.category
       ).toBe("hosting");
       expect(
         rulePresent.find((f) => f.label === "confirmed" && f.quote === "Contact form")?.category
