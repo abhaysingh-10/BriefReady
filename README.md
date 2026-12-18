@@ -2,27 +2,35 @@
 
 **Turn messy client messages into clear, verified project briefs.**
 
-**Live App:** [BriefReady](https://brief-ready-nu-amber.vercel.app/)
+Freelancers and agencies often receive project requests as casual WhatsApp chats, emails, or short notes where requirements are hedged, numbers conflict, and key decisions are missing.
 
-Freelancers and agencies often receive project requests as casual WhatsApp chats, short emails, or Slack notes. Important details are left out, timelines are vague, and guesses early on lead to scope creep later.
+BriefReady breaks a pasted client message (up to 5,000 characters) into four structured, source-backed outputs:
 
-BriefReady takes a client's raw message and breaks it down into four practical outputs inside your browser:
-
-1. **Verified Findings** — Every detail is labelled **Confirmed**, **Unclear**, or **Missing**, with an exact quote from the client's message for anything confirmed or unclear.
-2. **Draft Brief** — A 12-field project brief filled **only** with confirmed facts. Anything unconfirmed stays `To be confirmed`.
-3. **Deliverables Checklist** — Confirmed deliverables and features alongside follow-up items for open decisions.
-4. **Client Questions** — Polite, plain-English questions grouped by priority (**Ask first**, **Ask next**, **Can wait**) and ready to copy and send.
+1. **Verified Findings** — Extracts project details labelled **Confirmed**, **Unclear**, or **Missing** across 12 categories (`deliverable`, `scope`, `feature`, `deadline`, `budget`, `content`, `design`, `technology`, `hosting`, `revisions`, `definition_of_done`, `exclusion`). Contradictions (conflicting page counts, budgets, deadlines, or include-vs-exclude pairs) and ambiguous bare numbers are surfaced as **Unclear** cards with highlighted source quotes, alongside `"Check this"` tension prompts.
+2. **Draft Brief** — A 12-field project brief paired with a Confirmed-only **Project Summary**. Unconfirmed, conflicted, or omitted items stay `To be confirmed`.
+3. **Deliverables Checklist** — Confirmed deliverables and features plus `(conflicting)` and follow-up action items for open questions.
+4. **Client Questions** — Polite clarification questions grouped by priority (**Ask first**, **Ask next**, **Can wait**), including contradiction choices, ambiguous-number checks, and unmatched request clauses.
 
 ---
 
-## Core Principle: No Silent Assumptions
+## Core Principle: No Silent Assumptions & Evidence Guard
 
-BriefReady never turns a guess into a fact:
+Every quoted finding and brief entry obeys strict safety invariants:
 
-- **Confirmed** means the client stated a concrete detail (such as `"5 pages"`, `"by 20 January"`, `"₹45,000"`, or `"no blog"`).
-- **Unclear** means the wording is vague, hedged, or relative (such as `"modern"`, `"about 5 pages"`, `"maybe a blog"`, or `"by Friday"`).
-- **Missing** means a key project decision was not mentioned at all.
-- **No hidden network calls:** Everything runs locally in your browser using deterministic rules. Nothing is uploaded, stored in cookies, or saved to `localStorage`. Refreshing the page resets to a clean slate.
+- **Verbatim Evidence Guard (`src/engine/guard.ts`):** Nothing enters `result.findings` unless `text.slice(start, end) === quote` character-for-character within bounds. In `analyze()` and `analyzeWithFallback()`, unverified quotes are dropped and counted in `guard.dropped`.
+- **Contradiction & Number Ambiguity Detection (`src/engine/conflicts.ts`, `src/engine/numbers.ts`):** Detects conflicting page counts, deadlines, and budgets (while ignoring budget ranges, deposit-vs-total roles, and per-unit/percentage rates), include-vs-exclude contradictions (`no login` vs `users must be able to log in`), tense tensions (single-page + shop/members/blog), and ambiguous bare numbers (`budget is 5`, `need 5 pages, budget is 5`).
+- **Confirmed-Only Brief & Traceable Summary (`src/engine/summary.ts`, `src/engine/generators.ts`):** Brief fields and `ProjectSummary` clauses include only non-conflicted **Confirmed** findings, maintaining 100% clause-to-finding traceability.
+- **No Persistent Storage:** No database, user accounts, cookies, or `localStorage`/`sessionStorage` (`src/engine/__tests__/noNetwork.test.ts` enforces this on every `npm test` run).
+- **Self-Hosted Fonts:** Bundled locally via `@fontsource/plus-jakarta-sans`, `@fontsource/bricolage-grotesque`, and `@fontsource/ibm-plex-mono` (`src/main.tsx`), with zero external Google Fonts requests in `index.html`.
+
+---
+
+## Analysis Modes (`/api/analyze` + Deterministic Engine)
+
+By default, clicking **Review request** calls `analyzeWithFallback()` (`src/engine/aiClient.ts`):
+
+1. **Server-Side Guarded Groq AI (`api/analyze.ts`):** Sends the message to the stateless serverless route `POST /api/analyze`, which reads `GROQ_API_KEY` from server environment variables (never exposed to browser code or `VITE_*` env vars), enforces rate/size/content-type/CORS guards, asks Groq for structured extractions + commitment levels (`firm`, `optional`, `conditional`, `hypothetical`, `question`, `existing_state`, `third_party_example`, `negated`), validates/normalizes quotes against the original text (`src/engine/aiValidation.ts`), and merges them with the deterministic engine (`src/engine/aiAdapter.ts`). Whenever AI and deterministic rules disagree, the **more cautious (`Unclear`) label wins**.
+2. **Automatic Deterministic Fallback (`src/engine/analyze.ts`):** If `/api/analyze` is unavailable (for example, static preview without server keys, timeout, HTTP error, rate limit, or zero verified quotes), BriefReady automatically falls back to the pure in-browser deterministic engine.
 
 ---
 
@@ -33,111 +41,69 @@ npm install
 npm run dev
 ```
 
-Open the local URL shown in your terminal to use the app.
+For server-side Groq analysis in local serverless or Vercel deployments, set `GROQ_API_KEY` in the server environment (without `VITE_`). Running without `GROQ_API_KEY` falls back cleanly to deterministic analysis.
 
 ### Commands
 
 | Command | Description |
 | :--- | :--- |
-| `npm run dev` | Start the local development server |
-| `npm test` | Run the automated Vitest suite |
-| `npm run test:report` | Run the 22-sample evaluation suite and print accuracy metrics |
-| `npm run build` | Type-check (`tsc -b`) and build static files into `dist/` |
+| `npm run dev` | Start Vite local development server |
+| `npm run build` | Type-check (`tsc -b`) and build static assets into `dist/` |
 | `npm run preview` | Preview the production static build locally |
+| `npm run lint` | Run ESLint with `eslint-plugin-jsx-a11y` and banned `dangerouslySetInnerHTML` checks |
+| `npx tsc --noEmit` | Run strict TypeScript type checking across frontend, engine, and API |
+| `npm test` | Run the Vitest unit, property-fuzzing (`fast-check`), hostile-LLM, baseline, and network-isolation suites |
+| `npm run test:report` | Run the 62-sample evaluation suite and print precision, recall, conflict, ambiguity, and timing metrics |
+| `npm run graph:update` | Regenerate `CODE_REVIEW_GRAPH.md` and `code-review-graph.json` |
+| `npm run graph:check` | Verify the Code Review Graph is up to date |
 
 ---
 
-## How It Works
+## Verification & Measured Results
 
-```text
-Client Message (kept unmodified to preserve exact character positions)
-  │
-  ▼
-1. Clause Splitter (src/engine/segment.ts)
-   Splits sentences and clauses while keeping exact [start, end) offsets.
-  │
-  ▼
-2. Extractors & Lexicons (src/engine/extractors.ts, lexicons.ts)
-   Detects deliverables, scope counts, dates, budgets, content ownership,
-   features, technology, hosting, revisions, acceptance criteria, exclusions,
-   and vague terms.
-  │
-  ▼
-3. Classifier (src/engine/classify.ts)
-   - Flips negated features into Confirmed exclusions ("no blog")
-   - Downgrades hedged items to Unclear ("about 5 pages", "maybe a blog")
-   - Resolves overlapping spans (keeps longer or more cautious match)
-  │
-  ▼
-4. Missing Decision Check (src/engine/requiredDecisions.ts)
-   Checks 11 required project areas and adds Missing items for gaps.
-  │
-  ▼
-5. Evidence Guard (src/engine/guard.ts)
-   Verifies every quoted finding matches the original text word for word.
-  │
-  ▼
-Generators (src/engine/generators.ts) -> React UI (src/components/)
-```
+Measured on commit `7b373d2` (`npm test`, `npm run test:report`, `npm run lint`, `npm run build`, `npm run graph:check`):
 
----
-
-## The Evidence Guard
-
-Before any finding appears in the interface or the draft brief, `guard()` in `src/engine/guard.ts` checks every quoted item against three rules:
-
-1. Start and end positions fall strictly within the input message.
-2. The quote is non-empty.
-3. Extracting `[start, end)` from the original text matches the quote **character for character** (case-sensitive).
-
-Any item that fails these checks is automatically removed and logged rather than shown as fact. The results summary displays the verified count (for example, `12 of 12 quotes verified`).
-
----
-
-## Verification & Test Results
-
-All engine behaviour is tested deterministically against 22 sample client requests (`src/engine/samples.ts`) covering vague one-liners, detailed briefs, hedged estimates, negations, relative vs. calendar dates, non-web projects, and unrecognisable text:
-
-- **Unit test suite (`npm test`):** 4 test files, 17 tests passing (`setup`, `guard`, `engine`, `generators`)
-- **Sample suite (`npm run test:report`):**
-  - Samples evaluated: `22`
-  - Quote integrity: `121 / 121` (**100.0%**)
+- **Unit & Contract Suite (`npm test`):** `21` test files, `126` tests passing (including 22-sample frozen baseline regression check with 11 allowlisted `4A.2` list-formatting diffs in `src/engine/__tests__/baseline.test.ts`, metamorphic tests, `fast-check` fuzzing, hostile-LLM fixtures, API handler tests, and static network/storage isolation checks).
+- **Evaluation Report (`npm run test:report` — 62 samples: 46 primary, 16 held-out):**
+  - Quote integrity: `355 / 355` (**100.0%**)
   - Span overlap violations: `0`
-  - Expectation accuracy: `116 / 116` (**100.0%**)
-  - False Confirmed on hedged inputs: `0 / 30` (**0.0%**)
-  - Brief safety (zero unconfirmed values leaked into brief fields): `264 / 264` (**100.0%**)
-  - Adversarial Evidence Guard drops: `2 / 2`
-  - Evaluation runtime: ~35 ms
+  - Primary expectations: `180 / 180` (**100.0%**)
+  - Held-out expectations: `67 / 68` (**98.5%**, CI gate `>= 90%`; 1 deliberate ambiguous slash-date `01/04/2027` downgraded to `Unclear`)
+  - False-Confirmed violations on hedged/unsafe items: `0 / 71` (**0.0%**)
+  - N1–N4 number ambiguity recall: `6 / 6` (**100.0%**), false flags: `0`
+  - Conflicts caught: `9 / 9` (**100.0%**), false conflicts: `0`
+  - Brief safety invariant: `744 / 744` (**100.0%**)
+  - Summary traceability: `62 / 62` (**100.0%**)
+  - Adversarial Evidence Guard drops: `3 / 3`
+  - Worst-case `5,000`-char runtime: `12.47 ms`
+- **Lint & Typecheck:** `npx tsc --noEmit` and `npm run lint` (`eslint-plugin-jsx-a11y` + banned `dangerouslySetInnerHTML`) exit cleanly with 0 errors and 0 warnings.
+- **UI Accessibility Audit:** Documented manually in [`docs/A11Y_CHECKLIST.md`](docs/A11Y_CHECKLIST.md).
 
 ---
 
-## Version 1 (Current) and Version 2 Roadmap
+## Known Limitations & What Does Not Work Yet
 
-### Version 1 — Current Release
-
-The current release is **Version 1 (MVP)**. Its scope is deliberately narrow: take a raw client message, apply deterministic rules, and return a verified brief with zero assumptions. Every confirmed detail is backed by a verbatim quote from the original text, and anything not explicitly stated stays `To be confirmed`. There is no AI layer, no backend, and no data leaving the browser.
-
-### Version 2 — Planned Capabilities
-
-If the project advances to a second milestone, Version 2 will extend this workflow with the following additions:
-
-- **PDF & Document Upload:** Accept client briefs, RFPs, or specification PDFs alongside pasted chat and email text, so the full picture of a project can be analysed in one pass.
-- **Contradiction Detection:** Automatically flag conflicting details within the same request — for example, two different deadlines or two different budget figures mentioned in separate paragraphs.
-- **Client Reply Loop:** Paste the client's follow-up answers back into BriefReady to automatically resolve `To be confirmed` fields and refresh the brief and checklist without starting from scratch.
-- **Exportable Briefs & Question Packs:** One-click export of the verified brief, checklist, and client questions as clean PDF, Markdown, or Word files ready to send or archive.
-- **Opt-In Guarded AI Layer:** Optional AI assistance for complex, multi-page requests where every extracted claim still passes through the same verbatim Evidence Guard before appearing in the brief.
+- **5,000-character input limit (`MAX_INPUT_CHARS = 5000`):** Longer pasted threads are truncated cleanly with a notice rather than chunked across requests.
+- **Single-turn stateless review:** No saved history, accounts, database (`DATABASE.md` and `API.md` are parked design specs only), multi-round reply diffing, or PDF/DOCX export yet.
+- **Ambiguous numeric slash dates:** Dates like `01/04/2027` where both day and month parts are `<= 12` are intentionally treated as `Unclear` rather than guessing `dd/mm` vs `mm/dd`.
+- **Single-user / non-persisted edits:** Refreshing the browser clears edits (`window.history` / state is in memory only).
+- **Automated accessibility tests:** Accessibility checks are covered by ESLint `jsx-a11y` and the manual checklist in [`docs/A11Y_CHECKLIST.md`](docs/A11Y_CHECKLIST.md); automated DOM `axe` runtime tests and dark mode are not implemented.
+- **Landing-page privacy copy nuance:** On `InputView.tsx`, the landing card still describes checks as strictly local in-browser; when `/api/analyze` is configured with `GROQ_API_KEY`, requests are posted statelessly to BriefReady's `/api/analyze` proxy for Groq extraction before local verification.
 
 ---
 
-## Deployment
+## Libraries, Components & Tooling Disclosure
 
-Running `npm run build` compiles a static bundle into `dist/`. Because there is no backend or environment configuration, `dist/` can be hosted on any static provider (Vercel, Netlify, Cloudflare Pages, or GitHub Pages).
+- **Runtime & UI:** `react` (`^19`), `react-dom` (`^19`), Tailwind CSS v4 (`@tailwindcss/vite`), `lucide-react`, `motion`, `clsx`, `tailwind-merge`, `@fontsource/plus-jakarta-sans`, `@fontsource/bricolage-grotesque`, `@fontsource/ibm-plex-mono`.
+- **Local UI Primitives (`src/components/ui/`):**
+  - `AnimatedTabs` (`src/components/ui/animated-tabs.tsx`) — custom ARIA tablist using `motion/react` and `useReducedMotion` (adapted from Aceternity tab animation pattern, MIT-compatible).
+  - `CardSpotlight` (`src/components/ui/card-spotlight.tsx`) — plain token-styled card container (no third-party shader/spotlight script).
+  - `TextGenerateEffect` (`src/components/ui/text-generate-effect.tsx`) — custom 180ms `motion.span` word fade-in honoring `useReducedMotion`.
+- **Tooling & Testing:** `vite`, `typescript`, `vitest`, `tsx`, `fast-check`, `eslint`, `typescript-eslint`, `eslint-plugin-jsx-a11y`, GitHub Actions CI, Vercel serverless runtime (`@groq` HTTPS API).
+- **AI Assistance Disclosure:** AI coding assistants (Kiro, Claude, and Antigravity / Gemini) were used alongside human authorship to scaffold TypeScript modules, expand test fixtures, and refine documentation. All engine outputs and README metrics above are backed by executed `npm test`, `npm run test:report`, `npm run lint`, and `npm run build` runs.
 
 ---
 
-## Libraries & Tools Disclosure
+## License
 
-- **Frontend & styling:** `react`, `react-dom`, `tailwindcss`, `@tailwindcss/vite`, `motion`, `clsx`, `tailwind-merge`
-- **UI components:** Local components in `src/components/ui/` (`AnimatedTabs`, `CardSpotlight`, `TextGenerateEffect`) adapted from Aceternity UI patterns
-- **Tooling & tests:** `vite`, `typescript` (strict mode), `vitest`, `tsx`
-- **AI assistance:** AI coding tools were used during development to assist with TypeScript scaffolding, test cases, UI iteration, and documentation. The application itself contains no AI/LLM calls and runs purely on deterministic TypeScript rules verified by `npm test` and `npm run test:report`.
+Released under the [MIT License](LICENSE).
