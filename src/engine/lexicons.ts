@@ -222,8 +222,6 @@ const CLAUSE_HEDGE_PATTERNS: RegExp[] = [
   /\bif\s+budget\s+allows\b/gi,
   /\boptional\b/gi,
   /\bbonus\b/gi,
-  /\bphase\s+2\b/gi,
-  /\beventually\b/gi,
   /\bin\s+(?:the\s+)?future\b/gi,
   /\bstretch\s+goal\b/gi,
   /\bnot\s+mandatory\b/gi,
@@ -263,6 +261,8 @@ const ADJACENT_HEDGE_PATTERNS: RegExp[] = [
   /\bor\s+so\b/gi,
   /\b(?:\d+|monday|tuesday|wednesday|thursday|friday|saturday|sunday)-?ish\b/gi,
   /\bish\b/gi,
+  /\bphase\s+2\b/gi,
+  /\beventually\b/gi,
 ];
 
 // DECISION: "about" is only treated as a hedge when used before a quantity, currency,
@@ -302,7 +302,7 @@ export function findHedgesInClause(clauseText: string): HedgeMatch[] {
       phrase: lm[0],
       start: lm.index,
       end: lm.index + lm[0].length,
-      scope: "clause",
+      scope: "adjacent",
     });
   }
 
@@ -320,6 +320,36 @@ export function findHedgesInClause(clauseText: string): HedgeMatch[] {
   }
 
   return matches;
+}
+
+/**
+ * Determines whether a detected hedge in `clauseText` applies to a candidate span
+ * at `[localStart, localEnd)` (clause-relative offsets).
+ */
+export function doesHedgeApplyToSpan(
+  h: HedgeMatch,
+  clauseText: string,
+  localStart: number,
+  localEnd: number,
+  category?: Category
+): boolean {
+  // Time-deferral of client-supplied content ("I'll send the photos later") does not make
+  // content ownership uncertain.
+  if (category === "content" && /^(?:later|eventually)$/i.test(h.phrase)) {
+    return false;
+  }
+  if (h.scope === "clause") return true;
+
+  const beforeGap = clauseText.slice(h.end, localStart);
+  const afterGap = clauseText.slice(localEnd, h.start);
+  const overlaps = h.start < localEnd && localStart < h.end;
+  const adjacentBefore =
+    h.end <= localStart &&
+    /^\s*(?:a\s+|an\s+|the\s+|to\s+|of\s+|at\s+|for\s+|[:\-]\s*)?$/i.test(beforeGap);
+  const adjacentAfter =
+    h.start >= localEnd &&
+    /^\s*(?:or\s+so|-?ish|(?:in|for)(?=\s|$))?\s*$/i.test(afterGap);
+  return overlaps || adjacentBefore || adjacentAfter;
 }
 
 /**

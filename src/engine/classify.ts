@@ -3,6 +3,7 @@ import {
   BUDGET_RANGE_PREFIX_RE,
   BUDGET_RATE_SUFFIX_RE,
   BUDGET_ROLE_PATTERNS,
+  doesHedgeApplyToSpan,
   findHedgesInClause,
 } from "./lexicons";
 import { applyNumberAmbiguityChecks } from "./numbers";
@@ -386,19 +387,9 @@ export function classifyText(text: string): ClassifyOutput {
       const localStart = updated.start - clause.start;
       const localEnd = updated.end - clause.start;
 
-      const applicableHedges = hedges.filter((h) => {
-        if (h.scope === "clause") return true;
-        // "adjacent" hedges (about, around, roughly, approximately, or so, -ish)
-        // apply when adjacent before or after the candidate (or overlapping it, e.g. "5ish").
-        const beforeGap = clause.text.slice(h.end, localStart);
-        const afterGap = clause.text.slice(localEnd, h.start);
-        const overlaps = h.start < localEnd && localStart < h.end;
-        const adjacentBefore =
-          h.end <= localStart && /^\s*(?:a\s+|an\s+|the\s+|to\s+|of\s+|at\s+)?$/i.test(beforeGap);
-        const adjacentAfter =
-          h.start >= localEnd && /^\s*(?:or\s+so|-?ish)?\s*$/i.test(afterGap);
-        return overlaps || adjacentBefore || adjacentAfter;
-      });
+      const applicableHedges = hedges.filter((h) =>
+        doesHedgeApplyToSpan(h, clause.text, localStart, localEnd, updated.category)
+      );
 
       if (applicableHedges.length > 0) {
         // DECISION: When a hedge immediately precedes the candidate (e.g. "about 5 pages",

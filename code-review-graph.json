@@ -701,9 +701,10 @@
     {
       "filePath": "src/engine/__tests__/phaseC.test.ts",
       "role": "test",
-      "lines": 185,
+      "lines": 231,
       "exports": [],
       "internalImports": [
+        "src/engine/aiAdapter.ts",
         "src/engine/analyze.ts",
         "src/engine/types.ts"
       ],
@@ -809,7 +810,7 @@
     {
       "filePath": "src/engine/aiAdapter.ts",
       "role": "engine",
-      "lines": 582,
+      "lines": 571,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
@@ -837,6 +838,7 @@
         "src/engine/__tests__/hostileLlm.test.ts",
         "src/engine/__tests__/phaseA.test.ts",
         "src/engine/__tests__/phaseB.test.ts",
+        "src/engine/__tests__/phaseC.test.ts",
         "src/engine/__tests__/phaseD.test.ts",
         "src/engine/aiClient.ts",
         "src/engine/index.ts"
@@ -951,7 +953,7 @@
     {
       "filePath": "src/engine/classify.ts",
       "role": "engine",
-      "lines": 479,
+      "lines": 470,
       "exports": [
         "hasClauseNegationAt",
         "shouldFlipToExclusion",
@@ -1161,7 +1163,7 @@
     {
       "filePath": "src/engine/lexicons.ts",
       "role": "engine",
-      "lines": 368,
+      "lines": 398,
       "exports": [
         "NOTE_TEXTS",
         "CORRECTION_TRIGGERS_RE",
@@ -1178,6 +1180,7 @@
         "VAGUE_LEXICON",
         "HedgeMatch",
         "findHedgesInClause",
+        "doesHedgeApplyToSpan",
         "findLikeBrandMatches",
         "NEGATION_PREFIX_TRIGGERS"
       ],

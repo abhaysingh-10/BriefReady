@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyze } from "../analyze";
+import { buildAnalyzeResultFromAi } from "../aiAdapter";
 import { isPresentFinding } from "../types";
 
 describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
@@ -179,6 +180,51 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
 
       const hedged = analyze("Maybe customers can pay online.");
       expect(hedged.findings.find((f) => f.category === "feature")?.label).toBe("unclear");
+    });
+  });
+
+  describe("F2: Adjacent-scope 'later', 'phase 2', 'eventually'", () => {
+    it("keeps confirmed budget and non-adjacent items intact while downgrading nearest deferred item", () => {
+      const budgetRes = analyze("Budget ₹20,000, we can discuss payment terms later");
+      expect(
+        budgetRes.findings.find((f) => f.category === "budget")?.label
+      ).toBe("confirmed");
+
+      const splitRes = analyze("5 pages now, blog later");
+      expect(splitRes.findings.find((f) => f.category === "scope")?.label).toBe("confirmed");
+      expect(
+        splitRes.findings.find((f) => isPresentFinding(f) && f.quote === "blog")?.label
+      ).toBe("unclear");
+
+      const contentRes = analyze("I'll send the photos later");
+      const contentFinding = contentRes.findings.find((f) => f.category === "content");
+      expect(contentFinding?.label).toBe("confirmed");
+      if (contentFinding && isPresentFinding(contentFinding)) {
+        expect(contentFinding.value).toMatch(/^Client\b/);
+      }
+    });
+
+    it("detects scope conflicts in both phrasing variants across rule and mocked AI modes", () => {
+      for (const text of [
+        "Need 5 pages. Also the site needs 12 pages.",
+        "Need 5 pages. Actually make it 12 pages.",
+      ]) {
+        const ruleRes = analyze(text);
+        expect(
+          ruleRes.findings.some((f) => f.label === "conflict" && f.category === "scope")
+        ).toBe(true);
+
+        const aiRes = buildAnalyzeResultFromAi(text, {
+          findings: [
+            { commitment: "firm", category: "scope", quote: "5 pages", value: "5 pages" },
+            { commitment: "firm", category: "scope", quote: "12 pages", value: "12 pages" },
+          ],
+          conflicts: [],
+        });
+        expect(
+          aiRes.findings.some((f) => f.label === "conflict" && f.category === "scope")
+        ).toBe(true);
+      }
     });
   });
 });

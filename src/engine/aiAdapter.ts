@@ -18,7 +18,7 @@ import {
 import { detectConflicts } from "./conflicts";
 import { guard } from "./guard";
 import { hasNonEnglishNotice } from "./language";
-import { VAGUE_LEXICON, findHedgesInClause } from "./lexicons";
+import { VAGUE_LEXICON, doesHedgeApplyToSpan, findHedgesInClause } from "./lexicons";
 import { applyNumberAmbiguityChecks } from "./numbers";
 import { buildMissingFindings } from "./requiredDecisions";
 import { segmentClauses } from "./segment";
@@ -103,18 +103,7 @@ function shouldDowngradeConfirmedToUnclear(
   const localEnd = end - clause.start;
 
   for (const h of hedges) {
-    if (h.scope === "clause") {
-      return `Hedged by "${h.phrase}"`;
-    }
-    const beforeGap = clause.text.slice(h.end, localStart);
-    const afterGap = clause.text.slice(localEnd, h.start);
-    const overlaps = h.start < localEnd && localStart < h.end;
-    const adjacentBefore =
-      h.end <= localStart &&
-      /^\s*(?:a\s+|an\s+|the\s+|to\s+|of\s+|at\s+)?$/i.test(beforeGap);
-    const adjacentAfter =
-      h.start >= localEnd && /^\s*(?:or\s+so|-?ish)?\s*$/i.test(afterGap);
-    if (overlaps || adjacentBefore || adjacentAfter) {
+    if (doesHedgeApplyToSpan(h, clause.text, localStart, localEnd, category)) {
       return `Hedged by "${h.phrase}"`;
     }
   }
