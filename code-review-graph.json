@@ -722,7 +722,7 @@
     {
       "filePath": "src/engine/__tests__/phaseC.test.ts",
       "role": "test",
-      "lines": 458,
+      "lines": 471,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -1227,7 +1227,7 @@
     {
       "filePath": "src/engine/numbers.ts",
       "role": "engine",
-      "lines": 380,
+      "lines": 387,
       "exports": [
         "parseNumericMagnitude",
         "parseSpelledNumber",

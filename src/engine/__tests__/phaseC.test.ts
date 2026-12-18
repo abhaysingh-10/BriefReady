@@ -108,7 +108,9 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
 
       expect(analyze("Budget is ₹15,000/-.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
       expect(analyze("Budget is Rs15000.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
-      expect(analyze("Budget is 1.5L.").findings.find((f) => f.category === "budget")?.label).toBe("unclear");
+      const lakhShort = analyze("Budget is 1.5L.").findings.find((f) => f.category === "budget");
+      expect(lakhShort?.label).toBe("confirmed");
+      expect(lakhShort && isPresentFinding(lakhShort) ? lakhShort.value : undefined).toBe("1.5 lakh");
       expect(analyze("Budget is Rs 2 lacs.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
       expect(analyze("Budget is 15K INR.").findings.find((f) => f.category === "budget")?.label).toBe("confirmed");
 
@@ -301,19 +303,30 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
       ).toBe(true);
     });
 
-    it("marks '1.5L'/'20L' with a cost word Unclear (currencyOrMagnitudeMissing) and leaves bare '1.5L bottle' out of budget", () => {
-      for (const costPhrase of ["budget 1.5L", "cost is 20L", "price ₹1.5L"]) {
+    it("H3: treats '1.5L'/'20L' with cost cue and no volume cue as Confirmed lakh budget (with role logic), leaving bare/volume uses out of budget", () => {
+      for (const [costPhrase, expectedVal] of [
+        ["budget 1.5L", "1.5 lakh"],
+        ["cost is 20L", "20 lakh"],
+        ["price ₹1.5L", "₹1.5 lakh"],
+        ["deposit ₹1.5L for website", "Deposit ₹1.5 lakh"],
+        ["total budget 2L", "Total 2 lakh"],
+      ] as const) {
         const res = analyze(costPhrase);
         const budget = res.findings.find((f) => f.category === "budget");
-        expect(budget?.label).toBe("unclear");
-        if (budget && isPresentFinding(budget)) {
-          expect(budget.noteIds).toContain("currencyOrMagnitudeMissing");
-        }
+        expect(budget?.label).toBe("confirmed");
+        expect(budget && isPresentFinding(budget) ? budget.value : undefined).toBe(expectedVal);
       }
 
       const bottle = analyze("1.5L bottle");
       expect(bottle.findings.find((f) => f.category === "budget")?.label).toBe("missing");
       expect(bottle.unmatchedClauses?.some((u) => u.quote.includes("1.5L"))).toBe(true);
+
+      const volumeCost = analyze("cost of 1.5L bottle");
+      expect(volumeCost.findings.find((f) => f.category === "budget")?.label).toBe("missing");
+
+      const bareUnmatched = analyze("Need 1.5L");
+      expect(bareUnmatched.findings.find((f) => f.category === "budget")?.label).toBe("missing");
+      expect(bareUnmatched.unmatchedClauses?.some((u) => u.quote.includes("1.5L"))).toBe(true);
     });
   });
 

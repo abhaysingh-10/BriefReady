@@ -38,16 +38,18 @@ export function parseNumericMagnitude(
   const curWord = m[4]?.trim() ?? "";
   const magWord = rawUnit === "l" ? "lakh" : rawUnit;
 
-  // Keep Indian units ("2 lakh", "3 crore") & millions readable, and expand "5 hundred" -> "500"
+  // Keep Indian units ("2 lakh", "3 crore") & millions readable, expand "5 hundred"/"20k" -> digits
   let core: string;
   if (magWord === "hundred" || magWord === "thousand" || magWord === "k") {
     core = String(numericValue);
   } else {
-    core = `${m[2]} ${m[3]}`;
+    const unitDisplay = rawUnit === "l" ? "lakh" : m[3];
+    core = `${m[2]} ${unitDisplay}`;
   }
 
+  const curNeedsSpace = /^(?:rs\.?|inr)$/i.test(curPrefix);
   const formattedValue = curPrefix
-    ? `${curPrefix}${curPrefix.endsWith(".") ? " " : ""}${core}`
+    ? `${curPrefix}${curNeedsSpace ? " " : ""}${core}`
     : curWord
       ? `${core} ${curWord}`
       : core;
@@ -153,8 +155,11 @@ export function extractBudgetNumbers(text: string): RawCandidate[] {
     });
   }
 
-  // Note: F6 handles single-letter "L" shorthand ("1.5L", "20L") strictly as Unclear when a cost word is in the same clause.
-  const costWordRe = /\b(?:budget|cost|price|pay|rs|inr)\b|₹/i;
+  // H3: Single-letter "L" shorthand ("1.5L", "20L") -> Confirmed budget (lakh) when a cost cue
+  // is present in the clause and NO volume/litre context exists; otherwise leave out of budget.
+  const costWordRe = /\b(?:budget|cost|price|pay|paying|paid|rs|inr)\b|₹/i;
+  const volumeUnitRe =
+    /\b(?:bottle|bottles|litre|litres|liter|liters|water|milk|oil|petrol|diesel|juice|drink|tank|pack|jar|can|gallon|ml|volume)\b/i;
   const shorthandLRe = /(?:₹\s*|rs\.?\s*|inr\s*)?\b\d[\d,]*(?:\.\d+)?l\b/gi;
   shorthandLRe.lastIndex = 0;
   let lm: RegExpExecArray | null;
@@ -168,14 +173,16 @@ export function extractBudgetNumbers(text: string): RawCandidate[] {
     let clauseEnd = end;
     while (clauseEnd < text.length && !/[.!?\n;,]/.test(text[clauseEnd])) clauseEnd++;
     const clauseText = text.slice(clauseStart, clauseEnd);
-    if (!costWordRe.test(clauseText)) continue;
+    if (!costWordRe.test(clauseText) || volumeUnitRe.test(clauseText)) continue;
+    const parsed = parseNumericMagnitude(lm[0]);
+    if (!parsed) continue;
     out.push({
-      label: "unclear",
+      label: "confirmed",
       category: "budget",
       start,
       end,
-      note: "Shorthand 'L' budget figure requires currency/magnitude clarification",
-      noteIds: ["currencyOrMagnitudeMissing"],
+      value: parsed.formattedValue,
+      note: "Explicit budget with lakh shorthand",
     });
   }
 
