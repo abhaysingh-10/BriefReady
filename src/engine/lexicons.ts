@@ -275,6 +275,13 @@ const ADJACENT_HEDGE_PATTERNS: RegExp[] = [
 const ABOUT_APPROX_HEDGE_RE =
   /\babout\s+(?=(?:\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a\b|an\b|₹|rs\.?|inr|\$|€|£|half))/gi;
 
+// General upper/lower-bound qualifiers before a numeric, currency, or quantity token
+// (e.g. "under $500", "below ₹20k", "at least 5 pages") — never fires on "under construction" or "below the fold".
+// Note: "up to", "at most", and "max(imum)" are intentionally left to BUDGET_RANGE_PREFIX_RE in classify.ts
+// so cross-clause ranges like "₹45,000. We can go up to ₹80,000." pair together cleanly.
+const BOUND_APPROX_HEDGE_RE =
+  /\b(?:under|below|less\s+than|at\s+least|min(?:imum)?|starting\s+(?:at|from)|not\s+exceeding)\s+(?=(?:\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|₹|rs\.?|inr|\$|€|£))/gi;
+
 /**
  * Finds hedge triggers inside a single clause string, returning clause-local offsets.
  */
@@ -315,7 +322,7 @@ export function findHedgesInClause(clauseText: string): HedgeMatch[] {
     });
   }
 
-  for (const re of [...ADJACENT_HEDGE_PATTERNS, ABOUT_APPROX_HEDGE_RE]) {
+  for (const re of [...ADJACENT_HEDGE_PATTERNS, ABOUT_APPROX_HEDGE_RE, BOUND_APPROX_HEDGE_RE]) {
     re.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = re.exec(clauseText)) !== null) {

@@ -527,51 +527,44 @@ describe("Guarded AI Adapter & Offline Fallback", () => {
 
   it("isolates invalid AI conflicts so they never erase real findings or restore unrelated Confirmed budgets", () => {
     const text =
-      "We need a one-page website for our store and members area. Make it 5 pages with a contact form and no login. Actually make it 12 pages, users must log in, and add a blog. Deadline is 2027-01-20, wait we need to launch by 2027-03-10. Budget ₹40,000, later they said ₹75,000 total.";
+      "We need an event booking web app with ticket scanning and a sponsor gallery. Make it 4 screens with no SMS alerts. Actually make it 9 screens and SMS alerts are required. Launch by 2027-02-10, wait move launch to 2027-04-15. Initial budget $1,500, later they said $2,800 total.";
 
     const raw: RawAiResponse = {
       findings: [
         {
           label: "confirmed",
           category: "deliverable",
-          quote: "website",
-          value: "Website",
+          quote: "web app",
+          value: "Web app",
           note: "Core deliverable",
         },
         {
           label: "confirmed",
           category: "feature",
-          quote: "members area",
-          value: "Members area",
+          quote: "ticket scanning",
+          value: "Ticket scanning",
           note: "Requested feature",
         },
         {
           label: "confirmed",
           category: "feature",
-          quote: "contact form",
-          value: "Contact form",
+          quote: "sponsor gallery",
+          value: "Sponsor gallery",
           note: "Requested feature",
-        },
-        {
-          label: "confirmed",
-          category: "feature",
-          quote: "blog",
-          value: "Blog",
-          note: "Requested feature after correction",
         },
         {
           label: "confirmed",
           category: "budget",
-          quote: "₹40,000",
-          value: "₹40,000",
+          quote: "$1,500",
+          value: "$1,500",
           budgetRole: "Initial",
           note: "Explicit budget stated",
         },
         {
           label: "confirmed",
           category: "budget",
-          quote: "₹75,000",
-          value: "₹75,000",
+          quote: "$2,800",
+          value: "$2,800",
           budgetRole: "Total",
           note: "Explicit budget stated",
         },
@@ -580,24 +573,24 @@ describe("Guarded AI Adapter & Offline Fallback", () => {
         {
           label: "conflict",
           category: "feature",
-          quoteA: "no login",
-          quoteB: "users must log in",
-          reason: "Conflicting login requirements",
+          quoteA: "no SMS alerts",
+          quoteB: "SMS alerts are required",
+          reason: "Conflicting SMS alert requirements",
           isCorrection: true,
         },
-        // Invalid because "no login" is already claimed by conflict #1
+        // Invalid because "no SMS alerts" is already claimed by conflict #1
         {
           label: "conflict",
           category: "feature",
-          quoteA: "members area",
-          quoteB: "no login",
-          reason: "Members area needs login",
+          quoteA: "ticket scanning",
+          quoteB: "no SMS alerts",
+          reason: "Invalid overlapping conflict",
         },
         {
           label: "conflict",
           category: "scope",
-          quoteA: "12 pages",
-          quoteB: "no login",
+          quoteA: "9 screens",
+          quoteB: "no SMS alerts",
           reason: "Invalid pair",
         },
       ],
@@ -627,20 +620,201 @@ describe("Guarded AI Adapter & Offline Fallback", () => {
           isPresentFinding(f) &&
           f.label === "confirmed" &&
           f.category === "feature" &&
-          f.quote === "members area"
+          f.quote === "ticket scanning"
       )
     ).toBe(true);
     expect(
       res.findings.some(
         (f) =>
           isPresentFinding(f) &&
-          f.label === "unclear" &&
-          f.category === "scope" &&
-          f.quote === "12 pages"
+          f.label === "confirmed" &&
+          f.category === "scope"
       )
-    ).toBe(true);
+    ).toBe(false);
 
     // All 4 contradictions remain distinct
     expect(res.findings.filter(isContradictionFinding)).toHaveLength(4);
+  });
+
+  it("never leaks excluded items into Confirmed when AI duplicates conflicted quotes in findings", () => {
+    const text =
+      "Build a reporting dashboard with CSV import and team permissions. Skip PDF export. Actually PDF export is mandatory and add scheduled emails. Deadline is 2027-03-01, wait we need it by 2027-05-12. Budget €1,500, later they said €3,000 total.";
+
+    const raw: RawAiResponse = {
+      findings: [
+        {
+          commitment: "negated",
+          category: "exclusion",
+          quote: "Skip PDF export",
+          value: "No pdf export",
+          note: "Explicitly excluded: PDF export",
+        },
+        {
+          commitment: "firm",
+          category: "deliverable",
+          quote: "dashboard",
+          value: "Dashboard",
+          note: "Core deliverable",
+        },
+        {
+          commitment: "firm",
+          category: "feature",
+          quote: "CSV import",
+          value: "CSV import",
+          note: "Requested feature",
+        },
+        {
+          commitment: "firm",
+          category: "feature",
+          quote: "team permissions",
+          value: "Team permissions",
+          note: "Requested feature",
+        },
+        {
+          commitment: "firm",
+          category: "feature",
+          quote: "scheduled emails",
+          value: "Scheduled emails",
+          note: "Requested feature",
+        },
+        {
+          commitment: "firm",
+          category: "feature",
+          quote: "PDF export is mandatory",
+          value: "PDF export",
+          note: "PDF export required",
+        },
+        {
+          commitment: "firm",
+          category: "budget",
+          quote: "€1,500",
+          value: "€1,500",
+          note: "Explicit budget stated",
+        },
+        {
+          commitment: "firm",
+          category: "budget",
+          quote: "€3,000",
+          value: "€3,000",
+          note: "Explicit budget stated",
+        },
+      ],
+      conflicts: [
+        {
+          label: "conflict",
+          category: "feature",
+          quoteA: "Skip PDF export",
+          quoteB: "PDF export is mandatory",
+          reason: "Conflicting PDF export requirements",
+          isCorrection: true,
+        },
+        {
+          label: "conflict",
+          category: "budget",
+          quoteA: "€1,500",
+          quoteB: "€3,000",
+          reason: "Budget changed",
+          isCorrection: true,
+        },
+      ],
+    };
+
+    const res = buildAnalyzeResultFromAi(text, raw);
+
+    expect(
+      res.findings.filter(
+        (f) =>
+          f.label === "confirmed" &&
+          (f.category === "exclusion" ||
+            f.category === "budget" ||
+            f.category === "deadline" ||
+            f.category === "scope")
+      )
+    ).toHaveLength(0);
+
+    expect(res.guard.dropped).toHaveLength(0);
+    expect(res.findings.filter(isContradictionFinding)).toHaveLength(3);
+    expect(
+      res.findings
+        .filter((f) => f.label === "confirmed" && isPresentFinding(f))
+        .map((f) => (isPresentFinding(f) ? f.quote : ""))
+    ).toEqual(["dashboard", "CSV import", "team permissions", "scheduled emails"]);
+  });
+
+  it("handles dynamic arbitrary-domain conflicts (e.g. newsletter exclusion & 3-way tech stack)", () => {
+    const text =
+      "Build a SaaS portal in React with newsletter signup. Skip the newsletter. Actually use Vue instead, wait we must use Next.js.";
+    const raw: RawAiResponse = {
+      findings: [
+        {
+          commitment: "firm",
+          category: "deliverable",
+          quote: "SaaS portal",
+          value: "SaaS portal",
+          note: "Core deliverable",
+        },
+        {
+          commitment: "firm",
+          category: "feature",
+          quote: "newsletter",
+          value: "Newsletter",
+          note: "Requested feature",
+        },
+        {
+          commitment: "negated",
+          category: "exclusion",
+          quote: "Skip the newsletter",
+          value: "No newsletter",
+          note: "Excluded feature",
+        },
+        {
+          commitment: "firm",
+          category: "technology",
+          quote: "Next.js",
+          value: "Next.js",
+          note: "Later tech choice",
+        },
+      ],
+      conflicts: [
+        {
+          label: "conflict",
+          category: "feature",
+          quoteA: "newsletter",
+          quoteB: "Skip the newsletter",
+          reason: "Newsletter requested and excluded",
+        },
+        {
+          label: "conflict",
+          category: "technology",
+          quoteA: "React",
+          quoteB: "Vue",
+          reason: "Conflicting frameworks",
+          isCorrection: true,
+        },
+        {
+          label: "conflict",
+          category: "technology",
+          quoteA: "Vue",
+          quoteB: "Next.js",
+          reason: "Framework changed again",
+          isCorrection: true,
+        },
+      ],
+    };
+
+    const res = buildAnalyzeResultFromAi(text, raw);
+    expect(
+      res.findings.filter(
+        (f) =>
+          f.label === "confirmed" &&
+          (f.category === "technology" || f.category === "exclusion")
+      )
+    ).toHaveLength(0);
+    expect(
+      res.findings.some(
+        (f) => f.label === "confirmed" && f.category === "deliverable"
+      )
+    ).toBe(true);
+    expect(res.findings.filter(isContradictionFinding).length).toBeGreaterThanOrEqual(2);
   });
 });

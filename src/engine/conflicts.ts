@@ -149,7 +149,14 @@ function budgetsDiffer(a: string, b: string): boolean {
 }
 
 function normalizeItemKey(raw: string): string {
-  const lower = raw.toLowerCase().replace(/^no\s+/, "").trim();
+  const lower = raw
+    .toLowerCase()
+    .replace(
+      /^(?:(?:don't|do\s+not)\s+(?:need|want)|leave\s+out|without|exclude|skip|forget|no|not|add|include|want|need)\s+/i,
+      ""
+    )
+    .replace(/^(?:a|an|the)\s+/i, "")
+    .trim();
   if (/(?:e-?commerce|online\s+(?:store|shop)|^shop$|^store$)/.test(lower)) {
     return "ecommerce";
   }
@@ -191,7 +198,11 @@ export function detectConflicts(
   text: string
 ): DetectConflictsResult {
   const presentConfirmed = findings.filter(
-    (f): f is PresentFinding => f.label === "confirmed"
+    (f): f is PresentFinding =>
+      f.label === "confirmed" &&
+      f.start >= 0 &&
+      f.end > f.start &&
+      f.end <= text.length
   );
 
   const consumedIds = new Set<string>();
@@ -391,6 +402,53 @@ export function detectConflicts(
       for (const extra of confirmedTotalBudgets) {
         if (!consumedIds.has(extra.id)) {
           downgradedExtraIds.add(extra.id);
+        }
+      }
+    }
+  }
+
+  // C1d: Revisions conflicts (competing Confirmed revision counts or unlimited vs bounded)
+  const confirmedRevisions = presentConfirmed.filter(
+    (f) => f.category === "revisions" && f.value
+  );
+  const parseRevisionValue = (val: string): number | "unlimited" | null => {
+    const lower = val.toLowerCase();
+    if (/\bunlimited\b/.test(lower)) return "unlimited";
+    const num = /(\d+)/.exec(lower);
+    return num ? Number(num[1]) : null;
+  };
+  if (confirmedRevisions.length >= 2) {
+    const parsedRevs = confirmedRevisions
+      .map((f) => ({ finding: f, rev: parseRevisionValue(f.value!) }))
+      .filter((x): x is { finding: PresentFinding; rev: number | "unlimited" } => x.rev !== null);
+    if (parsedRevs.length >= 2) {
+      const first = parsedRevs[0];
+      const differing = parsedRevs.find(
+        (r) => r.rev !== first.rev && !consumedIds.has(r.finding.id)
+      );
+      if (differing && !consumedIds.has(first.finding.id)) {
+        const distinctRevs: { finding: PresentFinding; rev: number | "unlimited" }[] = [];
+        for (const r of parsedRevs) {
+          if (!distinctRevs.some((u) => u.rev === r.rev)) {
+            distinctRevs.push(r);
+          }
+        }
+        const extraSuffix = formatExtraValuesSuffix(
+          [first.finding, differing.finding],
+          distinctRevs.map((r) => r.finding)
+        );
+        registerConflict(
+          first.finding,
+          differing.finding,
+          "revisions",
+          `The client gave ${formatCountWord(distinctRevs.length)} different revision limits${extraSuffix}.`,
+          "value",
+          parsedRevs.map((r) => r.finding)
+        );
+        for (const extra of parsedRevs) {
+          if (!consumedIds.has(extra.finding.id)) {
+            downgradedExtraIds.add(extra.finding.id);
+          }
         }
       }
     }

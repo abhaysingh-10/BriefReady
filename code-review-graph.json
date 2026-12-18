@@ -538,7 +538,7 @@
     {
       "filePath": "src/engine/__tests__/aiAdapter.test.ts",
       "role": "test",
-      "lines": 647,
+      "lines": 821,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -585,7 +585,7 @@
     {
       "filePath": "src/engine/__tests__/conflicts.test.ts",
       "role": "test",
-      "lines": 186,
+      "lines": 218,
       "exports": [],
       "internalImports": [
         "src/engine/analyze.ts",
@@ -922,7 +922,7 @@
     {
       "filePath": "src/engine/aiAdapter.ts",
       "role": "engine",
-      "lines": 835,
+      "lines": 911,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
@@ -1133,7 +1133,7 @@
     {
       "filePath": "src/engine/conflicts.ts",
       "role": "engine",
-      "lines": 498,
+      "lines": 556,
       "exports": [
         "DetectConflictsResult",
         "detectConflicts",
@@ -1152,7 +1152,7 @@
     {
       "filePath": "src/engine/extractors.ts",
       "role": "engine",
-      "lines": 1205,
+      "lines": 1218,
       "exports": [
         "RawCandidate",
         "extractDeliverables",
@@ -1338,7 +1338,7 @@
     {
       "filePath": "src/engine/lexicons.ts",
       "role": "engine",
-      "lines": 418,
+      "lines": 425,
       "exports": [
         "NOTE_TEXTS",
         "CORRECTION_TRIGGERS_RE",

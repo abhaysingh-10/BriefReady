@@ -172,6 +172,38 @@ describe("Contradiction Detection (R3-1: C1, C2, C3)", () => {
     ).toHaveLength(0);
   });
 
+  it("detects dynamic revisions conflicts across arbitrary briefs", () => {
+    const res = analyze(
+      "Need a brand identity logo with 2 revisions. Actually we expect 5 revisions included."
+    );
+    const revConflict = res.findings
+      .filter(isContradictionFinding)
+      .find((c) => c.category === "revisions");
+    expect(revConflict).toBeDefined();
+    expect(revConflict?.noteIds).toContain("laterMayBeCorrection");
+    expect(
+      res.findings.filter((f) => f.label === "confirmed" && f.category === "revisions")
+    ).toHaveLength(0);
+  });
+
+  it("treats general bound caps and approximate calendar windows as Unclear", () => {
+    const res = analyze(
+      "Need a mobile app with at least 6 screens, budget under $500, and launch by Q2. Also check mid-May."
+    );
+    expect(
+      res.findings.some((f) => f.label === "confirmed" && f.category === "budget")
+    ).toBe(false);
+    expect(
+      res.findings.some((f) => f.label === "confirmed" && f.category === "scope")
+    ).toBe(false);
+    expect(
+      res.findings.some((f) => f.label === "confirmed" && f.category === "deadline")
+    ).toBe(false);
+    expect(
+      res.findings.filter((f) => f.label === "unclear" && f.category === "deadline").length
+    ).toBeGreaterThanOrEqual(2);
+  });
+
   it("produces 0 false conflicts across all original non-contradictory samples", () => {
     for (const sample of SAMPLE_REQUESTS) {
       if (sample.kind === "contradiction" || sample.kind === "check") continue;

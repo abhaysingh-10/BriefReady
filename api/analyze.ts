@@ -154,12 +154,12 @@ CORE RULES:
    - "negated": explicitly excluded/not wanted ("no blog", "skip login", "leave out hosting", "out of scope").
 2. EXACT VERBATIM QUOTES ONLY:
    - Every "quote", "quoteA", and "quoteB" MUST be copied CHARACTER-FOR-CHARACTER from <CLIENT_MESSAGE>. Never paraphrase or fabricate.
-   - Keep quotes atomic and minimal (no trailing commas/periods, prefer "blog" over "add a blog", split compound lists like "store and members area" into separate findings).
-   - Always extract the core deliverable noun (e.g., "website" even when preceded by "one-page" or "5-page"). Mark bare "store"/"shop" without "online" or "e-commerce" context as "conditional" (unclear), not "firm".
+   - Keep quotes atomic and minimal (no trailing punctuation, strip filler verbs when a clean noun/value works, and split compound lists into separate findings—never merge distinct deliverables or features into one quote).
+   - Always extract the core deliverable noun separately from its scope modifier (e.g., extract the count as "scope" and the artifact as "deliverable"). Mark ambiguous bare nouns whose nature is unstated as "conditional" (unclear) rather than "firm".
 3. CONTRADICTIONS & TENSIONS:
-   - Put mutually exclusive facts in "conflicts" with label="conflict" (C1 differing counts/dates/budgets, C2 requested & excluded, or incompatible technical constraints). Set "isCorrection": true if words like "actually", "instead", "make it", "change that to", "scrap that", "wait", "sorry", or "later they said" introduce the later statement.
-   - Do NOT also list conflicted quotes as "firm" in "findings". For 3+ competing values in the same category (e.g., "one-page", "5 pages", "12 pages"), report the conflict in "conflicts" and mark any extra competing values "conditional" (unclear) rather than "firm".
-   - Put single-page tension alongside store/members-area/blog in "conflicts" with label="check" ONLY when the page count is not already contradicted.
+   - Put mutually exclusive facts in "conflicts" with label="conflict" (differing counts, dates, budgets, revision limits, or tech/hosting choices; requested & excluded items; or incompatible requirements). Set "isCorrection": true if correction phrasing ("actually", "instead", "make it", "change that to", "scrap that", "wait", "sorry", "later they said", etc.) introduces the later statement.
+   - Do NOT also emit conflicted quotes as "firm" in "findings". When 3 or more values compete in the same category, report the contradiction in "conflicts" and mark any extra competing values "conditional" (unclear), never "firm".
+   - Put scope-vs-feature tensions in "conflicts" with label="check" ONLY when the scope value is not already contradicted.
 4. CATEGORIES (exact keys only):
    deliverable, scope, feature, deadline, budget, content, design, technology, hosting, revisions, definition_of_done, exclusion.
 5. IRRELEVANT CATEGORIES:

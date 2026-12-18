@@ -399,6 +399,19 @@ export function extractDeadlines(text: string): RawCandidate[] {
     })
   );
 
+  // Approximate calendar windows (quarters, early/mid/late month, Nth week of month) -> always Unclear
+  const approxCalendarRe = new RegExp(
+    `(?:\\b(?:by|before|in|during|end\\s+of)\\s+)?\\b(?:q[1-4](?:\\s+\\d{4})?|\\d{4}-q[1-4]|(?:early|mid|late)[\\s-]+(?:${MONTHS_RE_ALT})(?:\\s+\\d{4})?|(?:first|second|third|fourth|last)\\s+week\\s+of\\s+(?:${MONTHS_RE_ALT})(?:\\s+\\d{4})?)\\b`,
+    "gi"
+  );
+  out.push(
+    ...collectMatches(text, approxCalendarRe, () => ({
+      label: "unclear",
+      category: "deadline",
+      note: "Approximate timeframe; confirm exact calendar date",
+    }))
+  );
+
   // Relative dates -> always Unclear (unknown reference date)
   // e.g., "by Friday", "on Mon", "next Monday"
   const weekdayFullRe =
