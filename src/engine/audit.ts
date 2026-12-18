@@ -9,7 +9,7 @@ import {
 } from "./types";
 
 const REQUEST_VERB_PHRASE_RE =
-  /\b(?:need|needs|needed|want|wants|wanted|require|requires|required|looking\s+for|should|must|please\s+(?:add|make|build|create|include|do)|chahiye|चाहिए)\b/iu;
+  /\b(?:need|needs|needed|want|wants|wanted|require|requires|required|looking\s+for|should|must|please(?:\s+also)?\s+(?:add|make|build|create|include|do|handle)|chahiye|चाहिए)\b/iu;
 
 const STANDALONE_NUMBER_RE = /\d+(?:,\d+)*(?:\.\d+)?/g;
 

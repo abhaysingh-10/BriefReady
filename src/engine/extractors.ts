@@ -111,8 +111,8 @@ export function extractDeliverables(text: string): RawCandidate[] {
     { re: /\bvideos?\b/gi, value: "Video" },
     // e.g., "logo"
     { re: /\blogo\b/gi, value: "Logo" },
-    // e.g., "app"
-    { re: /\bapp\b/gi, value: "App" },
+    // e.g., "app" (never inside "app store")
+    { re: /\bapp\b(?!\s+store\b)/gi, value: "App" },
     // e.g., "blog"
     { re: /\bblog\b/gi, value: "Blog", featureWhenSecondary: true },
     // e.g., "newsletter"
@@ -748,7 +748,7 @@ export function extractDefinitionOfDone(text: string): RawCandidate[] {
 export function extractExplicitExclusions(text: string): RawCandidate[] {
   const targets: { pattern: string; label: string; settles?: Category }[] = [
     { pattern: "e-?commerce\\s+(?:store|shop)|online\\s+(?:store|shop)|shop|store", label: "E-commerce store", settles: "feature" },
-    { pattern: "mobile\\s+app|web\\s+app|app", label: "App" },
+    { pattern: "mobile\\s+app|web\\s+app|app(?!\\s+store\\b)", label: "App" },
     { pattern: "website", label: "Website" },
     { pattern: "contact\\s+form", label: "Contact form", settles: "feature" },
     { pattern: "admin\\s+(?:panel|dashboard)", label: "Admin panel", settles: "feature" },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyze } from "../analyze";
 import { buildAnalyzeResultFromAi } from "../aiAdapter";
+import { buildBrief, buildQuestions } from "../generators";
 import { isPresentFinding } from "../types";
 
 describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
@@ -245,6 +246,41 @@ describe("Phase C: Rule-Engine Precision & Coverage Hardening", () => {
       const res = analyze("a nice clean website");
       expect(
         res.findings.some((f) => f.label === "unclear" && f.category === "design")
+      ).toBe(true);
+    });
+  });
+
+  describe("F4: Compound deliverables ('app store' / 'play store')", () => {
+    it("does not emit Confirmed 'App' for 'app store', flags vague vendor clause as unmatched, and keeps real 'the app'", () => {
+      const appStoreRes = analyze("Please also handle the thing with the app store");
+      expect(
+        appStoreRes.findings.some(
+          (f) => f.label === "confirmed" && f.category === "deliverable"
+        )
+      ).toBe(false);
+      expect(appStoreRes.unmatchedClauses?.length).toBeGreaterThanOrEqual(1);
+
+      const vendorRes = analyze("Please also handle the thing with the vendor");
+      expect(vendorRes.unmatchedClauses?.map((u) => u.quote)).toContain(
+        "Please also handle the thing with the vendor"
+      );
+      const questions = buildQuestions(vendorRes.findings, vendorRes.unmatchedClauses);
+      expect(questions.some((q) => q.id.startsWith("q-unmatched-") && q.text.includes("vendor"))).toBe(
+        true
+      );
+      const brief = buildBrief(vendorRes.findings);
+      expect(brief.every((b) => b.value === "To be confirmed" && !b.isConfirmed)).toBe(true);
+
+      const realAppRes = analyze("the app should have login");
+      expect(
+        realAppRes.findings.some(
+          (f) => f.label === "confirmed" && f.category === "deliverable" && isPresentFinding(f) && f.value === "App"
+        )
+      ).toBe(true);
+      expect(
+        realAppRes.findings.some(
+          (f) => f.label === "confirmed" && f.category === "feature" && isPresentFinding(f) && f.value === "Login"
+        )
       ).toBe(true);
     });
   });

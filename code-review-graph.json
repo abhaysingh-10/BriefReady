@@ -701,11 +701,12 @@
     {
       "filePath": "src/engine/__tests__/phaseC.test.ts",
       "role": "test",
-      "lines": 252,
+      "lines": 288,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
         "src/engine/analyze.ts",
+        "src/engine/generators.ts",
         "src/engine/types.ts"
       ],
       "externalImports": [
@@ -1054,6 +1055,7 @@
         "src/components/QuestionsTab.tsx",
         "src/engine/__tests__/aiAdapter.test.ts",
         "src/engine/__tests__/numbers.test.ts",
+        "src/engine/__tests__/phaseC.test.ts",
         "src/engine/__tests__/phaseE.test.ts",
         "src/engine/__tests__/summary.test.ts",
         "src/engine/index.ts"
