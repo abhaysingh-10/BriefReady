@@ -59,7 +59,7 @@ export function maskNonProjectText(text: string): string {
 
   // 5. Phone numbers (7-15 digits separated by spaces/dashes/parens, not currency prefixed)
   maskPattern(/(?<![₹$€£\d])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,5}\)|\d{2,5})[\s.-]\d{3,5}[\s.-]\d{3,6}\b/g);
-  maskPattern(/(?<![₹$€£\d])\+\d{8,15}\b/g);
+  maskPattern(/(?<![₹$€£\d])\+\d{1,3}[\s.-]?\d{6,12}\b/g);
   // Plain 10-digit mobile numbers without currency context (e.g. India 6-9xxxxxxxxx, US 10 digits)
   maskPattern(/(?<![₹$€£\d,])\b[6-9]\d{9}\b(?![\d,])/g);
 

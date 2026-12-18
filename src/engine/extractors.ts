@@ -322,9 +322,9 @@ export function extractDeadlines(text: string): RawCandidate[] {
     /(?:\b(?:by|before|on|this|next|until)\s+)?\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/gi;
   const weekdayShortRe =
     /\b(?:by|before|on|this|next|until)\s+(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\b/gi;
-  // e.g., "next week", "in 2 weeks", "within 3 days", "tomorrow", "end of month"
+  // e.g., "next week", "in 2 weeks", "within 3 days", "5 days turnaround", "tomorrow", "end of month"
   const relativePhraseRe =
-    /\b(?:(?:next|this)\s+(?:week|month|weekend|year)|(?:in|within)\s+(?:a\s+couple\s+of\s+|a\s+few\s+|a\s+|\d+\s+|one\s+|two\s+|three\s+|four\s+|five\s+|six\s+|seven\s+|ten\s+)(?:days?|weeks?|months?)|tomorrow|tonight|end\s+of\s+(?:the\s+)?(?:day|week|month|year)|eod|eow|eom)\b/gi;
+    /\b(?:(?:next|this)\s+(?:week|month|weekend|year)|(?:in|within)\s+(?:a\s+couple\s+of\s+|a\s+few\s+|a\s+|\d+\s+|one\s+|two\s+|three\s+|four\s+|five\s+|six\s+|seven\s+|ten\s+)(?:days?|weeks?|months?)|(?:\d+|one|two|three|four|five|six|seven|ten)\s+(?:days?|weeks?|months?)\s+(?:turnaround|delivery|timeline|deadline)|tomorrow|tonight|end\s+of\s+(?:the\s+)?(?:day|week|month|year)|eod|eow|eom)\b/gi;
   // e.g., "no rush", "not urgent"
   const noRushRe = /\b(?:no\s+rush|not\s+urgent|no\s+hurry)\b/gi;
 

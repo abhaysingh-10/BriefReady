@@ -732,7 +732,7 @@
     {
       "filePath": "src/engine/__tests__/phaseE.test.ts",
       "role": "test",
-      "lines": 128,
+      "lines": 168,
       "exports": [],
       "internalImports": [
         "src/engine/analyze.ts",
@@ -765,7 +765,7 @@
     {
       "filePath": "src/engine/__tests__/report.ts",
       "role": "test",
-      "lines": 462,
+      "lines": 505,
       "exports": [],
       "internalImports": [
         "src/engine/guard.ts",
@@ -931,7 +931,7 @@
     {
       "filePath": "src/engine/audit.ts",
       "role": "engine",
-      "lines": 163,
+      "lines": 224,
       "exports": [
         "findResidualUnmatchedClauses",
         "NumericCoverageAudit",
@@ -1206,7 +1206,7 @@
     {
       "filePath": "src/engine/numbers.ts",
       "role": "engine",
-      "lines": 361,
+      "lines": 380,
       "exports": [
         "parseNumericMagnitude",
         "parseSpelledNumber",
@@ -1272,7 +1272,7 @@
     {
       "filePath": "src/engine/samples.ts",
       "role": "engine",
-      "lines": 831,
+      "lines": 874,
       "exports": [
         "SampleExpectation",
         "SampleRequest",

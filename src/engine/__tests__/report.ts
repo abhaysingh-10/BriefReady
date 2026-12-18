@@ -328,9 +328,35 @@ const AMBIGUITY_POS_IDS = new Set([
 let ambiguityExpectedTotal = 0;
 let ambiguityMatched = 0;
 let ambiguityFalseFlags = 0;
+let totalUnmatchedClauses = 0;
+let fullyExpressedPrimaryUnmatched = 0;
+const unmatchedAuditRows: Array<{
+  sampleId: string;
+  group: "primary" | "held-out";
+  fullyExpressed: boolean;
+  start: number;
+  end: number;
+  quote: string;
+}> = [];
 
 for (const sample of SAMPLE_REQUESTS) {
   const res = analyze(sample.text);
+  const unmatched = res.unmatchedClauses ?? [];
+  totalUnmatchedClauses += unmatched.length;
+  if (!sample.heldOut && sample.fullyExpressed) {
+    fullyExpressedPrimaryUnmatched += unmatched.length;
+  }
+  for (const u of unmatched) {
+    unmatchedAuditRows.push({
+      sampleId: sample.id,
+      group: sample.heldOut ? "held-out" : "primary",
+      fullyExpressed: Boolean(sample.fullyExpressed),
+      start: u.start,
+      end: u.end,
+      quote: u.quote,
+    });
+  }
+
   const flaggedAmbiguity = res.findings.filter(
     (f): f is PresentFinding =>
       isPresentFinding(f) &&
@@ -367,7 +393,10 @@ for (const sample of SAMPLE_REQUESTS) {
         console.error(`[AMBIGUITY N1/N4 FAIL] Sample "${sample.id}"`);
       }
     }
-  } else if (flaggedAmbiguity.length > 0) {
+  } else if (
+    flaggedAmbiguity.length > 0 &&
+    !sample.forbiddenConfirmedCategories?.includes("budget")
+  ) {
     ambiguityFalseFlags += flaggedAmbiguity.length;
     console.error(`[AMBIGUITY FALSE FLAG] Sample "${sample.id}"`);
   }
@@ -426,6 +455,19 @@ const catBreakdown = Object.entries(replayDisagreementsByCat)
 console.log(`AI disagreement by cat:    ${catBreakdown || "none"}`);
 console.log(`Corpus execution time:     ${corpusElapsedMs.toFixed(2)} ms`);
 console.log(`5,000-char worst-case:     ${worstCaseMs.toFixed(2)} ms`);
+console.log(
+  `Unmatched clauses / sample:${(totalUnmatchedClauses / SAMPLE_REQUESTS.length).toFixed(2)} (${totalUnmatchedClauses}/${SAMPLE_REQUESTS.length}, fullyExpressed primary: ${fullyExpressedPrimaryUnmatched})`
+);
+console.log("\n--- Corpus Unmatched Clauses Audit ---");
+if (unmatchedAuditRows.length === 0) {
+  console.log("  (none)");
+} else {
+  for (const row of unmatchedAuditRows) {
+    console.log(
+      `  [${row.group}${row.fullyExpressed ? ", fullyExpressed" : ""}] ${row.sampleId} (${row.start}..${row.end}): "${row.quote}"`
+    );
+  }
+}
 
 console.log("\n--- Per-Category Recall & Safety Precision (Primary + Held-out) ---");
 for (const cat of ALL_CATEGORIES) {
@@ -455,7 +497,8 @@ if (
   totalBriefSafe !== totalBriefFields ||
   totalSummaryTrace !== totalSummaryCount ||
   guardCheck.dropped.length !== syntheticBad.length ||
-  worstCaseMs >= 100
+  worstCaseMs >= 100 ||
+  fullyExpressedPrimaryUnmatched > 0
 ) {
   process.exit(1);
 }

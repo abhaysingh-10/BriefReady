@@ -11,7 +11,53 @@ import {
 const REQUEST_VERB_PHRASE_RE =
   /\b(?:need|needs|needed|want|wants|wanted|require|requires|required|looking\s+for|should|must|please(?:\s+also)?\s+(?:add|make|build|create|include|do|handle)|chahiye|चाहिए)\b/iu;
 
+const POLITE_FILLER_OR_CONTACT_RE =
+  /^(?:hi|hello|hey|dear|thanks|thank\s+you|regards|best|warm\s+regards|cheers|please\s+(?:feel\s+free|let\s+me\s+know|reach\s+out|call|email|contact)|let\s+me\s+know\s+if\s+you\s+need\s+anything|hope\s+you(?:'re|\s+are)\s+doing)\b/i;
+
+const PRICE_OR_TIMING_INQUIRY_RE =
+  /^\s*(?:how\s+(?:much|long)\b[^.!?\n]{0,80}(?:cost|price|budget|take|long|charge)|when\s+(?:can|could|should|will|would)\s+(?:you|we|this)\s+(?:start|begin|finish|deliver|launch)|what\s+(?:is|would|should)\s+(?:the\s+)?(?:cost|price|budget|timeline|turnaround))\b/i;
+
 const STANDALONE_NUMBER_RE = /\d+(?:,\d+)*(?:\.\d+)?/g;
+
+function findDuplicateQuoteSpans(text: string, findings: Finding[]): Span[] {
+  const quoteTexts = new Set<string>();
+  for (const f of findings) {
+    if (f.label === "missing") continue;
+    if (isPresentFinding(f)) {
+      if (f.quote.trim().length >= 3) quoteTexts.add(f.quote);
+      if (f.quotes) {
+        for (const q of f.quotes) {
+          if (q.text.trim().length >= 3) quoteTexts.add(q.text);
+        }
+      }
+    } else {
+      for (const q of f.quotes) {
+        if (q.text.trim().length >= 3) quoteTexts.add(q.text);
+      }
+    }
+  }
+
+  const out: Span[] = [];
+  for (const q of quoteTexts) {
+    let from = 0;
+    while (from <= text.length - q.length) {
+      const idx = text.indexOf(q, from);
+      if (idx === -1) break;
+      const end = idx + q.length;
+      const leftOk =
+        idx === 0 || !/[a-zA-Z0-9]/.test(text[idx - 1]) || !/[a-zA-Z0-9]/.test(q[0]);
+      const rightOk =
+        end === text.length ||
+        !/[a-zA-Z0-9]/.test(text[end]) ||
+        !/[a-zA-Z0-9]/.test(q[q.length - 1]);
+      if (leftOk && rightOk) {
+        out.push({ start: idx, end });
+      }
+      from = end;
+    }
+  }
+  return out;
+}
 
 function collectFindingSpans(findings: Finding[]): Span[] {
   const spans: Span[] = [];
@@ -49,7 +95,10 @@ export function findResidualUnmatchedClauses(
   if (!originalText) return [];
   const masked = maskNonProjectText(originalText);
   const clauses = segmentClauses(masked);
-  const spans = collectFindingSpans(findings);
+  const spans = [
+    ...collectFindingSpans(findings),
+    ...findDuplicateQuoteSpans(originalText, findings),
+  ];
 
   const out: UnmatchedClause[] = [];
 
@@ -58,12 +107,21 @@ export function findResidualUnmatchedClauses(
       continue;
     }
 
-    const hasRequestVerb = REQUEST_VERB_PHRASE_RE.test(clause.text);
+    const trimmedClause = clause.text.trim();
+    if (!trimmedClause) continue;
+
     STANDALONE_NUMBER_RE.lastIndex = 0;
     const hasUncoveredNumber = STANDALONE_NUMBER_RE.test(clause.text);
+    const hasRequestVerb = REQUEST_VERB_PHRASE_RE.test(clause.text);
 
-    if (!hasRequestVerb && !hasUncoveredNumber) {
-      continue;
+    if (!hasUncoveredNumber) {
+      if (!hasRequestVerb) continue;
+      if (
+        POLITE_FILLER_OR_CONTACT_RE.test(trimmedClause) ||
+        PRICE_OR_TIMING_INQUIRY_RE.test(trimmedClause)
+      ) {
+        continue;
+      }
     }
 
     const quote = originalText.slice(clause.start, clause.end);
@@ -115,7 +173,10 @@ export function auditNumericCoverage(
   result: AnalyzeResult
 ): NumericCoverageAudit {
   const masked = maskNonProjectText(text);
-  const findingSpans = collectFindingSpans(result.findings);
+  const findingSpans = [
+    ...collectFindingSpans(result.findings),
+    ...findDuplicateQuoteSpans(text, result.findings),
+  ];
   const unmatchedSpans: Span[] = (result.unmatchedClauses ?? []).map((u) => ({
     start: u.start,
     end: u.end,

@@ -134,6 +134,25 @@ export function extractBudgetNumbers(text: string): RawCandidate[] {
   }
 
   // 2. N1 Digit/decimal + magnitude word in budget context (e.g. "budget is 5 hundred", "budget is 2 lakh", "₹2 lakh", "2 lacs", "3 crore", "$1.5 million")
+  // Approximate compact-k budget without currency symbol (e.g. "budget around 15k", "around 10k budget") -> Unclear
+  const approxKBudgetRe =
+    /\b(?:budget|cost|price)\s+(?:(?:is|of|:)\s+)?(?:around|about|approx\.?|approximately|roughly)\s+(\d[\d,]*(?:\.\d+)?k)\b|\b(?:around|about|approx\.?|approximately|roughly)\s+(\d[\d,]*(?:\.\d+)?k)\s+(?:budget|cost|price)\b/gi;
+  approxKBudgetRe.lastIndex = 0;
+  let ak: RegExpExecArray | null;
+  while ((ak = approxKBudgetRe.exec(text)) !== null) {
+    const start = ak.index;
+    const end = start + ak[0].length;
+    if (out.some((o) => start < o.end && o.start < end)) continue;
+    out.push({
+      label: "unclear",
+      category: "budget",
+      start,
+      end,
+      note: "Approximate budget figure missing currency",
+      noteIds: ["currencyOrMagnitudeMissing"],
+    });
+  }
+
   // Note: F6 handles single-letter "L" shorthand ("1.5L", "20L") strictly as Unclear when a cost word is in the same clause.
   const costWordRe = /\b(?:budget|cost|price|pay|rs|inr)\b|₹/i;
   const shorthandLRe = /(?:₹\s*|rs\.?\s*|inr\s*)?\b\d[\d,]*(?:\.\d+)?l\b/gi;

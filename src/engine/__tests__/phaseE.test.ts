@@ -124,4 +124,44 @@ describe("Phase E: Residual Clause Audit & Numeric Coverage Audit", () => {
     const plainRes = analyze("Hello team, nice weather today.");
     expect(plainRes.unmatchedClauses).toHaveLength(0);
   });
+
+  it("F5b: eliminates false unmatchedClauses on duplicates, greetings, price/timing questions, turnaround & approx k budgets while preserving real gaps", () => {
+    // 1. Pasting identical message twice or repeating exact quote does not emit false unmatchedClauses
+    const single = "Need a 5-page website with contact form. Budget ₹45,000, deadline 2027-03-15.";
+    const pastedTwice = `${single}\n${single}`;
+    const dupRes = analyze(pastedTwice);
+    expect(dupRes.unmatchedClauses ?? []).toEqual([]);
+    expect(auditNumericCoverage(pastedTwice, dupRes).uncoveredNumbers).toEqual([]);
+
+    const repeatedDate = analyze(
+      "Launch the website by 20 January. Everything must go live by 20 January."
+    );
+    expect(repeatedDate.unmatchedClauses ?? []).toEqual([]);
+
+    // 2. Greetings, thanks, sign-offs, and price/timing questions produce 0 unmatchedClauses
+    const politeText =
+      "Hi team, thanks for reading! How much should this cost and when can you start? Let me know if you need anything. Regards, Priya +91 9876543210.";
+    expect(analyze(politeText).unmatchedClauses ?? []).toEqual([]);
+
+    // 3. Turnaround phrasing and compact approximate budget extract findings cleanly
+    const turnaround = analyze("5 pages and 5 days turnaround for our landing page.");
+    expect(turnaround.unmatchedClauses ?? []).toEqual([]);
+    expect(
+      turnaround.findings.some((f) => f.category === "deadline" && f.label === "unclear")
+    ).toBe(true);
+
+    const approxK = analyze("Need website with contact form, budget around 15k.");
+    expect(approxK.unmatchedClauses ?? []).toEqual([]);
+    expect(
+      approxK.findings.some((f) => f.category === "budget" && f.label === "unclear")
+    ).toBe(true);
+
+    // 4. Negative controls: genuinely unexplained requests still produce unmatchedClauses
+    const vendorGap = analyze("Please also handle the thing with the app store.");
+    expect(vendorGap.unmatchedClauses?.length).toBeGreaterThanOrEqual(1);
+    expect(vendorGap.unmatchedClauses?.[0].quote).toContain("app store");
+
+    const crmGap = analyze("Build a 5-page website. We also need custom CRM automation synced to Zendesk.");
+    expect(crmGap.unmatchedClauses?.some((u) => u.quote.includes("CRM"))).toBe(true);
+  });
 });

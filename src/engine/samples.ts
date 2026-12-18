@@ -25,12 +25,14 @@ export type SampleRequest = {
   forbiddenConfirmedCategories?: Category[];
   expectNoDetailsFound?: boolean;
   heldOut?: boolean;
+  fullyExpressed?: boolean;
 };
 
 export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "vague-one-liner",
     title: "Very vague one-liner",
+    fullyExpressed: true,
     kind: "vague",
     text: "Build a modern website quickly.",
     expected: [
@@ -47,6 +49,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "hedged-pages-and-blog",
     title: "Hedged scope and feature",
+    fullyExpressed: true,
     kind: "hedged",
     text: "Need a website with about 5 pages and maybe a blog.",
     expected: [
@@ -59,6 +62,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "negated-blog-and-login",
     title: "Explicit exclusions",
+    fullyExpressed: true,
     kind: "negated",
     text: "I want a 5-page website with a contact form, no blog and without login.",
     expected: [
@@ -72,6 +76,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "relative-vs-absolute-dates",
     title: "Relative deadline vs absolute deadline",
+    fullyExpressed: true,
     kind: "relative_date",
     text: "Can you build a landing page by Friday? Wait, let's target by 20 January instead.",
     expected: [
@@ -83,6 +88,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "detailed-ecommerce",
     title: "Detailed e-commerce request",
+    fullyExpressed: true,
     kind: "detailed",
     text: "Hi, we need an e-commerce store with 10 screens, checkout, cart, and search. Built in Next.js and hosted on Vercel. Budget is ₹45,000, deadline 2027-01-20. I'll send all photos and copy. 2 revisions included.",
     expected: [
@@ -100,6 +106,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "non-web-logo-brand",
     title: "Logo and brand identity request",
+    fullyExpressed: true,
     kind: "non_web",
     text: "Looking for a clean logo and brand identity with 3 logo concepts. Need it asap, budget around $500.",
     expected: [
@@ -115,6 +122,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "budget-range-and-dod",
     title: "Budget range and vague acceptance",
+    fullyExpressed: true,
     kind: "hedged",
     text: "Need a portfolio website, budget Rs. 15,000 - 20,000, revisions until I am happy.",
     expected: [
@@ -139,6 +147,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "mobile-app-flutter",
     title: "Mobile app with Flutter and relative dates",
+    fullyExpressed: true,
     kind: "non_web",
     text: "We want a mobile app in Flutter with login, sign up, and dark mode. Need first draft in 2 weeks, full launch end of month.",
     expected: [
@@ -154,6 +163,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "promo-videos-slash-date",
     title: "Promotional videos with slash date",
+    fullyExpressed: true,
     kind: "non_web",
     text: "Please produce 2 videos for our product launch before 20/01/2027. Budget is 20k rupees. We will provide the branding and images.",
     expected: [
@@ -166,6 +176,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "vague-design-comparisons",
     title: "Vague UX terms and brand comparisons",
+    fullyExpressed: true,
     kind: "vague",
     text: "Build a sleek, minimal, user-friendly web app similar to Notion and like Stripe. Something cheap and fast.",
     expected: [
@@ -181,6 +192,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "clinic-whatsapp-example",
     title: "Clinic website with mixed confirmed and unclear",
+    fullyExpressed: true,
     kind: "hedged",
     text: "Hi, we need a professional website with five pages, WhatsApp button, map, and appointment booking. No shop needed. Maybe a gallery. Launch next week, budget ₹15000.",
     expected: [
@@ -198,6 +210,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "not-an-app-exclusion",
     title: "Explicit deliverable exclusion",
+    fullyExpressed: true,
     kind: "negated",
     text: "To be clear, we need a landing page on Webflow, not an app. You will write the content. Budget is $1,200.",
     expected: [
@@ -224,6 +237,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "wordpress-godaddy-revisions",
     title: "WordPress, GoDaddy domain, and revision round",
+    fullyExpressed: true,
     kind: "detailed",
     text: "Rebuild our company website in WordPress (6 pgs) with contact form and reviews. We already have a domain on GoDaddy. One round of changes included. Launch before 15th March.",
     expected: [
@@ -240,6 +254,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "brochure-and-poster",
     title: "Print brochure and poster deliverables",
+    fullyExpressed: true,
     kind: "non_web",
     text: "Need 1 brochure and 3 posters for our trade show on 5 Feb. Need you to create the copy. Budget is INR 12000.",
     expected: [
@@ -253,6 +268,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "vague-scope-etc-and-so-on",
     title: "Open-ended scope terms",
+    fullyExpressed: true,
     kind: "vague",
     text: "Need a big website with several pages, a few features like chat, ordering, etc., and so on. Reasonable budget.",
     expected: [
@@ -268,6 +284,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "restaurant-ordering-multilingual",
     title: "Restaurant website with ordering and multi-language",
+    fullyExpressed: true,
     kind: "detailed",
     text: "Building a restaurant website with online ordering, multi-language support, and payment gateway on Shopify. Hosted on Cloudflare. Must pass mobile speed check. Unlimited revisions.",
     expected: [
@@ -284,6 +301,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "social-media-posts-within-days",
     title: "Social media campaign with relative deadline",
+    fullyExpressed: true,
     kind: "non_web",
     text: "Need 12 social media posts and a newsletter within 3 days. Design is up to you. Budget is roughly $300.",
     expected: [
@@ -297,6 +315,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "negated-multiple-list",
     title: "Multiple negated items in one clause",
+    fullyExpressed: true,
     kind: "negated",
     text: "Just a simple portfolio website. We don't need a blog, admin panel, or chat. No rush on the timeline.",
     expected: [
@@ -324,6 +343,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "no-false-positive-english-cooking",
     title: "False-positive traps (would like, English, about cooking, appointment)",
+    fullyExpressed: true,
     kind: "detailed",
     text: "I would like a website about cooking in English, with appointment scheduling and a 5-page layout. Hosting on Netlify.",
     expected: [
@@ -336,6 +356,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "c1-pages-actually-12",
     title: "Conflicting page counts with correction wording",
+    fullyExpressed: true,
     kind: "contradiction",
     text: "I need a 5 page website. Actually make it 12 pages.",
     expected: [
@@ -347,6 +368,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "c1-deadline-conflict",
     title: "Conflicting absolute deadlines",
+    fullyExpressed: true,
     kind: "contradiction",
     text: "Need a website by 20 January. Launch must be by 5 January.",
     expected: [
@@ -358,6 +380,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "c1-budget-conflict",
     title: "Conflicting total budgets",
+    fullyExpressed: true,
     kind: "contradiction",
     text: "Need a portfolio site. Budget is ₹45,000. Actually budget is ₹60,000.",
     expected: [
@@ -368,6 +391,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "c2-login-include-exclude",
     title: "Include vs exclude login conflict",
+    fullyExpressed: true,
     kind: "contradiction",
     text: "Website with no login. Users must be able to log in.",
     expected: [
@@ -378,6 +402,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "c3-one-page-shop-check",
     title: "One-page site with shop and members area tension",
+    fullyExpressed: true,
     kind: "check",
     text: "Just a simple one-page site with an online shop and a members area.",
     expected: [
@@ -387,6 +412,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "no-conflict-budget-range-and-deposit",
     title: "Budget up-to range and deposit/total roles (no conflict)",
+    fullyExpressed: true,
     kind: "hedged",
     text: "Need a website. Budget is ₹45,000. We can go up to ₹80,000.",
     expected: [
@@ -398,6 +424,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "n1-budget-5-hundred",
     title: "Magnitude word budget (5 hundred)",
+    fullyExpressed: true,
     kind: "detailed",
     text: "Need a 5 page website, budget is 5 hundred.",
     expected: [
@@ -408,6 +435,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "n1-budget-2-lakh",
     title: "Indian magnitude word budget (2 lakh)",
+    fullyExpressed: true,
     kind: "detailed",
     text: "Need a mobile app, budget is 2 lakh.",
     expected: [
@@ -418,6 +446,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "n4-spelled-out-budget",
     title: "Spelled-out word-number budget (two thousand pounds)",
+    fullyExpressed: true,
     kind: "detailed",
     text: "I need this website done in two weeks for two thousand pounds.",
     expected: [
@@ -431,6 +460,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "n2-bare-small-budget",
     title: "Bare small budget missing currency or magnitude (N2)",
+    fullyExpressed: true,
     kind: "hedged",
     text: "Need a 5 page portfolio site, budget is 500.",
     expected: [
@@ -442,6 +472,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "n3-shared-bare-figure",
     title: "Shared bare figure across scope and budget (N3)",
+    fullyExpressed: true,
     kind: "hedged",
     text: "Need 5 pages, budget is 5.",
     expected: [
@@ -453,6 +484,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "safe-5-pages-and-5-days",
     title: "Five pages and five days (must not trigger budget or conflict)",
+    fullyExpressed: true,
     kind: "relative_date",
     text: "5 pages and 5 days turnaround for our landing page.",
     expected: [
@@ -465,6 +497,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "safe-pound-budget-two-weeks",
     title: "Well-specified £2,000 budget (must not false-flag N3 sharedFigure)",
+    fullyExpressed: true,
     kind: "detailed",
     text: "£2,000 budget, two weeks for a 5 page website.",
     expected: [
@@ -476,6 +509,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "no-conflict-repeated-date",
     title: "Repeated identical deadline (must not conflict)",
+    fullyExpressed: true,
     kind: "detailed",
     text: "Launch the website by 20 January. Everything must go live by 20 January.",
     expected: [
@@ -486,6 +520,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "no-conflict-deposit-and-total",
     title: "Role-labelled deposit and total budgets (must not conflict)",
+    fullyExpressed: true,
     kind: "detailed",
     text: "Need a business website with contact form. Deposit ₹10,000 and total budget ₹50,000.",
     expected: [
@@ -498,6 +533,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "no-conflict-different-unit-families",
     title: "Pages vs screens in different unit families (must not conflict)",
+    fullyExpressed: true,
     kind: "detailed",
     text: "Build a web app with 3 pages and 8 screens by 2027-02-10.",
     expected: [
@@ -510,6 +546,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "no-conflict-value-and-hedged",
     title: "Confirmed count plus hedged alternative (no conflict)",
+    fullyExpressed: true,
     kind: "hedged",
     text: "Website with 5 pages, maybe 10 pages if needed.",
     expected: [
@@ -521,6 +558,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "c2-blog-include-exclude",
     title: "Include vs exclude blog contradiction (C2)",
+    fullyExpressed: true,
     kind: "contradiction",
     text: "Need a website with a blog. Actually no blog needed.",
     expected: [
@@ -532,6 +570,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "c2-payment-include-exclude",
     title: "Include vs exclude payment gateway contradiction (C2)",
+    fullyExpressed: true,
     kind: "contradiction",
     text: "E-commerce store with payment gateway, without payment integration.",
     expected: [
@@ -542,6 +581,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "c3-one-page-members-check",
     title: "One-page site with members area check (C3)",
+    fullyExpressed: true,
     kind: "check",
     text: "Need a one-page website with a members area for subscribers.",
     expected: [
@@ -551,6 +591,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "no-check-one-page-5-sections",
     title: "One-page site with 5 sections (must not flag tension)",
+    fullyExpressed: true,
     kind: "detailed",
     text: "Need a 1 page landing page with 5 sections and a contact form.",
     expected: [
@@ -574,6 +615,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "long-5000-plus-char-brief",
     title: "Over 5,000-char verbose request performance & guard check",
+    fullyExpressed: true,
     kind: "detailed",
     text: `${"We run a regional dental supply company serving twenty clinics and need clean documentation across every internal department before kickoff. ".repeat(40)}Deliverable is a 6-page website with a contact form and appointment booking, due 2027-04-01, budget ₹40,000, built with Next.js on Vercel.`,
     expected: [
@@ -588,6 +630,7 @@ export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
     id: "complete-conflict-free-brief",
     title: "Complete 11-topic conflict-free brief",
+    fullyExpressed: true,
     kind: "detailed",
     text: "Build a 5-page website with contact form, gallery and search. Due by 15 March 2027, budget ₹75,000. I'll send all photos and text. Clean minimal design; build in React and host on Vercel. Include 2 revisions; must pass Lighthouse accessibility. No blog.",
     expected: [
