@@ -9,6 +9,7 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { analyze } from "../analyze";
 import { buildAnalyzeResultFromAi, type RawAiResponse } from "../aiAdapter";
 import { isPresentFinding, type PresentFinding } from "../types";
 
@@ -572,6 +573,95 @@ describe("Phase A: Hybrid AI + Deterministic Merge", () => {
 
       // Allow for deduplication - either 1 or 2 conflicts depending on exact matching
       expect(conflicts.length).toBeLessThanOrEqual(2);
+    });
+  });
+
+  describe("F1: Bounded negation scope across comma/conjunction lists (rule + AI)", () => {
+    it("stops negation scope at prepositions/dates/verbs so later items stay Confirmed", () => {
+      const text = "no login, by Friday, Vercel hosting, Contact form";
+      const rulePresent = analyze(text).findings.filter(isPresentFinding);
+
+      expect(
+        rulePresent
+          .filter((f) => f.label === "confirmed" && f.category === "exclusion")
+          .map((f) => f.quote)
+      ).toEqual(["no login"]);
+      expect(
+        rulePresent.find((f) => f.label === "confirmed" && f.quote === "Vercel")?.category
+      ).toBe("hosting");
+      expect(
+        rulePresent.find((f) => f.label === "confirmed" && f.quote === "Contact form")?.category
+      ).toBe("feature");
+
+      const aiPresent = buildAnalyzeResultFromAi(text, {
+        findings: [
+          { commitment: "firm", category: "feature", quote: "login", value: "Login" },
+          { commitment: "firm", category: "hosting", quote: "Vercel", value: "Vercel" },
+          { commitment: "firm", category: "feature", quote: "Contact form", value: "Contact form" },
+        ],
+        conflicts: [],
+      }).findings.filter(isPresentFinding);
+      expect(aiPresent.some((f) => f.category === "exclusion" && /login/i.test(f.quote))).toBe(true);
+      expect(aiPresent.find((f) => f.quote === "Vercel")?.label).toBe("confirmed");
+      expect(aiPresent.find((f) => f.quote === "Vercel")?.category).toBe("hosting");
+      expect(aiPresent.find((f) => f.quote === "Contact form")?.label).toBe("confirmed");
+      expect(aiPresent.find((f) => f.quote === "Contact form")?.category).toBe("feature");
+    });
+
+    it("continues negation scope across short noun lists ('or', 'and', commas) in both modes", () => {
+      const listRes = analyze("no blog, login, or hosting");
+      const listExcl = listRes.findings.filter((f) => f.category === "exclusion");
+      expect(listExcl).toHaveLength(3);
+
+      const andRes = analyze("no blog and login");
+      expect(andRes.findings.filter((f) => f.category === "exclusion")).toHaveLength(2);
+
+      const withoutRes = analyze("without hosting, domain");
+      expect(withoutRes.findings.filter((f) => f.category === "exclusion")).toHaveLength(2);
+
+      const aiList = buildAnalyzeResultFromAi("no blog, login, or hosting", {
+        findings: [
+          { commitment: "firm", category: "feature", quote: "blog", value: "Blog" },
+          { commitment: "firm", category: "feature", quote: "login", value: "Login" },
+          { commitment: "firm", category: "hosting", quote: "hosting", value: "Hosting" },
+        ],
+        conflicts: [],
+      });
+      expect(aiList.findings.filter((f) => f.category === "exclusion")).toHaveLength(3);
+
+      const aiWithout = buildAnalyzeResultFromAi("without hosting, domain", {
+        findings: [
+          { commitment: "firm", category: "hosting", quote: "hosting", value: "Hosting" },
+          { commitment: "firm", category: "hosting", quote: "domain", value: "Domain" },
+        ],
+        conflicts: [],
+      });
+      expect(aiWithout.findings.filter((f) => f.category === "exclusion")).toHaveLength(2);
+    });
+
+    it("ends negation scope on verb or ', and I want ...' so subsequent features stay Confirmed", () => {
+      for (const [text, keptQuote] of [
+        ["no blog, and I want a login", "login"],
+        ["skip the blog, add a gallery", "gallery"],
+      ] as const) {
+        const rulePresent = analyze(text).findings.filter(isPresentFinding);
+        expect(rulePresent.filter((f) => f.category === "exclusion")).toHaveLength(1);
+        expect(
+          rulePresent.find((f) => f.category === "feature" && f.quote.toLowerCase() === keptQuote)?.label
+        ).toBe("confirmed");
+
+        const aiPresent = buildAnalyzeResultFromAi(text, {
+          findings: [
+            { commitment: "firm", category: "feature", quote: "blog", value: "Blog" },
+            { commitment: "firm", category: "feature", quote: keptQuote, value: keptQuote },
+          ],
+          conflicts: [],
+        }).findings.filter(isPresentFinding);
+        expect(aiPresent.filter((f) => f.category === "exclusion")).toHaveLength(1);
+        expect(
+          aiPresent.find((f) => f.category === "feature" && f.quote.toLowerCase() === keptQuote)?.label
+        ).toBe("confirmed");
+      }
     });
   });
 });

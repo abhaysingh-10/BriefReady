@@ -671,10 +671,11 @@
     {
       "filePath": "src/engine/__tests__/phaseA.test.ts",
       "role": "test",
-      "lines": 578,
+      "lines": 668,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
+        "src/engine/analyze.ts",
         "src/engine/types.ts"
       ],
       "externalImports": [
@@ -914,6 +915,7 @@
         "src/engine/__tests__/language.test.ts",
         "src/engine/__tests__/metamorphic.test.ts",
         "src/engine/__tests__/numbers.test.ts",
+        "src/engine/__tests__/phaseA.test.ts",
         "src/engine/__tests__/phaseC.test.ts",
         "src/engine/__tests__/phaseD.test.ts",
         "src/engine/__tests__/phaseE.test.ts",
@@ -949,7 +951,7 @@
     {
       "filePath": "src/engine/classify.ts",
       "role": "engine",
-      "lines": 437,
+      "lines": 479,
       "exports": [
         "hasClauseNegationAt",
         "shouldFlipToExclusion",
