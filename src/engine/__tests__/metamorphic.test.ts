@@ -13,6 +13,18 @@ function confirmedSignatureSet(findings: Finding[]): Set<string> {
   return sigs;
 }
 
+function presentSignatureSet(findings: Finding[]): Set<string> {
+  const sigs = new Set<string>();
+  for (const f of findings) {
+    if (isPresentFinding(f)) {
+      sigs.add(
+        `${f.category}:${f.label}:${(f.value ?? f.quote).toLowerCase().replace(/\s+/g, " ").trim()}`
+      );
+    }
+  }
+  return sigs;
+}
+
 describe("Phase G.2: Metamorphic Invariants", () => {
   it("adding greeting/filler/signature does not drop confirmed findings or create conflicts", () => {
     const core =
@@ -46,8 +58,8 @@ describe("Phase G.2: Metamorphic Invariants", () => {
     const resA = analyze(orderA);
     const resB = analyze(orderB);
 
-    expect(confirmedSignatureSet(resA.findings)).toEqual(
-      confirmedSignatureSet(resB.findings)
+    expect(presentSignatureSet(resA.findings)).toEqual(
+      presentSignatureSet(resB.findings)
     );
     expect(resA.counts?.conflict).toBe(0);
     expect(resB.counts?.conflict).toBe(0);
@@ -88,17 +100,17 @@ describe("Phase G.2: Metamorphic Invariants", () => {
     }
   });
 
-  it("casing and extra spacing variations preserve confirmed core categories and guard integrity", () => {
-    const clean = "Need a website with 5 pages and contact form, due 2027-02-01, budget $3,000.";
+  it("casing, extra spacing, and curly-quote variations preserve core results and guard integrity", () => {
+    const clean = `Need a website with 5 pages and "modern" design, don't need blog, due 2027-02-01, budget $3,000.`;
     const messy =
-      "NEED A WEBSITE   WITH   5 PAGES  AND   CONTACT FORM,   DUE 2027-02-01,  BUDGET $3,000.";
+      `NEED A WEBSITE   WITH   5 PAGES  AND   “MODERN”  DESIGN,   DON’T NEED BLOG,   DUE 2027-02-01,  BUDGET $3,000.`;
 
     const resClean = analyze(clean);
     const resMessy = analyze(messy);
 
     expect(resMessy.guard.dropped).toHaveLength(0);
-    expect(confirmedSignatureSet(resMessy.findings)).toEqual(
-      confirmedSignatureSet(resClean.findings)
+    expect(presentSignatureSet(resMessy.findings)).toEqual(
+      presentSignatureSet(resClean.findings)
     );
     for (const f of resMessy.findings) {
       if (isPresentFinding(f)) {

@@ -3,6 +3,9 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { analyze } from "../analyze";
 import { auditNumericCoverage } from "../audit";
+import { findHedgesInClause } from "../lexicons";
+import { maskNonProjectText } from "../preprocess";
+import { segmentClauses } from "../segment";
 import { verifySummaryTraceability } from "../summary";
 import { isPresentFinding } from "../types";
 
@@ -63,6 +66,20 @@ describe("Phase G.3: Property-Based Fuzzing (fast-check)", () => {
           // 4. Every non-masked number is covered by a finding or unmatched clause
           const numAudit = auditNumericCoverage(text, res);
           expect(numAudit.uncoveredNumbers).toHaveLength(0);
+
+          // 5. No Confirmed finding lies inside a clause-scoped hedge
+          const clauses = segmentClauses(maskNonProjectText(text));
+          for (const f of present) {
+            if (f.label !== "confirmed") continue;
+            const containingClause =
+              clauses.find((c) => f.start >= c.start && f.end <= c.end) ??
+              clauses.find((c) => f.start >= c.start && f.start < c.end);
+            if (!containingClause) continue;
+            const clauseHedges = findHedgesInClause(containingClause.text).filter(
+              (h) => h.scope === "clause"
+            );
+            expect(clauseHedges).toHaveLength(0);
+          }
         }
       ),
       { numRuns: 150 }

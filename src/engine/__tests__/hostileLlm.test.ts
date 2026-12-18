@@ -274,5 +274,52 @@ describe("Phase G.4: Hostile-LLM Fixtures (22 adversarial cases) & Replay Fixtur
     expect(res.counts?.confirmed).toBe(4);
     expect(res.findings.find((f) => f.category === "feature")?.label).toBe("unclear");
     expect(verifySummaryTraceability(res.findings, res.summary!)).toBe(true);
+
+    const hinglishConflictReplay: { text: string; response: RawAiResponse } = {
+      text: "Website chahiye with 5 pages, budget ₹40,000. Actually maybe 12 pages lagbhag aur login bhi bina ke chalega (no login).",
+      response: {
+        findings: [
+          {
+            commitment: "firm",
+            category: "deliverable",
+            quote: "Website",
+            value: "Website",
+            note: "Core deliverable",
+          },
+          {
+            commitment: "firm",
+            category: "scope",
+            quote: "5 pages",
+            value: "5 pages",
+            note: "Page count",
+          },
+          {
+            commitment: "firm",
+            category: "budget",
+            quote: "₹40,000",
+            value: "₹40,000",
+            note: "Confirmed INR budget",
+          },
+          {
+            commitment: "firm",
+            category: "scope",
+            quote: "12 pages",
+            value: "12 pages",
+            note: "Model overconfidently marked firm despite lagbhag/maybe",
+          },
+        ],
+        conflicts: [],
+      },
+    };
+
+    const replay2 = buildAnalyzeResultFromAi(
+      hinglishConflictReplay.text,
+      hinglishConflictReplay.response
+    );
+    expect(replay2.guard.dropped).toHaveLength(0);
+    // "maybe 12 pages lagbhag" must be downgraded to unclear (no false scope conflict)
+    expect(replay2.counts?.conflict).toBe(0);
+    expect(replay2.findings.some((f) => f.label === "unclear" && f.category === "scope")).toBe(true);
+    expect(verifySummaryTraceability(replay2.findings, replay2.summary!)).toBe(true);
   });
 });

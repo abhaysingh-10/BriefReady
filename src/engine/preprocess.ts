@@ -18,7 +18,16 @@ function maskWithSpaces(chars: string[], start: number, end: number): void {
  */
 export function maskNonProjectText(text: string): string {
   if (!text) return text;
+  // Normalize typographic curly quotes/apostrophes 1-to-1 while preserving exact UTF-16 offsets.
   const chars = [...text];
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    if (ch === "\u2018" || ch === "\u2019" || ch === "\u201A" || ch === "\u201B") {
+      chars[i] = "'";
+    } else if (ch === "\u201C" || ch === "\u201D" || ch === "\u201E" || ch === "\u201F") {
+      chars[i] = '"';
+    }
+  }
 
   const maskPattern = (re: RegExp) => {
     re.lastIndex = 0;
