@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 77,
+  "moduleCount": 80,
   "modules": [
     {
       "filePath": "api/analyze.ts",
@@ -538,7 +538,7 @@
     {
       "filePath": "src/engine/__tests__/aiAdapter.test.ts",
       "role": "test",
-      "lines": 324,
+      "lines": 433,
       "exports": [],
       "internalImports": [
         "src/engine/aiAdapter.ts",
@@ -585,7 +585,7 @@
     {
       "filePath": "src/engine/__tests__/conflicts.test.ts",
       "role": "test",
-      "lines": 123,
+      "lines": 166,
       "exports": [],
       "internalImports": [
         "src/engine/analyze.ts",
@@ -728,6 +728,49 @@
         "src/engine/analyze.ts",
         "src/engine/generators.ts",
         "src/engine/numbers.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/engine/__tests__/phase1-extraction.test.ts",
+      "role": "test",
+      "lines": 463,
+      "exports": [],
+      "internalImports": [
+        "src/engine/analyze.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/engine/__tests__/phase2-domain.test.ts",
+      "role": "test",
+      "lines": 354,
+      "exports": [],
+      "internalImports": [
+        "src/engine/analyze.ts",
+        "src/engine/classify.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/engine/__tests__/phase3-confidence.test.ts",
+      "role": "test",
+      "lines": 408,
+      "exports": [],
+      "internalImports": [
+        "src/engine/analyze.ts",
         "src/engine/types.ts"
       ],
       "externalImports": [
@@ -879,7 +922,7 @@
     {
       "filePath": "src/engine/aiAdapter.ts",
       "role": "engine",
-      "lines": 639,
+      "lines": 694,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
@@ -968,7 +1011,7 @@
     {
       "filePath": "src/engine/analyze.ts",
       "role": "engine",
-      "lines": 102,
+      "lines": 104,
       "exports": [
         "detectConflicts",
         "computeCounts",
@@ -992,6 +1035,9 @@
         "src/engine/__tests__/language.test.ts",
         "src/engine/__tests__/metamorphic.test.ts",
         "src/engine/__tests__/numbers.test.ts",
+        "src/engine/__tests__/phase1-extraction.test.ts",
+        "src/engine/__tests__/phase2-domain.test.ts",
+        "src/engine/__tests__/phase3-confidence.test.ts",
         "src/engine/__tests__/phaseA.test.ts",
         "src/engine/__tests__/phaseC.test.ts",
         "src/engine/__tests__/phaseD.test.ts",
@@ -1055,15 +1101,18 @@
     {
       "filePath": "src/engine/classify.ts",
       "role": "engine",
-      "lines": 440,
+      "lines": 587,
       "exports": [
         "hasClauseNegationAt",
         "shouldFlipToExclusion",
         "resolveOverlaps",
+        "ProjectDomain",
         "ClassifyOutput",
         "normalizeConfirmedDedupeKey",
         "deduplicateConfirmed",
-        "classifyText"
+        "classifyText",
+        "detectProjectDomain",
+        "getIrrelevantCategories"
       ],
       "internalImports": [
         "src/engine/extractors.ts",
@@ -1076,6 +1125,7 @@
       ],
       "externalImports": [],
       "importedBy": [
+        "src/engine/__tests__/phase2-domain.test.ts",
         "src/engine/aiAdapter.ts",
         "src/engine/analyze.ts"
       ]
@@ -1083,7 +1133,7 @@
     {
       "filePath": "src/engine/conflicts.ts",
       "role": "engine",
-      "lines": 403,
+      "lines": 430,
       "exports": [
         "DetectConflictsResult",
         "detectConflicts",
@@ -1102,7 +1152,7 @@
     {
       "filePath": "src/engine/extractors.ts",
       "role": "engine",
-      "lines": 1151,
+      "lines": 1205,
       "exports": [
         "RawCandidate",
         "extractDeliverables",
@@ -1481,7 +1531,7 @@
     {
       "filePath": "src/engine/types.ts",
       "role": "engine",
-      "lines": 195,
+      "lines": 198,
       "exports": [
         "Label",
         "Span",
@@ -1534,6 +1584,9 @@
         "src/engine/__tests__/hostileLlm.test.ts",
         "src/engine/__tests__/metamorphic.test.ts",
         "src/engine/__tests__/numbers.test.ts",
+        "src/engine/__tests__/phase1-extraction.test.ts",
+        "src/engine/__tests__/phase2-domain.test.ts",
+        "src/engine/__tests__/phase3-confidence.test.ts",
         "src/engine/__tests__/phaseA.test.ts",
         "src/engine/__tests__/phaseB.test.ts",
         "src/engine/__tests__/phaseC.test.ts",

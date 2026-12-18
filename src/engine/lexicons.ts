@@ -13,7 +13,7 @@ export const NOTE_TEXTS: Record<NoteId, string> = {
 };
 
 export const CORRECTION_TRIGGERS_RE =
-  /\b(?:actually|instead|change\s+that\s+to|make\s+it|scrap\s+that|updated)\b/i;
+  /\b(?:actually|instead|change\s+that\s+to|make\s+it|scrap\s+that|updated|later\s+(?:they\s+)?said)\b/i;
 
 export const BUDGET_ROLE_PATTERNS: { pattern: RegExp; role: string }[] = [
   { pattern: /\bfirst\s+payment\b/i, role: "First payment" },

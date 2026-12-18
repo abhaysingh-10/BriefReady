@@ -107,6 +107,49 @@ describe("Contradiction Detection (R3-1: C1, C2, C3)", () => {
     // 5. Value + hedged value
     const hedged = analyze("Need 5 pages, maybe 10 pages.");
     expect(hedged.findings.filter(isContradictionFinding)).toHaveLength(0);
+
+    // 6. Deposit + "later they said total" must not false-conflict distinct roles
+    const depositLaterTotal = analyze(
+      "Deposit ₹10,000, later they said ₹50,000 total."
+    );
+    expect(depositLaterTotal.findings.filter(isContradictionFinding)).toHaveLength(0);
+    expect(
+      depositLaterTotal.findings.filter(
+        (f) => f.label === "confirmed" && f.category === "budget"
+      )
+    ).toHaveLength(2);
+  });
+
+  it("suppresses 3+ conflicting values and trailing-comma budget hedges cleanly", () => {
+    const text =
+      "We need a one-page website for our store and members area. Make it 5 pages with a contact form and no login. Actually make it 12 pages, users must log in, and add a blog. Deadline is 2027-01-20, wait we need to launch by 2027-03-10. Budget ₹40,000, later they said ₹75,000 total.";
+    const res = analyze(text);
+    const contradictions = res.findings.filter(isContradictionFinding);
+    expect(contradictions.map((c) => c.category)).toEqual(
+      expect.arrayContaining(["scope", "deadline", "budget", "feature"])
+    );
+
+    // Deliverable stays Confirmed; conflicted categories + 3rd scope figure never stay Confirmed
+    expect(
+      res.findings.some(
+        (f) => f.label === "confirmed" && f.category === "deliverable" && f.value === "Website"
+      )
+    ).toBe(true);
+    expect(
+      res.findings.filter(
+        (f) =>
+          f.label === "confirmed" &&
+          (f.category === "scope" ||
+            f.category === "deadline" ||
+            f.category === "budget" ||
+            f.category === "exclusion")
+      )
+    ).toHaveLength(0);
+
+    // Budget conflict quotes must not absorb trailing comma or falsely hedge by "later"
+    const budgetConflict = contradictions.find((c) => c.category === "budget");
+    expect(budgetConflict?.quotes.map((q) => q.text)).toEqual(["₹40,000", "₹75,000"]);
+    expect(budgetConflict?.noteIds).toContain("laterMayBeCorrection");
   });
 
   it("produces 0 false conflicts across all original non-contradictory samples", () => {

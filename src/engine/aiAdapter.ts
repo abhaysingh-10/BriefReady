@@ -154,6 +154,9 @@ function isHighPrecisionRuleAddition(ruleFinding: PresentFinding): boolean {
     // Preserve deterministic vague/hedged/range/N2/N3 ambiguity findings missed by AI
     return true;
   }
+  if (ruleFinding.category === "deliverable" && ruleFinding.label === "confirmed") {
+    return true;
+  }
   if (ruleFinding.category === "scope" && /\d+\s+\w+/.test(ruleFinding.value || "")) {
     return true;
   }
@@ -311,8 +314,16 @@ function mergeFindings(
           merged.push({ ...base, label: "unclear", value: undefined });
         }
       } else {
-        // Both confirmed and compatible: preserve AI semantic normalization or concise value
-        merged.push(effectiveAi);
+        // Both confirmed and compatible: preserve AI semantic normalization or fall back to deterministic value/role
+        merged.push({
+          ...effectiveAi,
+          ...(effectiveAi.value ? {} : ruleFinding.value ? { value: ruleFinding.value } : {}),
+          ...(effectiveAi.budgetRole
+            ? {}
+            : ruleFinding.budgetRole
+              ? { budgetRole: ruleFinding.budgetRole }
+              : {}),
+        });
       }
     } else {
       const flipped = applyNegationFlip(aiFinding, clauses);
@@ -359,6 +370,7 @@ export function buildAnalyzeResultFromAi(
   const validated = validateRawAiResponse(raw);
   const detClassification = classifyText(text);
   const rulePresentFindings = detClassification.findings;
+  const { domain, irrelevantCategories: detectedIrrelevantCategories } = detClassification;
 
   const clauses = segmentClauses(text);
   const takenSpans: Span[] = [];
@@ -595,18 +607,59 @@ export function buildAnalyzeResultFromAi(
     (aiConf) => !detectedConflicts.some((dc) => conflictsOverlap(dc, aiConf))
   );
 
-  const finalFindings: Finding[] = [
+  // Any PresentFinding already consumed into or overlapping a kept AI contradiction
+  // must not remain Confirmed/present alongside it (nor double-highlight the conflict span).
+  const keptAiContradictions = nonOverlapAiConflicts.filter((c) =>
+    isContradictionFinding(c)
+  );
+  const filteredWithDetectedConflicts =
+    keptAiContradictions.length === 0
+      ? withDetectedConflicts
+      : withDetectedConflicts.filter((f) => {
+          if (f.label === "missing" || isConflictOrCheckFinding(f)) return true;
+          return !keptAiContradictions.some((aiConf) =>
+            aiConf.quotes.some((q) => spansOverlap({ start: f.start, end: f.end }, q.span))
+          );
+        });
+
+  // Ensure conflict/check IDs remain unique across AI and deterministic detections
+  let mergedConflictIdx = 1;
+  let mergedCheckIdx = 1;
+  const dedupedConflictSources = new Map(conflictSources);
+  const reindexedConflicts = [
     ...nonOverlapAiConflicts,
-    ...withDetectedConflicts,
+    ...filteredWithDetectedConflicts.filter((f): f is ConflictFinding =>
+      isConflictOrCheckFinding(f)
+    ),
+  ].map((c) => {
+    const isTension = c.conflictKind === "tension" || c.label === "check";
+    const nextId = isTension
+      ? `chk-${mergedCheckIdx++}`
+      : `c-${mergedConflictIdx++}`;
+    if (nextId !== c.id && dedupedConflictSources.has(c.id)) {
+      const src = dedupedConflictSources.get(c.id)!;
+      dedupedConflictSources.delete(c.id);
+      dedupedConflictSources.set(nextId, src);
+    }
+    return nextId === c.id ? c : { ...c, id: nextId };
+  });
+
+  const remainingAfterConflicts = filteredWithDetectedConflicts.filter(
+    (f) => !isConflictOrCheckFinding(f)
+  );
+
+  const finalFindings: Finding[] = [
+    ...reindexedConflicts,
+    ...remainingAfterConflicts,
   ];
 
   // Step 6: Evidence Guard + residual unmatched audit + summary + counts + hybrid metadata
-  const preGuardCheck = guard(text, finalFindings, conflictSources);
+  const preGuardCheck = guard(text, finalFindings, dedupedConflictSources);
   const residualCandidates = findResidualUnmatchedClauses(text, preGuardCheck.valid);
   const guardResult = guard(
     text,
     finalFindings,
-    conflictSources,
+    dedupedConflictSources,
     residualCandidates
   );
   if (validationDrops.length > 0) {
@@ -624,6 +677,8 @@ export function buildAnalyzeResultFromAi(
     summary,
     unmatchedClauses: guardResult.validUnmatchedClauses ?? [],
     mode: "ai",
+    domain,
+    irrelevantCategories: detectedIrrelevantCategories,
     ...(languageNotice ? { languageNotice: true } : {}),
     meta: {
       mode: "ai",

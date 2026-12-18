@@ -195,6 +195,7 @@ export function detectConflicts(
   );
 
   const consumedIds = new Set<string>();
+  const downgradedExtraIds = new Set<string>();
   const conflicts: ConflictFinding[] = [];
   const conflictSources = new Map<string, [PresentFinding, PresentFinding]>();
   let conflictIdx = 1;
@@ -263,6 +264,11 @@ export function detectConflicts(
         `The client gave two different ${family} counts.`,
         "value"
       );
+      for (const extra of entries) {
+        if (!consumedIds.has(extra.finding.id)) {
+          downgradedExtraIds.add(extra.finding.id);
+        }
+      }
     }
   }
 
@@ -286,12 +292,17 @@ export function detectConflicts(
         "The client gave two different deadline dates.",
         "value"
       );
+      for (const extra of confirmedDeadlines) {
+        if (!consumedIds.has(extra.id)) {
+          downgradedExtraIds.add(extra.id);
+        }
+      }
     }
   }
 
   // C1c: Budget conflicts (two differing Confirmed total budgets without distinct role words)
   const confirmedTotalBudgets = presentConfirmed.filter(
-    (f) => f.category === "budget" && f.value && !f.budgetRole
+    (f) => f.category === "budget" && f.value && (!f.budgetRole || f.budgetRole === "Total")
   );
   if (confirmedTotalBudgets.length >= 2) {
     const first = confirmedTotalBudgets[0];
@@ -309,6 +320,11 @@ export function detectConflicts(
         "The client gave two different budget amounts.",
         "value"
       );
+      for (const extra of confirmedTotalBudgets) {
+        if (!consumedIds.has(extra.id)) {
+          downgradedExtraIds.add(extra.id);
+        }
+      }
     }
   }
 
@@ -383,7 +399,18 @@ export function detectConflicts(
     }
   }
 
-  const remaining = findings.filter((f) => !consumedIds.has(f.id));
+  const remaining = findings
+    .filter((f) => !consumedIds.has(f.id))
+    .map((f) =>
+      downgradedExtraIds.has(f.id) && f.label === "confirmed"
+        ? {
+            ...f,
+            label: "unclear" as const,
+            value: undefined,
+            note: "Additional conflicting figure stated; confirm with client",
+          }
+        : f
+    );
   return {
     findings: [...conflicts, ...remaining],
     conflictSources,

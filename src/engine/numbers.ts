@@ -104,7 +104,7 @@ export function extractBudgetNumbers(text: string): RawCandidate[] {
 
   // 1. N1 Unreadable or stacked magnitude after a budget figure -> Unclear, NEVER partial Confirmed
   const unreadableRe = new RegExp(
-    `\\b(?:budget\\s+(?:is|of|:)\\s*)?(${CUR_SYMBOL_RE}?\\s*\\d[\\d,]*(?:\\.\\d+)?\\s+(?:(?:lakh|lac|crore|hundred|thousand|million)\\s+(?:lakh|lac|crore|hundred|thousand|million)|[a-z-]+))\\b`,
+    `\\b(?:budget\\s+(?:is|of|:)\\s*)?(${CUR_SYMBOL_RE}?\\s*\\d+(?:,\\d+)*(?:\\.\\d+)?\\s+(?:(?:lakh|lac|crore|hundred|thousand|million)\\s+(?:lakh|lac|crore|hundred|thousand|million)|[a-z-]+))\\b`,
     "gi"
   );
   unreadableRe.lastIndex = 0;
@@ -138,7 +138,7 @@ export function extractBudgetNumbers(text: string): RawCandidate[] {
   // 2. N1 Digit/decimal + magnitude word in budget context (e.g. "budget is 5 hundred", "budget is 2 lakh", "₹2 lakh", "2 lacs", "3 crore", "$1.5 million")
   // Approximate compact-k budget without currency symbol (e.g. "budget around 15k", "around 10k budget") -> Unclear
   const approxKBudgetRe =
-    /\b(?:budget|cost|price)\s+(?:(?:is|of|:)\s+)?(?:around|about|approx\.?|approximately|roughly)\s+(\d[\d,]*(?:\.\d+)?k)\b|\b(?:around|about|approx\.?|approximately|roughly)\s+(\d[\d,]*(?:\.\d+)?k)\s+(?:budget|cost|price)\b/gi;
+    /\b(?:budget|cost|price)\s+(?:(?:is|of|:)\s+)?(?:around|about|approx\.?|approximately|roughly)\s+(\d+(?:,\d+)*(?:\.\d+)?k)\b|\b(?:around|about|approx\.?|approximately|roughly)\s+(\d+(?:,\d+)*(?:\.\d+)?k)\s+(?:budget|cost|price)\b/gi;
   approxKBudgetRe.lastIndex = 0;
   let ak: RegExpExecArray | null;
   while ((ak = approxKBudgetRe.exec(text)) !== null) {
@@ -160,7 +160,7 @@ export function extractBudgetNumbers(text: string): RawCandidate[] {
   const costWordRe = /\b(?:budget|cost|price|pay|paying|paid|rs|inr)\b|₹/i;
   const volumeUnitRe =
     /\b(?:bottle|bottles|litre|litres|liter|liters|water|milk|oil|petrol|diesel|juice|drink|tank|pack|jar|can|gallon|ml|volume)\b/i;
-  const shorthandLRe = /(?:₹\s*|rs\.?\s*|inr\s*)?\b\d[\d,]*(?:\.\d+)?l\b/gi;
+  const shorthandLRe = /(?:₹\s*|rs\.?\s*|inr\s*)?\b\d+(?:,\d+)*(?:\.\d+)?l\b/gi;
   shorthandLRe.lastIndex = 0;
   let lm: RegExpExecArray | null;
   while ((lm = shorthandLRe.exec(text)) !== null) {
@@ -187,7 +187,7 @@ export function extractBudgetNumbers(text: string): RawCandidate[] {
   }
 
   const n1BudgetRe = new RegExp(
-    `(?:\\bbudget\\s+(?:is|of|:)\\s*)?((?:${CUR_SYMBOL_RE}\\s*)?\\d[\\d,]*(?:\\.\\d+)?(?:\\s+(?:${MAGNITUDE_ALT}))(?:\\s+(?:${CURRENCY_WORDS_ALT}))?)(?=\\s+budget\\b|\\b|\\s*$)`,
+    `(?:\\bbudget\\s+(?:is|of|:)\\s*)?((?:${CUR_SYMBOL_RE}\\s*)?\\d+(?:,\\d+)*(?:\\.\\d+)?(?:\\s+(?:${MAGNITUDE_ALT}))(?:\\s+(?:${CURRENCY_WORDS_ALT}))?)(?=\\s+budget\\b|\\b|\\s*$)`,
     "gi"
   );
   n1BudgetRe.lastIndex = 0;

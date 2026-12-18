@@ -164,6 +164,17 @@ export function extractDeliverables(text: string): RawCandidate[] {
     { re: /\blogo\b/gi, value: "Logo" },
     // e.g., "app" (never inside "app store")
     { re: /\bapp\b(?!\s+store\b)/gi, value: "App" },
+    // e.g., "site" (standalone, excluding "site map", "site visit", "construction site", etc.)
+    {
+      re: /\bsite\b(?!\s+(?:map|visit|reference|construction|building|job|work|survey|inspection|analysis|review))/gi,
+      value: "Website",
+    },
+    // e.g., "web presence", "online platform", "digital solution" -> Unclear by default (vague terms)
+    {
+      re: /\b(?:web|online|digital)\s+(?:presence|platform|solution)\b/gi,
+      value: "Website",
+      bareUnclearDeliverable: true,
+    },
     // e.g., "blog"
     { re: /\bblog\b/gi, value: "Blog", featureWhenSecondary: true },
     // e.g., "newsletter"
@@ -428,11 +439,11 @@ export function extractBudget(text: string): RawCandidate[] {
   const ranges: RawCandidate[] = [];
   const singles: RawCandidate[] = [];
   const cur = "(?:₹|rs\\.?\\s*|inr\\s*|\\$|€|£)";
-  const amt = "\\d[\\d,]*(?:\\.\\d+)?k?";
+  const amt = "\\d+(?:,\\d+)*(?:\\.\\d+)?k?";
 
   // e.g., "Budget is Rs. 15,000 - 20,000", "₹15k-20k", "$500 to $800", "15,000 - 20,000 rupees", "between $500 and $800"
   const rangeWithCurrencyRe = new RegExp(
-    `(?:\\bbudget\\s+(?:is|of|:)\\s*)?(?:\\bbetween\\s+${cur}\\s*${amt}\\s+and\\s+${cur}?\\s*${amt}\\b|${cur}\\s*${amt}\\s*(?:-|to|–)\\s*${cur}?\\s*${amt}\\b|\\b\\d[\\d,]*(?:\\.\\d+)?k?\\s*(?:-|to|–)\\s*\\d[\\d,]*(?:\\.\\d+)?k?\\s*(?:rupees|inr|usd|dollars|euros|pounds)\\b|\\b\\d+(?:\\.\\d+)?k\\s*(?:-|to|–)\\s*\\d+(?:\\.\\d+)?k\\b)`,
+    `(?:\\bbudget\\s+(?:is|of|:)\\s*)?(?:\\bbetween\\s+${cur}\\s*${amt}\\s+and\\s+${cur}?\\s*${amt}\\b|${cur}\\s*${amt}\\s*(?:-|to|–)\\s*${cur}?\\s*${amt}\\b|\\b\\d+(?:,\\d+)*(?:\\.\\d+)?k?\\s*(?:-|to|–)\\s*\\d+(?:,\\d+)*(?:\\.\\d+)?k?\\s*(?:rupees|inr|usd|dollars|euros|pounds)\\b|\\b\\d+(?:\\.\\d+)?k\\s*(?:-|to|–)\\s*\\d+(?:\\.\\d+)?k\\b)`,
     "gi"
   );
   ranges.push(
@@ -445,7 +456,7 @@ export function extractBudget(text: string): RawCandidate[] {
   );
 
   // e.g., "₹15000", "₹15,000/-", "Rs15000", "Rs. 15,000", "INR 15000", "$500", "€1,200"
-  const symbolBudgetRe = /(?:₹\s*|rs\.?\s*|inr\s+|\$\s*|€\s*|£\s*)\d[\d,]*(?:\.\d+)?k?(?:\/-)?(?![a-z0-9])/gi;
+  const symbolBudgetRe = /(?:₹\s*|rs\.?\s*|inr\s+|\$\s*|€\s*|£\s*)\d+(?:,\d+)*(?:\.\d+)?k?(?:\/-)?(?![a-z0-9])/gi;
   singles.push(
     ...collectMatches(text, symbolBudgetRe, (m) => ({
       label: "confirmed",
@@ -471,7 +482,7 @@ export function extractBudget(text: string): RawCandidate[] {
   );
 
   // e.g., "20k rupees", "15000 INR", "500 dollars"
-  const unitBudgetRe = /\b\d[\d,]*(?:\.\d+)?k?\s*(?:rupees|inr|usd|dollars|euros|pounds)\b/gi;
+  const unitBudgetRe = /\b\d+(?:,\d+)*(?:\.\d+)?k?\s*(?:rupees|inr|usd|dollars|euros|pounds)\b/gi;
   singles.push(
     ...collectMatches(text, unitBudgetRe, (m) => ({
       label: "confirmed",
@@ -483,7 +494,7 @@ export function extractBudget(text: string): RawCandidate[] {
 
   // e.g., "budget is 20k", "budget of 15000", "budget is 20k rupees"
   const keywordBudgetRe =
-    /\bbudget\s+(?:is|of|:)\s*(?:₹|rs\.?\s*|inr\s*|\$|€|£)?\s*\d[\d,]*(?:\.\d+)?k?(?:\s*(?:rupees|inr|usd|dollars|euros|pounds))?\b/gi;
+    /\bbudget\s+(?:is|of|:)\s*(?:₹|rs\.?\s*|inr\s*|\$|€|£)?\s*\d+(?:,\d+)*(?:\.\d+)?k?(?:\s*(?:rupees|inr|usd|dollars|euros|pounds))?\b/gi;
   singles.push(
     ...collectMatches(text, keywordBudgetRe, (m) => {
       const cleaned = m[0].replace(/^budget\s+(?:is|of|:)\s*/i, "").trim();
@@ -1132,10 +1143,53 @@ export function extractVagueTerms(text: string): RawCandidate[] {
   return out;
 }
 
+/**
+ * Phase 1.3: Extracts implicit deliverable when business context exists but no explicit deliverable is found.
+ * Only triggers when there's business context but NO explicit deliverable mention.
+ */
+function extractImplicitDeliverable(text: string): RawCandidate[] {
+  // Only trigger if NO other explicit deliverable found
+  const hasExplicitDeliverable = PRIMARY_WEB_DELIVERABLE_RE.test(text) ||
+    /\b(?:site|mobile\s+app|app\b|dashboard|portfolio|brochure|poster|logo|video|brand\s+identity|social\s+media\s+posts?)\b/i.test(text);
+  
+  if (hasExplicitDeliverable) return [];
+  
+  // Check for business context patterns that imply a project request
+  const businessContextPatterns: Array<{ re: RegExp; note: string }> = [
+    {
+      re: /\b(?:for\s+(?:my|our|the)\s+(?:business|company|startup|organization|firm|agency|brand|venture|enterprise))\b/gi,
+      note: "Business context mentioned; project type not explicitly stated",
+    },
+    {
+      re: /\b(?:starting\s+a\s+(?:business|company|startup|venture))\b/gi,
+      note: "New business mentioned; project type not explicitly stated",
+    },
+    {
+      re: /\b(?:launching\s+(?:my|our|a)\s+(?:product|service|business|company))\b/gi,
+      note: "Product/service launch mentioned; deliverable type not explicitly stated",
+    },
+  ];
+
+  const out: RawCandidate[] = [];
+  
+  for (const { re, note } of businessContextPatterns) {
+    out.push(
+      ...collectMatches(text, re, () => ({
+        label: "unclear",
+        category: "deliverable",
+        note,
+      }))
+    );
+  }
+  
+  return out;
+}
+
 export function extractAllCandidates(text: string): RawCandidate[] {
   return [
     ...extractExplicitExclusions(text),
     ...extractDeliverables(text),
+    ...extractImplicitDeliverable(text),
     ...extractTypoToleranceMatches(text),
     ...extractScope(text),
     ...extractDeadlines(text),

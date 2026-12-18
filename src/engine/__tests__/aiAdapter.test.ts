@@ -320,4 +320,113 @@ describe("Guarded AI Adapter & Offline Fallback", () => {
     expect(unverifiedRes.mode).toBe("deterministic");
     expect(unverifiedRes.meta?.fallbackReason).toBe("no_verified_quotes");
   });
+
+  it("preserves Deliverable and prevents conflicted Confirmed leakage when merging partial AI output", () => {
+    const text =
+      "We need a one-page website for our store and members area. Make it 5 pages with a contact form and no login. Actually make it 12 pages, users must log in, and add a blog. Deadline is 2027-01-20, wait we need to launch by 2027-03-10. Budget ₹40,000, later they said ₹75,000 total.";
+
+    const raw: RawAiResponse = {
+      findings: [
+        {
+          label: "confirmed",
+          category: "deadline",
+          quote: "2027-01-20",
+          note: "Absolute ISO deadline date stated",
+        },
+        {
+          label: "confirmed",
+          category: "deadline",
+          quote: "by 2027-03-10",
+          note: "Absolute ISO deadline date stated",
+        },
+        {
+          label: "confirmed",
+          category: "feature",
+          quote: "store and members area",
+          value: "Store and members area",
+          note: "Requested feature",
+        },
+        {
+          label: "confirmed",
+          category: "feature",
+          quote: "contact form",
+          value: "Contact form",
+          note: "Contact form feature",
+        },
+        {
+          label: "confirmed",
+          category: "scope",
+          quote: "12 pages",
+          value: "12 pages",
+          note: "Explicit scope quantity: 12 pages",
+        },
+        {
+          label: "confirmed",
+          category: "feature",
+          quote: "add a blog",
+          value: "Blog",
+          note: "Blog feature",
+        },
+        {
+          label: "confirmed",
+          category: "budget",
+          quote: "₹75,000",
+          value: "₹75,000",
+          budgetRole: "Total",
+          note: "Explicit budget stated",
+        },
+      ],
+      conflicts: [
+        {
+          label: "conflict",
+          category: "feature",
+          quoteA: "no login",
+          quoteB: "users must log in",
+          reason: "Login requirement contradictory",
+        },
+        {
+          label: "conflict",
+          category: "budget",
+          quoteA: "₹40,000",
+          quoteB: "₹75,000 total",
+          reason: "Budget amount changed",
+          isCorrection: true,
+        },
+        {
+          label: "conflict",
+          category: "scope",
+          quoteA: "one-page",
+          quoteB: "5 pages",
+          reason: "The client gave two different page counts.",
+          isCorrection: true,
+        },
+      ],
+    };
+
+    const res = buildAnalyzeResultFromAi(text, raw);
+    const ids = res.findings.map((f) => f.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    expect(
+      res.findings.some(
+        (f) => f.label === "confirmed" && f.category === "deliverable" && f.value === "Website"
+      )
+    ).toBe(true);
+    expect(
+      res.findings.filter(
+        (f) =>
+          f.label === "confirmed" &&
+          (f.category === "scope" ||
+            f.category === "deadline" ||
+            f.category === "budget" ||
+            f.category === "exclusion")
+      )
+    ).toHaveLength(0);
+
+    const brief = buildBrief(res.findings);
+    expect(brief.find((b) => b.key === "deliverable")?.value).toBe("Website");
+    expect(brief.find((b) => b.key === "scope")?.value).toBe("To be confirmed");
+    expect(brief.find((b) => b.key === "deadline")?.value).toBe("To be confirmed");
+    expect(brief.find((b) => b.key === "budget")?.value).toBe("To be confirmed");
+  });
 });
