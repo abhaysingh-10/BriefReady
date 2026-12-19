@@ -160,7 +160,7 @@ export function QuestionsTab({
                             >
                               {STATUS_CONFIG[badgeKey].label}
                             </span>
-                            <span className="text-xs font-semibold text-[#221216]">
+                            <span className="text-[13px] font-bold text-[#221216]">
                               {CATEGORY_DISPLAY_NAMES[q.category]}
                             </span>
                           </div>

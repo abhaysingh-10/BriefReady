@@ -46,7 +46,7 @@ export function CheckThisCard({
               >
                 {status.label}
               </span>
-              <span id={titleId} className="text-xs font-semibold text-[#221216]">
+              <span id={titleId} className="text-[13px] font-bold text-[#221216]">
                 {catLabel}
               </span>
             </div>
@@ -78,7 +78,7 @@ export function CheckThisCard({
             })}
           </div>
 
-          <p className="text-xs text-[#5A3E46]">{finding.reason}</p>
+          <p className="text-xs font-bold text-[#4A2B34]">{finding.reason}</p>
 
           {finding.noteIds && finding.noteIds.length > 0 && (
             <div className="pt-0.5 flex flex-wrap gap-1.5">

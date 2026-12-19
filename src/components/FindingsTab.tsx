@@ -153,7 +153,7 @@ export function FindingsTab({
               >
                 {status.label}
               </span>
-              <span className="text-xs font-semibold text-[#221216]">
+              <span className="text-[13px] font-bold text-[#221216]">
                 {catLabel}
               </span>
             </div>
@@ -176,7 +176,7 @@ export function FindingsTab({
             </p>
           )}
 
-          <p className="mt-1.5 text-xs text-[#5A3E46]">{f.note}</p>
+          <p className="mt-1.5 text-xs font-bold text-[#4A2B34]">{f.note}</p>
 
           {f.noteIds && f.noteIds.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -382,11 +382,11 @@ export function FindingsTab({
                       >
                         {status.label}
                       </span>
-                      <span className="text-xs font-semibold text-[#221216]">
+                      <span className="text-[13px] font-bold text-[#221216]">
                         {catLabel}
                       </span>
                     </div>
-                    <p className="text-xs text-[#5A3E46]">{f.note}</p>
+                    <p className="text-xs font-bold text-[#4A2B34]">{f.note}</p>
                     <div className="flex flex-wrap items-center justify-end border-t border-[#DDAEAD]/45 pt-2">
                       <button
                         type="button"
