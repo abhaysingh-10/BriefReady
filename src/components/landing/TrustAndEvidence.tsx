@@ -41,25 +41,25 @@ const TRUST_BENEFITS = [
 const METRICS = [
   {
     value: "289/289",
-    label: "Automated tests passed",
+    label: "Quality checks passed",
     accent: "text-[#1D472B]",
     border: "border-[#A7CBB2]",
   },
   {
     value: "100%",
-    label: "Quote integrity (359/359)",
+    label: "Quotes matched the original message word for word (359/359)",
     accent: "text-[#1D472B]",
     border: "border-[#A7CBB2]",
   },
   {
     value: "98.5%",
-    label: "Held-out benchmark performance (67/68)",
+    label: "Right answers on brand-new messages it hadn't seen before (67/68)",
     accent: "text-[#713B4B]",
     border: "border-[#DDAEAD]",
   },
   {
     value: "0",
-    label: "False-confirmed violations across 71 evaluated findings",
+    label: "Unclear details mistakenly marked as confirmed (out of 71 checked)",
     accent: "text-[#1D472B]",
     border: "border-[#A7CBB2]",
   },
@@ -206,7 +206,7 @@ export function ReliabilityMetricsSection() {
           <SectionHeader
             eyebrow="TESTED. MEASURED. IMPROVED."
             heading="Reliability backed by real testing."
-            description="BriefReady is evaluated using automated tests, adversarial AI scenarios, property-based fuzzing and a 62-sample benchmark."
+            description="We put BriefReady through everyday checks, tricky AI mistakes, scrambled messages, and 62 real-world sample requests to make sure it stays dependable."
           />
         </Reveal>
 
@@ -230,7 +230,7 @@ export function ReliabilityMetricsSection() {
         </div>
 
         <p className="max-w-3xl text-xs leading-relaxed text-[#6E5159]">
-          Results from the internal December 19, 2026 audit. These measurements reflect the tested build and do not guarantee perfect results for every real-world input.
+          Based on our internal December 19, 2026 review. These numbers reflect the version we tested and don&apos;t guarantee perfect results on every real-world message.
         </p>
       </div>
     </section>

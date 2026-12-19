@@ -257,22 +257,6 @@ export function FindingsTab({
         </p>
       )}
 
-      {!noDetailsFound &&
-        activeFilter === "all" &&
-        contradictions.length === 0 &&
-        confirmed.length >= 4 &&
-        missing.length <= 2 && (
-          <p
-            role="status"
-            className="rounded-xl border border-[#A7CBB2] bg-[#E6F1E9] px-4 py-3 text-sm font-medium text-[#1D472B]"
-          >
-            Detailed request: {confirmed.length} items confirmed and{" "}
-            {missing.length === 0
-              ? "all required decisions are covered."
-              : `only ${missing.length} missing decision${missing.length === 1 ? "" : "s"} left to confirm.`}
-          </p>
-        )}
-
       {showConfirmed && (
         <section className="space-y-2.5">
           <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">

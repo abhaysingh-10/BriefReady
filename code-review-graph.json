@@ -258,7 +258,7 @@
     {
       "filePath": "src/components/FindingsTab.tsx",
       "role": "ui-component",
-      "lines": 410,
+      "lines": 394,
       "exports": [
         "FindingSelection",
         "FindingsTab"
@@ -558,7 +558,7 @@
     {
       "filePath": "src/components/ResultsView.tsx",
       "role": "ui-component",
-      "lines": 368,
+      "lines": 376,
       "exports": [
         "ResultTabId",
         "ResultsView"

@@ -77,6 +77,10 @@ export function ResultsView({
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const reducedMotion = useReducedMotion();
   const isBriefTab = activeTab === "brief";
+  const containerWidthClass = isBriefTab ? "max-w-[88rem]" : "max-w-6xl";
+  const containerTransitionClass = reducedMotion
+    ? ""
+    : "transition-[max-width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]";
 
   useEffect(() => {
     if (analysis.guard.dropped.length > 0) {
@@ -135,7 +139,9 @@ export function ResultsView({
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216] overflow-x-clip">
       <header className="sticky top-0 z-30 border-b border-[#DDAEAD]/60 bg-[#FFFFFF]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[88rem] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div
+          className={`mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8 ${containerWidthClass} ${containerTransitionClass}`}
+        >
           <button
             type="button"
             onClick={onEditRequest}
@@ -176,7 +182,9 @@ export function ResultsView({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[88rem] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 space-y-6">
+      <main
+        className={`mx-auto w-full flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 space-y-6 ${containerWidthClass} ${containerTransitionClass}`}
+      >
         {analysis.languageNotice && <LanguageNotice />}
 
         <div
