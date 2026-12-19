@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { ArrowRight } from "lucide-react";
 import { CardSpotlight } from "@/components/ui/card-spotlight";
 import {
   isContradictionFinding,
@@ -25,7 +26,7 @@ type FindingsTabProps = {
   selection: FindingSelection | null;
   scrollTrigger: number;
   onSelectFinding: (selection: FindingSelection) => void;
-  onJumpToQuestions: () => void;
+  onJumpToQuestion: (findingId: string) => void;
 };
 
 export function FindingsTab({
@@ -34,7 +35,7 @@ export function FindingsTab({
   selection,
   scrollTrigger,
   onSelectFinding,
-  onJumpToQuestions,
+  onJumpToQuestion,
 }: FindingsTabProps) {
   const reducedMotion = useReducedMotion();
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -75,7 +76,10 @@ export function FindingsTab({
           type="button"
           onClick={() => onSelectFinding({ findingId: f.id })}
           aria-pressed={isSelected}
-          className="w-full px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#713B4B] rounded-xl cursor-pointer"
+          className={cn(
+            "w-full px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#713B4B] cursor-pointer",
+            f.label === "unclear" ? "rounded-t-xl" : "rounded-xl"
+          )}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -91,9 +95,6 @@ export function FindingsTab({
                 {catLabel}
               </span>
             </div>
-            <span className="font-mono text-[11px] text-[#713B4B]">
-              [{f.start}..{f.end}]
-            </span>
           </div>
 
           {f.quotes && f.quotes.length === 2 ? (
@@ -123,6 +124,19 @@ export function FindingsTab({
             </div>
           )}
         </button>
+
+        {f.label === "unclear" && (
+          <div className="flex flex-wrap items-center justify-end border-t border-[#DDAEAD]/45 px-4 py-2">
+            <button
+              type="button"
+              onClick={() => onJumpToQuestion(f.id)}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#713B4B] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
+            >
+              <span>See question</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </CardSpotlight>
     );
   };
@@ -197,7 +211,7 @@ export function FindingsTab({
                       onLocateQuote={(quoteIndex) =>
                         onSelectFinding({ findingId: item.id, quoteIndex })
                       }
-                      onSeeQuestion={onJumpToQuestions}
+                      onSeeQuestion={onJumpToQuestion}
                     />
                   </div>
                 );
@@ -221,7 +235,7 @@ export function FindingsTab({
                     onLocateQuote={(quoteIndex) =>
                       onSelectFinding({ findingId: item.id, quoteIndex })
                     }
-                    onSeeQuestion={onJumpToQuestions}
+                    onSeeQuestion={onJumpToQuestion}
                   />
                 </div>
               );
@@ -262,6 +276,16 @@ export function FindingsTab({
                     </span>
                   </div>
                   <p className="text-xs text-[#5A3E46]">{f.note}</p>
+                  <div className="flex flex-wrap items-center justify-end border-t border-[#DDAEAD]/45 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => onJumpToQuestion(f.id)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#713B4B] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
+                    >
+                      <span>See question</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
               );
             })}

@@ -1,6 +1,7 @@
 import { REQUIRED_DECISION_CATEGORIES } from "./requiredDecisions";
 import { formatConfirmedList, formatRoleAwareBudgets } from "./summary";
 import {
+  isConflictOrCheckFinding,
   isContradictionFinding,
   isPresentFinding,
   type BriefField,
@@ -756,40 +757,15 @@ function buildMissingQuestionText(
 }
 
 /**
- * Generates at most one polite, plain-English client question per unresolved topic.
+ * Generates one polite, plain-English client question for EVERY Unclear finding
+ * (contradictions, scope tensions, and unclear statements) and EVERY Missing finding,
+ * linked 1-to-1 via `triggeredBy = finding.id`.
  * Ordered strictly by priority: first -> next -> later.
  */
 export function buildQuestions(
   findings: Finding[],
   unmatchedClauses?: UnmatchedClause[]
 ): Question[] {
-  const confirmedCategories = new Set<Category>(
-    findings.filter((f) => f.label === "confirmed").map((f) => f.category)
-  );
-
-  const unclearByCategory = new Map<Category, PresentFinding[]>();
-  const missingByCategory = new Map<Category, Finding>();
-  const conflictsByCategory = new Map<Category, ConflictFinding>();
-  const checks: ConflictFinding[] = [];
-
-  for (const f of findings) {
-    if (isContradictionFinding(f)) {
-      if (!conflictsByCategory.has(f.category)) {
-        conflictsByCategory.set(f.category, f);
-      }
-    } else if (f.label === "check") {
-      checks.push(f);
-    } else if (f.label === "unclear" && isPresentFinding(f)) {
-      const list = unclearByCategory.get(f.category) ?? [];
-      list.push(f);
-      unclearByCategory.set(f.category, list);
-    } else if (f.label === "missing") {
-      if (!missingByCategory.has(f.category)) {
-        missingByCategory.set(f.category, f);
-      }
-    }
-  }
-
   const priorityOrder: Record<"first" | "next" | "later", number> = {
     first: 0,
     next: 1,
@@ -799,72 +775,71 @@ export function buildQuestions(
   const findingsSeed = buildFindingsSeed(findings);
   const questions: Question[] = [];
 
-  for (const category of REQUIRED_DECISION_CATEGORIES) {
-    const conflictItem = conflictsByCategory.get(category);
-    if (conflictItem) {
-      const q1 = conflictItem.quotes[0].text;
-      const q2 = conflictItem.quotes[1].text;
+  for (const f of findings) {
+    if (isContradictionFinding(f)) {
+      const q1 = f.quotes[0].text;
+      const q2 = f.quotes[1].text;
       const text =
-        conflictItem.conflictKind === "include_exclude"
+        f.conflictKind === "include_exclude"
           ? `You wrote "${q1}" and also "${q2}". Should this be included or left out?`
           : `You wrote "${q1}" and also "${q2}". Which one should we go with?`;
 
       questions.push({
-        id: `q-${category}`,
-        category,
+        id: `q-${f.id}`,
+        category: f.category,
         text,
         priority: "first",
-        triggeredBy: conflictItem.id,
+        triggeredBy: f.id,
         kind: "conflict",
       });
       continue;
     }
 
-    const unclearList = unclearByCategory.get(category) ?? [];
-    const missingItem = missingByCategory.get(category);
-
-    if (confirmedCategories.has(category)) continue;
-
-    if (unclearList.length > 0) {
-      const sharedFigItem = unclearList.find(
-        (u) => u.noteIds?.includes("sharedFigure") && u.quotes?.length === 2
-      );
-      const questionText =
-        sharedFigItem && sharedFigItem.quotes
-          ? `You wrote "${sharedFigItem.quotes[0].text}" and "${sharedFigItem.quotes[1].text}". Which amount did you mean for the budget, and in which currency?`
-          : buildUnclearQuestionText(
-              category,
-              unclearList.map((u) => u.quote),
-              findingsSeed
-            );
-
+    if (f.label === "check" && isConflictOrCheckFinding(f)) {
       questions.push({
-        id: `q-${category}`,
-        category,
-        text: questionText,
-        priority: QUESTION_PRIORITY[category],
-        triggeredBy: (sharedFigItem ?? unclearList[0]).id,
+        id: `q-${f.id}`,
+        category: f.category,
+        text: `You wrote "${f.quotes[0].text}" alongside "${f.quotes[1].text}". A single page may not fit these—should we plan multiple pages or keep everything on one page?`,
+        priority: "first",
+        triggeredBy: f.id,
+        kind: "check",
       });
-    } else if (missingItem) {
+      continue;
+    }
+
+    if (f.label === "unclear" && isPresentFinding(f)) {
+      const isSharedFigure = f.noteIds?.includes("sharedFigure") && f.quotes?.length === 2;
+      const isExtraConflicting = /additional conflicting/i.test(f.note);
+      const questionText =
+        isSharedFigure && f.quotes
+          ? `You wrote "${f.quotes[0].text}" and "${f.quotes[1].text}". Which amount did you mean for the budget, and in which currency?`
+          : isExtraConflicting
+            ? `You also mentioned "${f.quote}". Should we use this value instead of the other conflicting figure, or ignore it?`
+            : buildUnclearQuestionText(
+                f.category,
+                [f.quote],
+                `${findingsSeed}:${f.id}`
+              );
+
       questions.push({
-        id: `q-${category}`,
-        category,
-        text: buildMissingQuestionText(category, findingsSeed),
-        priority: QUESTION_PRIORITY[category],
-        triggeredBy: missingItem.id,
+        id: `q-${f.id}`,
+        category: f.category,
+        text: questionText,
+        priority: QUESTION_PRIORITY[f.category],
+        triggeredBy: f.id,
+      });
+      continue;
+    }
+
+    if (f.label === "missing") {
+      questions.push({
+        id: `q-${f.id}`,
+        category: f.category,
+        text: buildMissingQuestionText(f.category, `${findingsSeed}:${f.id}`),
+        priority: QUESTION_PRIORITY[f.category],
+        triggeredBy: f.id,
       });
     }
-  }
-
-  for (const chk of checks) {
-    questions.push({
-      id: `q-${chk.id}`,
-      category: chk.category,
-      text: `You wrote "${chk.quotes[0].text}" alongside "${chk.quotes[1].text}". A single page may not fit these—should we plan multiple pages or keep everything on one page?`,
-      priority: "first",
-      triggeredBy: chk.id,
-      kind: "check",
-    });
   }
 
   if (unmatchedClauses && unmatchedClauses.length > 0) {

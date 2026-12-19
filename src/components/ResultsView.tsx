@@ -29,7 +29,6 @@ type ResultsViewProps = {
   briefFields: BriefField[];
   editedBriefKeys: ReadonlySet<BriefFieldKey>;
   checklistItems: ChecklistItem[];
-  questionsGreeting: string;
   questions: EditableQuestion[];
   onUpdateSummaryText: (nextText: string) => void;
   onRegenerateSummary: () => void;
@@ -38,8 +37,6 @@ type ResultsViewProps = {
   onUpdateChecklistItemText: (id: string, text: string) => void;
   onAddChecklistItem: (text: string) => void;
   onDeleteChecklistItem: (id: string) => void;
-  onQuestionsGreetingChange: (greeting: string) => void;
-  onToggleQuestionSelect: (id: string) => void;
   onUpdateQuestionText: (id: string, text: string) => void;
   onRemoveQuestion: (id: string) => void;
   onEditRequest: () => void;
@@ -56,7 +53,6 @@ export function ResultsView({
   briefFields,
   editedBriefKeys,
   checklistItems,
-  questionsGreeting,
   questions,
   onUpdateSummaryText,
   onRegenerateSummary,
@@ -65,8 +61,6 @@ export function ResultsView({
   onUpdateChecklistItemText,
   onAddChecklistItem,
   onDeleteChecklistItem,
-  onQuestionsGreetingChange,
-  onToggleQuestionSelect,
   onUpdateQuestionText,
   onRemoveQuestion,
   onEditRequest,
@@ -76,6 +70,8 @@ export function ResultsView({
   const [selection, setSelection] = useState<FindingSelection | null>(null);
   const [originalScrollTrigger, setOriginalScrollTrigger] = useState(0);
   const [cardScrollTrigger, setCardScrollTrigger] = useState(0);
+  const [focusedQuestionFindingId, setFocusedQuestionFindingId] = useState<string | null>(null);
+  const [questionScrollTrigger, setQuestionScrollTrigger] = useState(0);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -116,6 +112,13 @@ export function ResultsView({
     captureFocusTrigger();
     setSelection(next);
     setOriginalScrollTrigger((c) => c + 1);
+  };
+
+  const handleJumpToQuestion = (findingId: string) => {
+    captureFocusTrigger();
+    setFocusedQuestionFindingId(findingId);
+    setQuestionScrollTrigger((c) => c + 1);
+    setActiveTab("questions");
   };
 
   const tabs: TabItem<ResultTabId>[] = [
@@ -209,7 +212,7 @@ export function ResultsView({
                   selection={selection}
                   scrollTrigger={cardScrollTrigger}
                   onSelectFinding={handleSelectFromFindings}
-                  onJumpToQuestions={() => setActiveTab("questions")}
+                  onJumpToQuestion={handleJumpToQuestion}
                 />
               )}
 
@@ -243,10 +246,10 @@ export function ResultsView({
 
               {activeTab === "questions" && (
                 <QuestionsTab
-                  greeting={questionsGreeting}
-                  onGreetingChange={onQuestionsGreetingChange}
                   questions={questions}
-                  onToggleSelect={onToggleQuestionSelect}
+                  findings={analysis.findings}
+                  focusedFindingId={focusedQuestionFindingId}
+                  focusTrigger={questionScrollTrigger}
                   onUpdateText={onUpdateQuestionText}
                   onRemoveQuestion={onRemoveQuestion}
                 />

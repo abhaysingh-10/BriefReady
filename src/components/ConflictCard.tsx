@@ -1,8 +1,8 @@
-import { ArrowRight, Diff, Layers } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { CardSpotlight } from "@/components/ui/card-spotlight";
 import type { ConflictFinding } from "@/engine/types";
 import { cn } from "@/lib/utils";
 import { NoteChip } from "./NoteChip";
-import { QuotePair } from "./QuotePair";
 import { CATEGORY_DISPLAY_NAMES, STATUS_CONFIG } from "./statusStyles";
 
 type ConflictCardProps = {
@@ -11,7 +11,7 @@ type ConflictCardProps = {
   selectedQuoteIndex?: 0 | 1;
   onHighlightBoth: () => void;
   onLocateQuote: (quoteIndex: 0 | 1) => void;
-  onSeeQuestion: (category: ConflictFinding["category"]) => void;
+  onSeeQuestion: (findingId: string) => void;
 };
 
 export function ConflictCard({
@@ -25,74 +25,81 @@ export function ConflictCard({
   const status = STATUS_CONFIG.unclear;
   const catLabel = CATEGORY_DISPLAY_NAMES[finding.category];
   const titleId = `conflict-title-${finding.id}`;
+  const [q1, q2] = finding.quotes;
 
   return (
-    <div
-      role="group"
-      aria-labelledby={titleId}
-      className={cn(
-        "rounded-xl border border-l-[6px] border-l-[#A86D28] bg-white p-4 space-y-3 transition-colors",
-        isSelected
-          ? "border-[#713B4B] bg-[#F7EEE5]/45 ring-2 ring-[#713B4B]/20"
-          : "border-[#DDAEAD]/85"
-      )}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold",
-              status.pillClass
-            )}
-          >
-            <Diff className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{status.label}</span>
-          </span>
-          <span id={titleId} className="text-xs font-semibold text-[#221216]">
-            {catLabel}: conflicting details
-          </span>
-        </div>
-
+    <CardSpotlight selected={isSelected}>
+      <div role="group" aria-labelledby={titleId}>
         <button
           type="button"
           onClick={onHighlightBoth}
           aria-pressed={isSelected && selectedQuoteIndex === undefined}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E0BE90] bg-[#FBF0E1] px-2.5 py-1 text-[11px] font-semibold text-[#6B4214] hover:bg-[#F7E5CC] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+          className="w-full px-4 pt-3 pb-2 text-left rounded-t-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#713B4B] cursor-pointer"
         >
-          <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Highlight both</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span
+                className={cn(
+                  "inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold",
+                  status.pillClass
+                )}
+              >
+                {status.label}
+              </span>
+              <span id={titleId} className="text-xs font-semibold text-[#221216]">
+                {catLabel}
+              </span>
+            </div>
+          </div>
         </button>
-      </div>
 
-      <p className="text-xs text-[#5A3E46]">{finding.reason}</p>
+        <div className="px-4 pb-3 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {[q1, q2].map((q, idx) => {
+              const quoteIndex = idx as 0 | 1;
+              const isQuoteFocused = isSelected && selectedQuoteIndex === quoteIndex;
+              return (
+                <button
+                  key={`${q.span.start}-${q.span.end}-${idx}`}
+                  type="button"
+                  onClick={() => onLocateQuote(quoteIndex)}
+                  aria-pressed={isQuoteFocused}
+                  title="Locate quote in original message"
+                  className={cn(
+                    "font-mono text-xs text-[#221216] bg-[#F7EEE5]/50 border rounded-lg px-3 py-1.5 inline-block max-w-full break-words text-left cursor-pointer transition-colors hover:bg-[#F7EEE5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]",
+                    isQuoteFocused
+                      ? "border-[#713B4B] ring-1 ring-[#713B4B]/25"
+                      : "border-[#DDAEAD]/60"
+                  )}
+                >
+                  &ldquo;{q.text}&rdquo;
+                </button>
+              );
+            })}
+          </div>
 
-      <QuotePair
-        quotes={finding.quotes}
-        selectedQuoteIndex={isSelected ? selectedQuoteIndex : undefined}
-        onLocateQuote={onLocateQuote}
-      />
+          <p className="text-xs text-[#5A3E46]">{finding.reason}</p>
 
-      {finding.noteIds && finding.noteIds.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {finding.noteIds.map((nid) => (
-            <NoteChip key={nid} noteId={nid} />
-          ))}
+          {finding.noteIds && finding.noteIds.length > 0 && (
+            <div className="pt-0.5 flex flex-wrap gap-1.5">
+              {finding.noteIds.map((nid) => (
+                <NoteChip key={nid} noteId={nid} />
+              ))}
+            </div>
+          )}
         </div>
-      )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DDAEAD]/45 pt-2.5">
-        <span className="text-[11px] text-[#5A3E46]">
-          We have not picked a side.
-        </span>
-        <button
-          type="button"
-          onClick={() => onSeeQuestion(finding.category)}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#713B4B] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
-        >
-          <span>See question for the client</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
+        <div className="flex flex-wrap items-center justify-end border-t border-[#DDAEAD]/45 px-4 py-2">
+          <button
+            type="button"
+            onClick={() => onSeeQuestion(finding.id)}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#713B4B] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
+          >
+            <span>See question</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
       </div>
-    </div>
+    </CardSpotlight>
   );
 }

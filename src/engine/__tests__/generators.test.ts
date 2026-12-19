@@ -86,21 +86,38 @@ describe("Generators: Brief, Checklist, and Questions", () => {
     expect(formatted).toContain("[ ] To be confirmed:");
   });
 
-  it("deduplicates questions to at most one per topic even with multiple vague terms", () => {
+  it("generates exactly one linked question for every unclear and missing finding", () => {
     const { findings } = analyze(
       "Build a modern, sleek, clean, minimal, attractive website quickly and asap."
     );
     const questions = buildQuestions(findings);
 
+    const expectedUnresolved = findings.filter(
+      (f) => f.label === "unclear" || f.label === "check" || f.label === "missing"
+    );
+    expect(questions).toHaveLength(expectedUnresolved.length);
+    expect(questions.map((q) => q.triggeredBy).sort()).toEqual(
+      expectedUnresolved.map((f) => f.id).sort()
+    );
+
     const designQuestions = questions.filter((q) => q.category === "design");
     const deadlineQuestions = questions.filter((q) => q.category === "deadline");
+    expect(designQuestions).toHaveLength(5);
+    expect(deadlineQuestions).toHaveLength(2);
+    for (const q of questions) {
+      expect(q.text.endsWith("?")).toBe(true);
+    }
 
-    expect(designQuestions).toHaveLength(1);
-    expect(deadlineQuestions).toHaveLength(1);
-    expect(designQuestions[0].text).toContain('"modern", "sleek", and "clean"');
-    expect(designQuestions[0].text.endsWith("?")).toBe(true);
-    expect(deadlineQuestions[0].text).toContain('"quickly" and "asap"');
-    expect(deadlineQuestions[0].text.endsWith("?")).toBe(true);
+    // Verify 1-to-1 parity across all samples
+    for (const sample of SAMPLE_REQUESTS) {
+      const res = analyze(sample.text);
+      const qs = buildQuestions(res.findings);
+      const unresolvedIds = res.findings
+        .filter((f) => f.label === "unclear" || f.label === "check" || f.label === "missing")
+        .map((f) => f.id)
+        .sort();
+      expect(qs.map((q) => q.triggeredBy).sort()).toEqual(unresolvedIds);
+    }
 
     // Deterministic output for identical findings
     expect(buildQuestions(findings)).toEqual(questions);

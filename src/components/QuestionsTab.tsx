@@ -1,5 +1,6 @@
-import { formatQuestionsForCopy } from "@/engine/generators";
-import type { Question } from "@/engine/types";
+import { useEffect, useRef } from "react";
+import type { Finding, Question } from "@/engine/types";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { cn } from "@/lib/utils";
 import { CATEGORY_DISPLAY_NAMES, STATUS_CONFIG } from "./statusStyles";
 import { CopyButton } from "./CopyButton";
@@ -9,72 +10,98 @@ export type EditableQuestion = Question & {
 };
 
 type QuestionsTabProps = {
-  greeting: string;
-  onGreetingChange: (next: string) => void;
   questions: EditableQuestion[];
-  onToggleSelect: (id: string) => void;
+  findings?: Finding[];
+  focusedFindingId?: string | null;
+  focusTrigger?: number;
   onUpdateText: (id: string, text: string) => void;
   onRemoveQuestion: (id: string) => void;
 };
 
-const PRIORITY_GROUPS: {
-  key: Question["priority"];
+type StatusGroupKey = "unclear" | "missing";
+
+const STATUS_GROUPS: {
+  key: StatusGroupKey;
   heading: string;
   description: string;
 }[] = [
   {
-    key: "first",
-    heading: "Ask first",
-    description: "Core scope, timeline, and budget blockers",
+    key: "unclear",
+    heading: "Unclear",
+    description: "Stated details that are vague, hedged, or conflicting",
   },
   {
-    key: "next",
-    heading: "Ask next",
-    description: "Content, design references, stack, and sign-off",
-  },
-  {
-    key: "later",
-    heading: "Can wait",
-    description: "Revision terms and secondary details",
+    key: "missing",
+    heading: "Missing",
+    description: "Required project details not yet stated",
   },
 ];
 
+function getQuestionGroup(
+  q: Question,
+  missingIds: ReadonlySet<string>
+): StatusGroupKey {
+  if (missingIds.has(q.triggeredBy)) return "missing";
+  if (missingIds.size === 0 && q.triggeredBy.startsWith("m-")) return "missing";
+  return "unclear";
+}
+
+function formatGroupedQuestionsForCopy(
+  questions: Question[],
+  missingIds: ReadonlySet<string>
+): string {
+  const sections: string[] = [];
+  let num = 1;
+  for (const g of STATUS_GROUPS) {
+    const items = questions.filter((q) => getQuestionGroup(q, missingIds) === g.key);
+    if (items.length === 0) continue;
+    const lines = items.map((q) => `${num++}. ${q.text}`);
+    sections.push(`${g.heading}:\n${lines.join("\n")}`);
+  }
+  return sections.join("\n\n");
+}
+
 export function QuestionsTab({
-  greeting,
-  onGreetingChange,
   questions,
-  onToggleSelect,
+  findings = [],
+  focusedFindingId,
+  focusTrigger = 0,
   onUpdateText,
   onRemoveQuestion,
 }: QuestionsTabProps) {
-  const selectedQuestions = questions.filter((q) => q.selected);
+  const reducedMotion = useReducedMotion();
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+
+  const missingIds = new Set<string>(
+    findings.filter((f) => f.label === "missing").map((f) => f.id)
+  );
+
+  useEffect(() => {
+    if (!focusedFindingId || focusTrigger === 0) return;
+    const el = cardRefs.current[focusedFindingId];
+    if (el) {
+      el.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "center",
+      });
+    }
+    const ta = textareaRefs.current[focusedFindingId];
+    if (ta) {
+      ta.focus({ preventScroll: true });
+    }
+  }, [focusedFindingId, focusTrigger, reducedMotion]);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-[#5A3E46]">
-          {selectedQuestions.length} of {questions.length} selected to copy. Edit wording or uncheck any item.
+          {questions.length} {questions.length === 1 ? "question" : "questions"} ready to copy. Edit wording or remove any item.
         </p>
         <CopyButton
           label="Copy questions"
-          disabled={selectedQuestions.length === 0}
-          getText={() => formatQuestionsForCopy(selectedQuestions, greeting)}
-        />
-      </div>
-
-      <div className="space-y-2 rounded-xl border border-[#DDAEAD] bg-white p-4">
-        <label
-          htmlFor="questions-greeting"
-          className="block text-xs font-semibold text-[#5A3E46]"
-        >
-          Opening greeting
-        </label>
-        <textarea
-          id="questions-greeting"
-          rows={2}
-          value={greeting}
-          onChange={(e) => onGreetingChange(e.target.value)}
-          className="w-full rounded-lg border border-[#DDAEAD]/70 bg-[#F7EEE5]/35 px-3.5 py-2 text-sm text-[#221216] focus:border-[#713B4B] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20"
+          disabled={questions.length === 0}
+          getText={() => formatGroupedQuestionsForCopy(questions, missingIds)}
         />
       </div>
 
@@ -84,8 +111,10 @@ export function QuestionsTab({
         </p>
       ) : (
         <div className="space-y-6">
-          {PRIORITY_GROUPS.map((group) => {
-            const groupItems = questions.filter((q) => q.priority === group.key);
+          {STATUS_GROUPS.map((group) => {
+            const groupItems = questions.filter(
+              (q) => getQuestionGroup(q, missingIds) === group.key
+            );
             if (groupItems.length === 0) return null;
 
             return (
@@ -100,63 +129,65 @@ export function QuestionsTab({
                 </div>
 
                 <div className="space-y-2.5">
-                  {groupItems.map((q) => (
+                  {groupItems.map((q) => {
+                    const isFocused = Boolean(
+                      focusedFindingId && q.triggeredBy === focusedFindingId
+                    );
+                    const badgeKey =
+                      q.kind === "check" ? "check" : group.key;
+                    return (
                     <div
                       key={q.id}
+                      ref={(el) => {
+                        cardRefs.current[q.triggeredBy] = el;
+                      }}
+                      aria-current={isFocused ? "true" : undefined}
                       className={cn(
-                        "rounded-xl border bg-white p-3.5 transition-opacity",
-                        q.selected
-                          ? "border-[#DDAEAD]"
-                          : "border-[#DDAEAD]/50 opacity-60"
+                        "rounded-xl border bg-white p-3.5 transition-all",
+                        isFocused
+                          ? "border-[#713B4B] bg-[#F7EEE5]/45 ring-2 ring-[#713B4B]/25"
+                          : "border-[#DDAEAD]"
                       )}
                     >
-                      <div className="flex items-start gap-3">
-                        <input
-                          type="checkbox"
-                          checked={q.selected}
-                          onChange={() => onToggleSelect(q.id)}
-                          aria-label={`Include ${CATEGORY_DISPLAY_NAMES[q.category]} question`}
-                          className="mt-1.5 h-4 w-4 shrink-0 rounded border-[#A65F70] accent-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
-                        />
-
-                        <div className="flex-1 min-w-0 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-xs font-semibold text-[#713B4B]">
-                                {CATEGORY_DISPLAY_NAMES[q.category]}
-                              </span>
-                              {q.kind && (
-                                <span
-                                  className={cn(
-                                    "inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold",
-                                    STATUS_CONFIG[q.kind === "conflict" ? "unclear" : q.kind].pillClass
-                                  )}
-                                >
-                                  {STATUS_CONFIG[q.kind === "conflict" ? "unclear" : q.kind].label}
-                                </span>
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={cn(
+                                "inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold",
+                                STATUS_CONFIG[badgeKey].pillClass
                               )}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => onRemoveQuestion(q.id)}
-                              aria-label={`Remove ${CATEGORY_DISPLAY_NAMES[q.category]} question`}
-                              className="rounded px-2 py-0.5 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
                             >
-                              Remove
-                            </button>
+                              {STATUS_CONFIG[badgeKey].label}
+                            </span>
+                            <span className="text-xs font-semibold text-[#221216]">
+                              {CATEGORY_DISPLAY_NAMES[q.category]}
+                            </span>
                           </div>
-
-                          <textarea
-                            rows={2}
-                            value={q.text}
-                            aria-label={`${CATEGORY_DISPLAY_NAMES[q.category]} question text`}
-                            onChange={(e) => onUpdateText(q.id, e.target.value)}
-                            className="w-full rounded-lg border border-[#DDAEAD]/70 bg-[#F7EEE5]/35 px-3 py-2 text-sm text-[#221216] focus:border-[#713B4B] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20"
-                          />
+                          <button
+                            type="button"
+                            onClick={() => onRemoveQuestion(q.id)}
+                            aria-label={`Remove ${CATEGORY_DISPLAY_NAMES[q.category]} question`}
+                            className="rounded px-2 py-0.5 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                          >
+                            Remove
+                          </button>
                         </div>
+
+                        <textarea
+                          ref={(el) => {
+                            textareaRefs.current[q.triggeredBy] = el;
+                          }}
+                          rows={2}
+                          value={q.text}
+                          aria-label={`${CATEGORY_DISPLAY_NAMES[q.category]} question text`}
+                          onChange={(e) => onUpdateText(q.id, e.target.value)}
+                          className="w-full rounded-lg border border-[#DDAEAD]/70 bg-[#F7EEE5]/35 px-3 py-2 text-sm text-[#221216] focus:border-[#713B4B] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20"
+                        />
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             );

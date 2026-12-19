@@ -4,8 +4,6 @@ import {
   buildBrief,
   buildDynamicChecklist,
   buildQuestions,
-  DEFAULT_QUESTIONS_GREETING,
-  getQuestionsGreeting,
   updateBriefFieldValue,
   type AnalyzeResult,
   type BriefField,
@@ -27,9 +25,6 @@ export function App() {
   const [analysis, setAnalysis] = useState<AnalyzeResult | null>(null);
   const [briefFields, setBriefFields] = useState<BriefField[]>([]);
   const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
-  const [questionsGreeting, setQuestionsGreeting] = useState(
-    DEFAULT_QUESTIONS_GREETING
-  );
   const [questions, setQuestions] = useState<EditableQuestion[]>([]);
   const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false);
 
@@ -78,9 +73,8 @@ export function App() {
           editedBriefKeys: emptyEdited,
         })
       );
-      setQuestionsGreeting(getQuestionsGreeting(res.findings));
       setQuestions(
-        buildQuestions(res.findings, res.unmatchedClauses).map((q) => ({
+        buildQuestions(res.findings).map((q) => ({
           ...q,
           selected: true,
         }))
@@ -121,7 +115,6 @@ export function App() {
     setAnalysis(null);
     setBriefFields([]);
     setChecklistItems([]);
-    setQuestionsGreeting(DEFAULT_QUESTIONS_GREETING);
     setQuestions([]);
     setHasUnsavedEdits(false);
     setView("input");
@@ -212,18 +205,6 @@ export function App() {
     setChecklistItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const handleQuestionsGreetingChange = (greeting: string) => {
-    setHasUnsavedEdits(true);
-    setQuestionsGreeting(greeting);
-  };
-
-  const handleToggleQuestionSelect = (id: string) => {
-    setHasUnsavedEdits(true);
-    setQuestions((prev) =>
-      prev.map((q) => (q.id === id ? { ...q, selected: !q.selected } : q))
-    );
-  };
-
   const handleUpdateQuestionText = (id: string, text: string) => {
     setHasUnsavedEdits(true);
     setQuestions((prev) =>
@@ -248,7 +229,6 @@ export function App() {
         briefFields={briefFields}
         editedBriefKeys={editedBriefKeys}
         checklistItems={checklistItems}
-        questionsGreeting={questionsGreeting}
         questions={questions}
         onUpdateSummaryText={handleUpdateSummaryText}
         onRegenerateSummary={handleRegenerateSummary}
@@ -257,8 +237,6 @@ export function App() {
         onUpdateChecklistItemText={handleUpdateChecklistItemText}
         onAddChecklistItem={handleAddChecklistItem}
         onDeleteChecklistItem={handleDeleteChecklistItem}
-        onQuestionsGreetingChange={handleQuestionsGreetingChange}
-        onToggleQuestionSelect={handleToggleQuestionSelect}
         onUpdateQuestionText={handleUpdateQuestionText}
         onRemoveQuestion={handleRemoveQuestion}
         onEditRequest={handleEditRequest}

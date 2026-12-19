@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 80,
+  "moduleCount": 85,
   "modules": [
     {
       "filePath": "api/analyze.ts",
@@ -56,7 +56,7 @@
     {
       "filePath": "src/App.tsx",
       "role": "app-entry",
-      "lines": 286,
+      "lines": 264,
       "exports": [
         "App",
         "default"
@@ -116,16 +116,19 @@
     {
       "filePath": "src/components/BriefTab.tsx",
       "role": "ui-component",
-      "lines": 208,
+      "lines": 218,
       "exports": [
         "BriefTab"
       ],
       "internalImports": [
         "src/components/CopyButton.tsx",
         "src/components/ProjectSummaryCard.tsx",
+        "src/components/QuestionsTab.tsx",
         "src/engine/generators.ts",
         "src/engine/types.ts",
         "src/hooks/useSummary.ts",
+        "src/lib/briefNotes.ts",
+        "src/lib/exportBriefPdf.ts",
         "src/lib/utils.ts"
       ],
       "externalImports": [
@@ -159,14 +162,14 @@
     {
       "filePath": "src/components/CheckThisCard.tsx",
       "role": "ui-component",
-      "lines": 96,
+      "lines": 106,
       "exports": [
         "CheckThisCard"
       ],
       "internalImports": [
         "src/components/NoteChip.tsx",
-        "src/components/QuotePair.tsx",
         "src/components/statusStyles.ts",
+        "src/components/ui/card-spotlight.tsx",
         "src/engine/types.ts",
         "src/lib/utils.ts"
       ],
@@ -180,14 +183,14 @@
     {
       "filePath": "src/components/ConflictCard.tsx",
       "role": "ui-component",
-      "lines": 99,
+      "lines": 106,
       "exports": [
         "ConflictCard"
       ],
       "internalImports": [
         "src/components/NoteChip.tsx",
-        "src/components/QuotePair.tsx",
         "src/components/statusStyles.ts",
+        "src/components/ui/card-spotlight.tsx",
         "src/engine/types.ts",
         "src/lib/utils.ts"
       ],
@@ -236,7 +239,7 @@
     {
       "filePath": "src/components/FindingsTab.tsx",
       "role": "ui-component",
-      "lines": 274,
+      "lines": 298,
       "exports": [
         "FindingSelection",
         "FindingsTab"
@@ -252,6 +255,7 @@
         "src/lib/utils.ts"
       ],
       "externalImports": [
+        "lucide-react",
         "react"
       ],
       "importedBy": [
@@ -262,7 +266,7 @@
     {
       "filePath": "src/components/InputView.tsx",
       "role": "ui-component",
-      "lines": 480,
+      "lines": 721,
       "exports": [
         "MAX_INPUT_CHARS",
         "MIN_INPUT_CHARS",
@@ -273,9 +277,11 @@
         "src/components/BrandLogo.tsx",
         "src/components/ui/text-generate-effect.tsx",
         "src/config.ts",
+        "src/lib/extractFileText.ts",
         "src/lib/useReducedMotion.ts"
       ],
       "externalImports": [
+        "lucide-react",
         "react"
       ],
       "importedBy": [
@@ -358,7 +364,7 @@
     {
       "filePath": "src/components/QuestionsTab.tsx",
       "role": "ui-component",
-      "lines": 169,
+      "lines": 200,
       "exports": [
         "EditableQuestion",
         "QuestionsTab"
@@ -366,14 +372,18 @@
       "internalImports": [
         "src/components/CopyButton.tsx",
         "src/components/statusStyles.ts",
-        "src/engine/generators.ts",
         "src/engine/types.ts",
+        "src/lib/useReducedMotion.ts",
         "src/lib/utils.ts"
       ],
-      "externalImports": [],
+      "externalImports": [
+        "react"
+      ],
       "importedBy": [
         "src/App.tsx",
-        "src/components/ResultsView.tsx"
+        "src/components/BriefTab.tsx",
+        "src/components/ResultsView.tsx",
+        "src/lib/exportBriefPdf.ts"
       ]
     },
     {
@@ -390,15 +400,12 @@
       "externalImports": [
         "lucide-react"
       ],
-      "importedBy": [
-        "src/components/CheckThisCard.tsx",
-        "src/components/ConflictCard.tsx"
-      ]
+      "importedBy": []
     },
     {
       "filePath": "src/components/ResultsView.tsx",
       "role": "ui-component",
-      "lines": 259,
+      "lines": 265,
       "exports": [
         "ResultTabId",
         "ResultsView"
@@ -442,7 +449,8 @@
         "src/components/FindingsTab.tsx",
         "src/components/OriginalPanel.tsx",
         "src/components/QuestionsTab.tsx",
-        "src/components/SummaryBar.tsx"
+        "src/components/SummaryBar.tsx",
+        "src/lib/exportBriefPdf.ts"
       ]
     },
     {
@@ -497,6 +505,8 @@
         "react"
       ],
       "importedBy": [
+        "src/components/CheckThisCard.tsx",
+        "src/components/ConflictCard.tsx",
         "src/components/FindingsTab.tsx"
       ]
     },
@@ -521,18 +531,22 @@
     {
       "filePath": "src/config.ts",
       "role": "app-entry",
-      "lines": 5,
+      "lines": 7,
       "exports": [
         "MAX_INPUT_CHARS",
         "MIN_INPUT_CHARS",
         "COUNTER_WARN_RATIO",
-        "BARE_BUDGET_THRESHOLD"
+        "BARE_BUDGET_THRESHOLD",
+        "MAX_UPLOAD_FILE_BYTES",
+        "MAX_PDF_OCR_PAGES"
       ],
       "internalImports": [],
       "externalImports": [],
       "importedBy": [
         "src/components/InputView.tsx",
-        "src/engine/numbers.ts"
+        "src/engine/numbers.ts",
+        "src/lib/__tests__/extractFileText.test.ts",
+        "src/lib/extractFileText.ts"
       ]
     },
     {
@@ -554,7 +568,7 @@
     {
       "filePath": "src/engine/__tests__/baseline.test.ts",
       "role": "test",
-      "lines": 85,
+      "lines": 95,
       "exports": [],
       "internalImports": [
         "src/engine/index.ts",
@@ -636,12 +650,13 @@
     {
       "filePath": "src/engine/__tests__/generators.test.ts",
       "role": "test",
-      "lines": 260,
+      "lines": 358,
       "exports": [],
       "internalImports": [
         "src/engine/index.ts",
         "src/engine/samples.ts",
-        "src/engine/types.ts"
+        "src/engine/types.ts",
+        "src/lib/briefNotes.ts"
       ],
       "externalImports": [
         "vitest"
@@ -922,7 +937,7 @@
     {
       "filePath": "src/engine/aiAdapter.ts",
       "role": "engine",
-      "lines": 911,
+      "lines": 908,
       "exports": [
         "RawAiFinding",
         "RawAiConflict",
@@ -1074,7 +1089,7 @@
     {
       "filePath": "src/engine/briefSummary.ts",
       "role": "engine",
-      "lines": 870,
+      "lines": 873,
       "exports": [
         "BriefFieldStatus",
         "StructuredBriefField",
@@ -1184,8 +1199,9 @@
     {
       "filePath": "src/engine/generators.ts",
       "role": "engine",
-      "lines": 933,
+      "lines": 959,
       "exports": [
+        "formatDirectConflictNote",
         "buildBrief",
         "formatBriefForCopy",
         "buildChecklist",
@@ -1207,13 +1223,13 @@
       "importedBy": [
         "src/components/BriefTab.tsx",
         "src/components/ChecklistTab.tsx",
-        "src/components/QuestionsTab.tsx",
         "src/engine/__tests__/aiAdapter.test.ts",
         "src/engine/__tests__/numbers.test.ts",
         "src/engine/__tests__/phaseC.test.ts",
         "src/engine/__tests__/phaseE.test.ts",
         "src/engine/__tests__/summary.test.ts",
-        "src/engine/index.ts"
+        "src/engine/index.ts",
+        "src/lib/briefNotes.ts"
       ]
     },
     {
@@ -1316,7 +1332,10 @@
         "src/engine/__tests__/briefSummary.test.ts",
         "src/engine/__tests__/generators.test.ts",
         "src/engine/__tests__/report.ts",
-        "src/hooks/__tests__/useSummary.test.ts"
+        "src/hooks/__tests__/useSummary.test.ts",
+        "src/lib/__tests__/exportBriefPdf.test.ts",
+        "src/lib/__tests__/extractFileText.test.ts",
+        "src/lib/exportBriefPdf.ts"
       ]
     },
     {
@@ -1611,7 +1630,10 @@
         "src/engine/samples.ts",
         "src/engine/summary.ts",
         "src/hooks/__tests__/useSummary.test.ts",
-        "src/hooks/useSummary.ts"
+        "src/hooks/useSummary.ts",
+        "src/lib/__tests__/exportBriefPdf.test.ts",
+        "src/lib/briefNotes.ts",
+        "src/lib/exportBriefPdf.ts"
       ]
     },
     {
@@ -1691,6 +1713,112 @@
       ]
     },
     {
+      "filePath": "src/lib/__tests__/exportBriefPdf.test.ts",
+      "role": "test",
+      "lines": 186,
+      "exports": [],
+      "internalImports": [
+        "src/engine/index.ts",
+        "src/engine/types.ts",
+        "src/lib/exportBriefPdf.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/lib/__tests__/extractFileText.test.ts",
+      "role": "test",
+      "lines": 277,
+      "exports": [],
+      "internalImports": [
+        "src/config.ts",
+        "src/engine/index.ts",
+        "src/lib/extractFileText.ts"
+      ],
+      "externalImports": [
+        "vitest"
+      ],
+      "importedBy": []
+    },
+    {
+      "filePath": "src/lib/briefNotes.ts",
+      "role": "lib",
+      "lines": 81,
+      "exports": [
+        "getFieldUnclearNote"
+      ],
+      "internalImports": [
+        "src/engine/generators.ts",
+        "src/engine/types.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/components/BriefTab.tsx",
+        "src/engine/__tests__/generators.test.ts",
+        "src/lib/exportBriefPdf.ts"
+      ]
+    },
+    {
+      "filePath": "src/lib/exportBriefPdf.ts",
+      "role": "lib",
+      "lines": 741,
+      "exports": [
+        "ExportBriefPdfInput",
+        "PdfConfirmedItem",
+        "PdfUnclearItem",
+        "PdfMissingItem",
+        "PdfBriefRow",
+        "PdfChecklistEntry",
+        "PdfQuestionGroup",
+        "BriefPdfModel",
+        "toPdfSafeText",
+        "buildBriefPdfModel",
+        "exportBriefPdf"
+      ],
+      "internalImports": [
+        "src/components/QuestionsTab.tsx",
+        "src/components/statusStyles.ts",
+        "src/engine/index.ts",
+        "src/engine/types.ts",
+        "src/lib/briefNotes.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/components/BriefTab.tsx",
+        "src/lib/__tests__/exportBriefPdf.test.ts"
+      ]
+    },
+    {
+      "filePath": "src/lib/extractFileText.ts",
+      "role": "lib",
+      "lines": 456,
+      "exports": [
+        "SupportedFileKind",
+        "DetectedFileKind",
+        "ExtractionMethod",
+        "FileExtractionProgress",
+        "FileExtractionResult",
+        "ExtractFileOptions",
+        "ACCEPTED_FILE_EXTENSIONS",
+        "detectFileKind",
+        "normalizeExtractedText",
+        "PdfTextItemLike",
+        "joinPdfTextItems",
+        "formatExtractionMethodBadge",
+        "extractTextFromFile"
+      ],
+      "internalImports": [
+        "src/config.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/components/InputView.tsx",
+        "src/lib/__tests__/extractFileText.test.ts"
+      ]
+    },
+    {
       "filePath": "src/lib/useReducedMotion.ts",
       "role": "lib",
       "lines": 19,
@@ -1707,6 +1835,7 @@
         "src/components/FindingsTab.tsx",
         "src/components/InputView.tsx",
         "src/components/OriginalPanel.tsx",
+        "src/components/QuestionsTab.tsx",
         "src/components/ui/animated-tabs.tsx",
         "src/components/ui/text-generate-effect.tsx"
       ]
