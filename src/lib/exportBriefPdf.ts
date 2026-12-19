@@ -302,7 +302,7 @@ export async function exportBriefPdf(input: ExportBriefPdfInput): Promise<void> 
   const bottomLimitY = pageHeight - 20;
 
   let y = topStartY;
-  const pageHeaders: string[] = ["CLIENT REQUIREMENT MEMO"];
+  const pageHeaders: string[] = [""];
   const pageFooters: string[] = [
     "Minimal Memo Template · Evidence-verified points only",
   ];
@@ -331,13 +331,15 @@ export async function exportBriefPdf(input: ExportBriefPdfInput): Promise<void> 
 
     // Header
     drawLogo(marginX, 11.5);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(7.5);
-    doc.setTextColor(...COLORS.muted);
-    doc.text(toPdfSafeText(headerLabel), pageWidth - marginX, 16, {
-      align: "right",
-      charSpace: 0.7,
-    });
+    if (headerLabel) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(...COLORS.muted);
+      doc.text(toPdfSafeText(headerLabel), pageWidth - marginX, 16, {
+        align: "right",
+        charSpace: 0.7,
+      });
+    }
 
     // Footer
     const footerLineY = pageHeight - 14.5;
@@ -401,7 +403,7 @@ export async function exportBriefPdf(input: ExportBriefPdfInput): Promise<void> 
   };
 
   // ==================== PAGE 1: SUMMARY & FINDINGS ====================
-  const p1Header = "CLIENT REQUIREMENT MEMO";
+  const p1Header = "";
   const p1Footer = "Minimal Memo Template · Evidence-verified points only";
 
   doc.setFont("helvetica", "bold");

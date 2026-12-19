@@ -1,34 +1,90 @@
-import { useState } from "react";
-import { AlertCircle, FileDown, Loader2 } from "lucide-react";
-import { formatBriefForCopy } from "@/engine/generators";
+import { useLayoutEffect, useRef, useState } from "react";
+import { AlertCircle } from "lucide-react";
 import type {
   BriefField,
   BriefFieldKey,
-  ChecklistItem,
   Finding,
-  GuardResult,
 } from "@/engine/types";
-import type { SummaryOrigin, SummaryStatus } from "@/hooks/useSummary";
 import { getFieldUnclearNote } from "@/lib/briefNotes";
-import { exportBriefPdf } from "@/lib/exportBriefPdf";
 import { cn } from "@/lib/utils";
-import { CopyButton } from "./CopyButton";
-import { ProjectSummaryCard } from "./ProjectSummaryCard";
-import type { EditableQuestion } from "./QuestionsTab";
+
+type AutoResizeFieldProps = {
+  id: string;
+  value: string;
+  title?: string;
+  placeholder: string;
+  hidden: boolean;
+  className: string;
+  onFocus: () => void;
+  onChange: (value: string) => void;
+  onBlur: () => void;
+};
+
+function AutoResizeField({
+  id,
+  value,
+  title,
+  placeholder,
+  hidden,
+  className,
+  onFocus,
+  onChange,
+  onBlur,
+}: AutoResizeFieldProps) {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || hidden) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value, hidden]);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || hidden || typeof ResizeObserver === "undefined") return;
+    let lastWidth = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      const nextWidth = el.clientWidth;
+      if (nextWidth === lastWidth) return;
+      lastWidth = nextWidth;
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hidden]);
+
+  return (
+    <textarea
+      ref={ref}
+      id={id}
+      rows={1}
+      value={value}
+      title={title}
+      placeholder={placeholder}
+      onFocus={onFocus}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+      }}
+      onBlur={onBlur}
+      className={cn(
+        "block resize-none overflow-hidden whitespace-pre-wrap break-words leading-snug",
+        className,
+        hidden && "sr-only"
+      )}
+    />
+  );
+}
 
 type BriefTabProps = {
   fields: BriefField[];
   findings?: Finding[];
   editedKeys?: ReadonlySet<BriefFieldKey>;
-  guard?: GuardResult;
-  checklistItems?: ChecklistItem[];
-  questions?: EditableQuestion[];
-  summaryText: string;
-  summaryStatus: SummaryStatus;
-  summaryOrigin: SummaryOrigin;
-  hasPendingBriefChanges: boolean;
-  onUpdateSummaryText: (nextText: string) => void;
-  onRegenerateSummary: () => void;
   onUpdateField: (key: BriefField["key"], nextValue: string) => void;
 };
 
@@ -36,41 +92,9 @@ export function BriefTab({
   fields,
   findings = [],
   editedKeys,
-  guard,
-  checklistItems = [],
-  questions = [],
-  summaryText,
-  summaryStatus,
-  summaryOrigin,
-  hasPendingBriefChanges,
-  onUpdateSummaryText,
-  onRegenerateSummary,
   onUpdateField,
 }: BriefTabProps) {
   const [focusedKey, setFocusedKey] = useState<BriefFieldKey | null>(null);
-  const [isExportingPdf, setIsExportingPdf] = useState(false);
-  const [pdfError, setPdfError] = useState<string | null>(null);
-
-  const handleExportPdf = async () => {
-    if (isExportingPdf) return;
-    setIsExportingPdf(true);
-    setPdfError(null);
-    try {
-      await exportBriefPdf({
-        fields,
-        findings,
-        editedKeys,
-        summaryText,
-        guard,
-        checklistItems,
-        questions,
-      });
-    } catch {
-      setPdfError("Could not export the PDF right now. Please try again.");
-    } finally {
-      setIsExportingPdf(false);
-    }
-  };
 
   return (
     <div className="space-y-4">
@@ -82,45 +106,6 @@ export function BriefTab({
         until verified.
       </p>
 
-      <ProjectSummaryCard
-        summaryText={summaryText}
-        summaryStatus={summaryStatus}
-        summaryOrigin={summaryOrigin}
-        hasPendingBriefChanges={hasPendingBriefChanges}
-        onChange={onUpdateSummaryText}
-        onRegenerate={onRegenerateSummary}
-      />
-
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <CopyButton
-          label="Copy brief"
-          getText={() => formatBriefForCopy(fields, summaryText)}
-        />
-        <button
-          type="button"
-          disabled={isExportingPdf || fields.length === 0}
-          aria-busy={isExportingPdf}
-          onClick={() => void handleExportPdf()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#713B4B] px-3.5 py-2 text-xs font-semibold text-[#FAF8F6] hover:bg-[#5B2D3B] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-        >
-          {isExportingPdf ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
-          ) : (
-            <FileDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          )}
-          <span>{isExportingPdf ? "Exporting…" : "Export as PDF"}</span>
-        </button>
-      </div>
-
-      {pdfError && (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#B4232C]/60 bg-[#FDE8E8] px-4 py-2 text-xs font-medium text-[#B4232C]"
-        >
-          {pdfError}
-        </p>
-      )}
-
       <div className="divide-y divide-[#DDAEAD]/55 rounded-xl border border-[#DDAEAD] bg-white">
         {fields.map((field) => {
           const isPlaceholder =
@@ -131,11 +116,12 @@ export function BriefTab({
           const isEdited = Boolean(editedKeys?.has(field.key));
           const unclearNote = getFieldUnclearNote(field, findings, isEdited);
           const showYellowInBox = Boolean(unclearNote && !isFocused);
+          const hideEditor = isUnresolved && !isFocused;
 
           return (
             <div
               key={field.key}
-              className="grid gap-1.5 px-4 py-3 sm:grid-cols-[175px_1fr] sm:items-start sm:gap-4"
+              className="grid gap-1.5 px-4 py-3 sm:grid-cols-[150px_1fr] sm:items-start sm:gap-4"
             >
               <label
                 htmlFor={`brief-field-${field.key}`}
@@ -148,31 +134,37 @@ export function BriefTab({
                 <label
                   htmlFor={`brief-field-${field.key}`}
                   className={cn(
-                    "flex items-center gap-2 rounded-lg border border-[#DDAEAD]/70 bg-[#F7EEE5]/35 px-3 py-2 transition-colors cursor-text",
+                    "relative flex flex-col gap-1.5 rounded-lg border border-[#DDAEAD]/70 bg-[#F7EEE5]/35 px-3 py-2 transition-colors cursor-text",
                     "hover:border-[#A65F70] focus-within:border-[#713B4B] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#713B4B]/20"
                   )}
                 >
-                  {isUnresolved && showYellowInBox && (
-                    <AlertCircle
-                      className="h-4 w-4 shrink-0 text-[#EAB308]"
-                      aria-hidden="true"
-                    />
+                  {hideEditor && (
+                    <div className="flex min-w-0 items-start gap-2 text-sm italic leading-snug">
+                      {showYellowInBox && (
+                        <AlertCircle
+                          className="mt-0.5 h-4 w-4 shrink-0 text-[#EAB308]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span
+                        className={cn(
+                          "min-w-0 flex-1 whitespace-normal break-words",
+                          showYellowInBox ? "text-[#6B4214]" : "text-[#713B4B]"
+                        )}
+                      >
+                        {showYellowInBox ? unclearNote : "To be confirmed"}
+                      </span>
+                    </div>
                   )}
 
-                  <input
+                  <AutoResizeField
                     id={`brief-field-${field.key}`}
-                    type="text"
                     value={inputValue}
                     title={showYellowInBox ? unclearNote ?? undefined : undefined}
-                    placeholder={
-                      isFocused
-                        ? ""
-                        : isUnresolved && unclearNote
-                          ? unclearNote
-                          : "To be confirmed"
-                    }
+                    placeholder={isFocused ? "" : "To be confirmed"}
+                    hidden={hideEditor}
                     onFocus={() => setFocusedKey(field.key)}
-                    onChange={(e) => onUpdateField(field.key, e.target.value)}
+                    onChange={(val) => onUpdateField(field.key, val)}
                     onBlur={() => {
                       setFocusedKey((prev) =>
                         prev === field.key ? null : prev
@@ -182,11 +174,8 @@ export function BriefTab({
                       }
                     }}
                     className={cn(
-                      "min-w-0 flex-1 bg-transparent text-sm focus:outline-none",
-                      "placeholder:italic placeholder:font-normal focus:placeholder:text-transparent",
-                      isUnresolved && unclearNote
-                        ? "placeholder:text-[#6B4214]"
-                        : "placeholder:text-[#713B4B]",
+                      "min-w-0 w-full bg-transparent text-sm focus:outline-none",
+                      "placeholder:italic placeholder:font-normal placeholder:text-[#713B4B] focus:placeholder:text-transparent",
                       isUnresolved
                         ? "text-[#713B4B] italic"
                         : "text-[#221216] font-semibold"
@@ -196,13 +185,15 @@ export function BriefTab({
                   {!isUnresolved && showYellowInBox && (
                     <span
                       title={unclearNote ?? undefined}
-                      className="inline-flex max-w-[55%] shrink items-center gap-1.5 text-xs font-medium italic text-[#6B4214]"
+                      className="flex min-w-0 items-start gap-1.5 text-xs font-medium italic leading-snug text-[#6B4214]"
                     >
                       <AlertCircle
-                        className="h-4 w-4 shrink-0 text-[#EAB308]"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#EAB308]"
                         aria-hidden="true"
                       />
-                      <span className="truncate">{unclearNote}</span>
+                      <span className="min-w-0 flex-1 whitespace-normal break-words">
+                        {unclearNote}
+                      </span>
                     </span>
                   )}
                 </label>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 93,
+  "moduleCount": 94,
   "modules": [
     {
       "filePath": "api/analyze.ts",
@@ -115,11 +115,11 @@
       ]
     },
     {
-      "filePath": "src/components/BriefTab.tsx",
+      "filePath": "src/components/BriefSummaryPanel.tsx",
       "role": "ui-component",
-      "lines": 217,
+      "lines": 117,
       "exports": [
-        "BriefTab"
+        "BriefSummaryPanel"
       ],
       "internalImports": [
         "src/components/CopyButton.tsx",
@@ -128,8 +128,26 @@
         "src/engine/generators.ts",
         "src/engine/types.ts",
         "src/hooks/useSummary.ts",
+        "src/lib/exportBriefPdf.ts"
+      ],
+      "externalImports": [
+        "lucide-react",
+        "react"
+      ],
+      "importedBy": [
+        "src/components/ResultsView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/BriefTab.tsx",
+      "role": "ui-component",
+      "lines": 208,
+      "exports": [
+        "BriefTab"
+      ],
+      "internalImports": [
+        "src/engine/types.ts",
         "src/lib/briefNotes.ts",
-        "src/lib/exportBriefPdf.ts",
         "src/lib/utils.ts"
       ],
       "externalImports": [
@@ -217,7 +235,7 @@
         "lucide-react"
       ],
       "importedBy": [
-        "src/components/BriefTab.tsx",
+        "src/components/BriefSummaryPanel.tsx",
         "src/components/ChecklistTab.tsx",
         "src/components/QuestionsTab.tsx"
       ]
@@ -482,7 +500,7 @@
     {
       "filePath": "src/components/ProjectSummaryCard.tsx",
       "role": "ui-component",
-      "lines": 114,
+      "lines": 116,
       "exports": [
         "ProjectSummaryCard"
       ],
@@ -493,7 +511,7 @@
         "lucide-react"
       ],
       "importedBy": [
-        "src/components/BriefTab.tsx"
+        "src/components/BriefSummaryPanel.tsx"
       ]
     },
     {
@@ -516,7 +534,7 @@
       ],
       "importedBy": [
         "src/App.tsx",
-        "src/components/BriefTab.tsx",
+        "src/components/BriefSummaryPanel.tsx",
         "src/components/ResultsView.tsx",
         "src/lib/exportBriefPdf.ts"
       ]
@@ -540,7 +558,7 @@
     {
       "filePath": "src/components/ResultsView.tsx",
       "role": "ui-component",
-      "lines": 257,
+      "lines": 368,
       "exports": [
         "ResultTabId",
         "ResultsView"
@@ -548,6 +566,7 @@
       "internalImports": [
         "src/components/BackToTopButton.tsx",
         "src/components/BrandLogo.tsx",
+        "src/components/BriefSummaryPanel.tsx",
         "src/components/BriefTab.tsx",
         "src/components/ChecklistTab.tsx",
         "src/components/FindingsTab.tsx",
@@ -556,9 +575,11 @@
         "src/components/QuestionsTab.tsx",
         "src/components/ui/animated-tabs.tsx",
         "src/engine/types.ts",
-        "src/hooks/useSummary.ts"
+        "src/hooks/useSummary.ts",
+        "src/lib/useReducedMotion.ts"
       ],
       "externalImports": [
+        "motion/react",
         "react"
       ],
       "importedBy": [
@@ -1371,7 +1392,7 @@
       ],
       "externalImports": [],
       "importedBy": [
-        "src/components/BriefTab.tsx",
+        "src/components/BriefSummaryPanel.tsx",
         "src/components/ChecklistTab.tsx",
         "src/engine/__tests__/aiAdapter.test.ts",
         "src/engine/__tests__/numbers.test.ts",
@@ -1731,6 +1752,7 @@
       "externalImports": [],
       "importedBy": [
         "api/analyze.ts",
+        "src/components/BriefSummaryPanel.tsx",
         "src/components/BriefTab.tsx",
         "src/components/CheckThisCard.tsx",
         "src/components/ChecklistTab.tsx",
@@ -1856,7 +1878,7 @@
       ],
       "importedBy": [
         "src/App.tsx",
-        "src/components/BriefTab.tsx",
+        "src/components/BriefSummaryPanel.tsx",
         "src/components/ProjectSummaryCard.tsx",
         "src/components/ResultsView.tsx",
         "src/hooks/__tests__/useSummary.test.ts"
@@ -1913,7 +1935,7 @@
     {
       "filePath": "src/lib/exportBriefPdf.ts",
       "role": "lib",
-      "lines": 741,
+      "lines": 743,
       "exports": [
         "ExportBriefPdfInput",
         "PdfConfirmedItem",
@@ -1936,7 +1958,7 @@
       ],
       "externalImports": [],
       "importedBy": [
-        "src/components/BriefTab.tsx",
+        "src/components/BriefSummaryPanel.tsx",
         "src/lib/__tests__/exportBriefPdf.test.ts"
       ]
     },
@@ -1986,6 +2008,7 @@
         "src/components/InputView.tsx",
         "src/components/OriginalPanel.tsx",
         "src/components/QuestionsTab.tsx",
+        "src/components/ResultsView.tsx",
         "src/components/landing/LandingFooter.tsx",
         "src/components/landing/Reveal.tsx",
         "src/components/ui/animated-tabs.tsx",

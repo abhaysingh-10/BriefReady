@@ -6,6 +6,7 @@ type ProjectSummaryCardProps = {
   summaryStatus: SummaryStatus;
   summaryOrigin: SummaryOrigin;
   hasPendingBriefChanges: boolean;
+  rows?: number;
   onChange: (nextText: string) => void;
   onRegenerate: () => void;
 };
@@ -31,6 +32,7 @@ export function ProjectSummaryCard({
   summaryStatus,
   summaryOrigin,
   hasPendingBriefChanges,
+  rows = 3,
   onChange,
   onRegenerate,
 }: ProjectSummaryCardProps) {
@@ -96,11 +98,11 @@ export function ProjectSummaryCard({
       <textarea
         id="project-summary-textarea"
         aria-describedby={caption ? "project-summary-caption" : undefined}
-        rows={3}
+        rows={rows}
         value={summaryText}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Project summary will appear here…"
-        className="mt-2.5 w-full resize-y rounded-lg border border-[#DDAEAD]/70 bg-[#F7EEE5]/35 px-3 py-2 text-sm leading-relaxed text-[#221216] transition-colors hover:border-[#A65F70] focus:border-[#713B4B] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20"
+        className="mt-2.5 w-full resize-y rounded-lg border border-[#DDAEAD]/70 bg-[#F7EEE5]/35 px-3 py-2 text-sm leading-relaxed text-[#221216] transition-colors hover:border-[#A65F70] focus:border-[#713B4B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#713B4B]/20"
       />
 
       {summaryOrigin === "manual" && hasPendingBriefChanges && (

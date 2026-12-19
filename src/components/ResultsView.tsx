@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { BackToTopButton } from "@/components/BackToTopButton";
 import { BrandLogo } from "@/components/BrandLogo";
 import { AnimatedTabs, type TabItem } from "@/components/ui/animated-tabs";
@@ -9,6 +10,8 @@ import type {
   ChecklistItem,
 } from "@/engine/types";
 import type { SummaryOrigin, SummaryStatus } from "@/hooks/useSummary";
+import { useReducedMotion } from "@/lib/useReducedMotion";
+import { BriefSummaryPanel } from "./BriefSummaryPanel";
 import { BriefTab } from "./BriefTab";
 import { ChecklistTab } from "./ChecklistTab";
 import { FindingsTab, type FindingSelection } from "./FindingsTab";
@@ -72,6 +75,8 @@ export function ResultsView({
   const [focusedQuestionFindingId, setFocusedQuestionFindingId] = useState<string | null>(null);
   const [questionScrollTrigger, setQuestionScrollTrigger] = useState(0);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
+  const reducedMotion = useReducedMotion();
+  const isBriefTab = activeTab === "brief";
 
   useEffect(() => {
     if (analysis.guard.dropped.length > 0) {
@@ -130,7 +135,7 @@ export function ResultsView({
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-[#221216] overflow-x-clip">
       <header className="sticky top-0 z-30 border-b border-[#DDAEAD]/60 bg-[#FFFFFF]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[88rem] flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={onEditRequest}
@@ -171,21 +176,86 @@ export function ResultsView({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 space-y-6">
+      <main className="mx-auto w-full max-w-[88rem] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 space-y-6">
         {analysis.languageNotice && <LanguageNotice />}
 
-        <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-          <div className="lg:col-span-5 min-w-0">
-            <OriginalPanel
-              text={text}
-              findings={analysis.findings}
-              selection={selection}
-              scrollTrigger={originalScrollTrigger}
-              onSelectFinding={handleSelectFromOriginal}
-            />
+        <div
+          className={`grid gap-6 lg:items-start ${
+            isBriefTab
+              ? "lg:grid-cols-[minmax(0,4.5fr)_minmax(0,7.5fr)]"
+              : "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+          } ${
+            reducedMotion
+              ? ""
+              : "lg:transition-[grid-template-columns] lg:duration-700 lg:ease-[cubic-bezier(0.22,1,0.36,1)]"
+          }`}
+        >
+          <div className="min-w-0 relative lg:sticky lg:top-[5.25rem]">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {isBriefTab ? (
+                <motion.div
+                  key="brief-summary-panel"
+                  initial={reducedMotion ? false : { opacity: 0, x: 44, scale: 0.94 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={
+                    reducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, x: 36, scale: 0.94 }
+                  }
+                  transition={
+                    reducedMotion
+                      ? { duration: 0 }
+                      : { duration: 0.72, ease: [0.22, 1, 0.36, 1] }
+                  }
+                  style={{ transformOrigin: "left top" }}
+                  className="w-full"
+                >
+                  <BriefSummaryPanel
+                    fields={briefFields}
+                    findings={analysis.findings}
+                    editedKeys={editedBriefKeys}
+                    guard={analysis.guard}
+                    checklistItems={checklistItems}
+                    questions={questions}
+                    summaryText={summaryText}
+                    summaryStatus={summaryStatus}
+                    summaryOrigin={summaryOrigin}
+                    hasPendingBriefChanges={hasPendingBriefChanges}
+                    onUpdateSummaryText={onUpdateSummaryText}
+                    onRegenerateSummary={onRegenerateSummary}
+                  />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="original-message-panel"
+                  initial={reducedMotion ? false : { opacity: 0, x: -40, scale: 0.92 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={
+                    reducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, x: -52, scale: 0.88 }
+                  }
+                  transition={
+                    reducedMotion
+                      ? { duration: 0 }
+                      : { duration: 0.64, ease: [0.4, 0, 0.2, 1] }
+                  }
+                  style={{ transformOrigin: "left center" }}
+                  className="w-full"
+                >
+                  <OriginalPanel
+                    text={text}
+                    findings={analysis.findings}
+                    selection={selection}
+                    scrollTrigger={originalScrollTrigger}
+                    onSelectFinding={handleSelectFromOriginal}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
-          <section className="lg:col-span-7 space-y-5 min-w-0">
+          <section className="space-y-5 min-w-0">
             <AnimatedTabs
               tabs={tabs}
               activeTab={activeTab}
@@ -197,55 +267,96 @@ export function ResultsView({
               id={`tabpanel-${activeTab}`}
               aria-labelledby={`tab-${activeTab}`}
             >
-              {activeTab === "findings" && (
-                <FindingsTab
-                  findings={analysis.findings}
-                  noDetailsFound={analysis.noDetailsFound}
-                  selection={selection}
-                  scrollTrigger={cardScrollTrigger}
-                  onSelectFinding={handleSelectFromFindings}
-                  onJumpToQuestion={handleJumpToQuestion}
-                />
-              )}
+              <AnimatePresence mode="wait" initial={false}>
+                {activeTab === "findings" && (
+                  <motion.div
+                    key="findings"
+                    initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.4, ease: "easeOut" }
+                    }
+                  >
+                    <FindingsTab
+                      findings={analysis.findings}
+                      noDetailsFound={analysis.noDetailsFound}
+                      selection={selection}
+                      scrollTrigger={cardScrollTrigger}
+                      onSelectFinding={handleSelectFromFindings}
+                      onJumpToQuestion={handleJumpToQuestion}
+                    />
+                  </motion.div>
+                )}
 
-              {activeTab === "brief" && (
-                <BriefTab
-                  fields={briefFields}
-                  findings={analysis.findings}
-                  editedKeys={editedBriefKeys}
-                  guard={analysis.guard}
-                  checklistItems={checklistItems}
-                  questions={questions}
-                  summaryText={summaryText}
-                  summaryStatus={summaryStatus}
-                  summaryOrigin={summaryOrigin}
-                  hasPendingBriefChanges={hasPendingBriefChanges}
-                  onUpdateSummaryText={onUpdateSummaryText}
-                  onRegenerateSummary={onRegenerateSummary}
-                  onUpdateField={onUpdateBriefField}
-                />
-              )}
+                {activeTab === "brief" && (
+                  <motion.div
+                    key="brief"
+                    initial={reducedMotion ? false : { opacity: 0, y: 36 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.72, delay: 0.08, ease: [0.22, 1, 0.36, 1] }
+                    }
+                  >
+                    <BriefTab
+                      fields={briefFields}
+                      findings={analysis.findings}
+                      editedKeys={editedBriefKeys}
+                      onUpdateField={onUpdateBriefField}
+                    />
+                  </motion.div>
+                )}
 
-              {activeTab === "checklist" && (
-                <ChecklistTab
-                  items={checklistItems}
-                  onToggleItem={onToggleChecklistItem}
-                  onUpdateItemText={onUpdateChecklistItemText}
-                  onAddItem={onAddChecklistItem}
-                  onDeleteItem={onDeleteChecklistItem}
-                />
-              )}
+                {activeTab === "checklist" && (
+                  <motion.div
+                    key="checklist"
+                    initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.4, ease: "easeOut" }
+                    }
+                  >
+                    <ChecklistTab
+                      items={checklistItems}
+                      onToggleItem={onToggleChecklistItem}
+                      onUpdateItemText={onUpdateChecklistItemText}
+                      onAddItem={onAddChecklistItem}
+                      onDeleteItem={onDeleteChecklistItem}
+                    />
+                  </motion.div>
+                )}
 
-              {activeTab === "questions" && (
-                <QuestionsTab
-                  questions={questions}
-                  findings={analysis.findings}
-                  focusedFindingId={focusedQuestionFindingId}
-                  focusTrigger={questionScrollTrigger}
-                  onUpdateText={onUpdateQuestionText}
-                  onRemoveQuestion={onRemoveQuestion}
-                />
-              )}
+                {activeTab === "questions" && (
+                  <motion.div
+                    key="questions"
+                    initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.4, ease: "easeOut" }
+                    }
+                  >
+                    <QuestionsTab
+                      questions={questions}
+                      findings={analysis.findings}
+                      focusedFindingId={focusedQuestionFindingId}
+                      focusTrigger={questionScrollTrigger}
+                      onUpdateText={onUpdateQuestionText}
+                      onRemoveQuestion={onRemoveQuestion}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </section>
         </div>
