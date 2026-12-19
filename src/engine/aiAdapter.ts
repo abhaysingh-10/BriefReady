@@ -423,7 +423,6 @@ export function buildAnalyzeResultFromAi(
   const validated = validateRawAiResponse(raw);
   const detClassification = classifyText(text);
   const rulePresentFindings = detClassification.findings;
-  const { domain, irrelevantCategories: detectedIrrelevantCategories } = detClassification;
 
   const clauses = segmentClauses(text);
 const MUTUALLY_EXCLUSIVE_CATEGORIES = new Set<Category>([
@@ -894,8 +893,6 @@ const MUTUALLY_EXCLUSIVE_CATEGORIES = new Set<Category>([
     summary,
     unmatchedClauses: guardResult.validUnmatchedClauses ?? [],
     mode: "ai",
-    domain,
-    irrelevantCategories: detectedIrrelevantCategories,
     ...(languageNotice ? { languageNotice: true } : {}),
     meta: {
       mode: "ai",

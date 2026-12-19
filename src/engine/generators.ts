@@ -103,6 +103,45 @@ function joinQuotesForClient(quotes: string[]): string {
   return `"${unique[0]}", "${unique[1]}", and "${unique[2]}"`;
 }
 
+const ADDITIONAL_CONFLICT_NOTE_RE = /^Additional conflicting figure stated/i;
+
+function stripClientWroteWrapper(hint: string): string {
+  const match = /^Client wrote\s+"([\s\S]+)"$/i.exec(hint.trim());
+  return match ? match[1].trim() : hint.trim();
+}
+
+/**
+ * Formats a contradiction finding into a concise, direct note
+ * (e.g. "3 different deadline dates: 5 jan, 6 jan, 8 jan" or "Conflicting: no login vs. log in").
+ */
+export function formatDirectConflictNote(c: ConflictFinding): string {
+  const valueMatch =
+    /^The client gave (two|\d+) different ([^.(]+?)(?:\s*\(also ([^)]+)\))?\.?$/i.exec(
+      c.reason.trim()
+    );
+  if (valueMatch) {
+    const count =
+      valueMatch[1].toLowerCase() === "two" ? "2" : valueMatch[1];
+    const topic = valueMatch[2].trim();
+    const alsoValues: string[] = [];
+    if (valueMatch[3]) {
+      const quotedRe = /"([^"]+)"/g;
+      let m: RegExpExecArray | null;
+      while ((m = quotedRe.exec(valueMatch[3])) !== null) {
+        alsoValues.push(m[1]);
+      }
+    }
+    const allValues = deduplicateStrings([
+      c.quotes[0].text,
+      c.quotes[1].text,
+      ...alsoValues,
+    ]);
+    return `${count} different ${topic}: ${allValues.join(", ")}`;
+  }
+
+  return `Conflicting: ${c.quotes[0].text} vs. ${c.quotes[1].text}`;
+}
+
 /**
  * Builds the 12-field draft brief strictly from Confirmed findings.
  * Any field without Confirmed findings defaults to the exact string "To be confirmed".
@@ -117,11 +156,11 @@ export function buildBrief(findings: Finding[]): BriefField[] {
       const list = conflictsByCategory.get(f.category) ?? [];
       list.push(f);
       conflictsByCategory.set(f.category, list);
-    } else if (f.label === "confirmed") {
+    } else if (isPresentFinding(f) && f.label === "confirmed") {
       const list = confirmedByCategory.get(f.category) ?? [];
       list.push(f);
       confirmedByCategory.set(f.category, list);
-    } else if (f.label === "unclear" && isPresentFinding(f)) {
+    } else if (isPresentFinding(f) && f.label === "unclear") {
       const list = unclearByCategory.get(f.category) ?? [];
       list.push(f);
       unclearByCategory.set(f.category, list);
@@ -130,18 +169,19 @@ export function buildBrief(findings: Finding[]): BriefField[] {
 
   return BRIEF_FIELD_DEFINITIONS.map(({ key, label }) => {
     const conflicts = conflictsByCategory.get(key) ?? [];
-    if (conflicts.length > 0) {
-      const c = conflicts[0];
-      return {
-        key,
-        label,
-        value: "To be confirmed",
-        isConfirmed: false,
-        conflictNote: `Client gave conflicting details: "${c.quotes[0].text}" and "${c.quotes[1].text}"`,
-      };
-    }
+    const conflictNote =
+      conflicts.length > 0
+        ? deduplicateStrings(conflicts.map(formatDirectConflictNote)).join("; ")
+        : undefined;
 
-    const confirmedItems = confirmedByCategory.get(key) ?? [];
+    const confirmedItems = (confirmedByCategory.get(key) ?? []).filter(
+      (item) =>
+        !conflicts.some((c) =>
+          c.quotes.some(
+            (q) => item.start < q.span.end && q.span.start < item.end
+          )
+        )
+    );
     if (confirmedItems.length > 0) {
       const value =
         key === "budget"
@@ -153,6 +193,17 @@ export function buildBrief(findings: Finding[]): BriefField[] {
         label,
         value,
         isConfirmed: true,
+        ...(conflictNote ? { conflictNote } : {}),
+      };
+    }
+
+    if (conflictNote) {
+      return {
+        key,
+        label,
+        value: "To be confirmed",
+        isConfirmed: false,
+        conflictNote,
       };
     }
 
@@ -230,8 +281,7 @@ export function buildChecklist(findings: Finding[]): ChecklistItem[] {
   for (const f of findings) {
     if (
       f.label === "confirmed" &&
-      confirmedCategoriesForChecklist.has(f.category) &&
-      !conflictCats.has(f.category)
+      confirmedCategoriesForChecklist.has(f.category)
     ) {
       const text = (f.value ?? f.quote).trim();
       const dedupeKey = `${f.category}:${text.toLowerCase()}`;
@@ -318,20 +368,21 @@ function collectUnresolvedDetailsForCategory(
   if (!isBriefEdited) {
     if (field.conflictNote) details.push(field.conflictNote);
     for (const hint of field.unclearHints ?? []) {
-      details.push(hint);
+      details.push(`Unclear: ${stripClientWroteWrapper(hint)}`);
     }
     for (const f of findings) {
       if (f.category !== field.key) continue;
       if (isContradictionFinding(f)) {
         if (!field.conflictNote) {
-          details.push(
-            `Client gave conflicting details: "${f.quotes[0].text}" and "${f.quotes[1].text}"`
-          );
+          details.push(formatDirectConflictNote(f));
         }
       } else if (f.label === "check") {
         details.push(f.reason);
       } else if (isPresentFinding(f) && f.label === "unclear") {
-        details.push(`Client wrote "${f.quote}"`);
+        if (field.conflictNote && ADDITIONAL_CONFLICT_NOTE_RE.test(f.note)) {
+          continue;
+        }
+        details.push(`Unclear: ${f.quote}`);
       }
     }
   } else if (!isBriefPlaceholder(field.value)) {

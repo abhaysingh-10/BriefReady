@@ -15,7 +15,7 @@ const PREFERRED_FALLBACK_MODELS = [
 ];
 const NON_CHAT_MODEL_RE =
   /(?:whisper|orpheus|tts|stt|guard|safeguard|prompt-guard|playai|distil-whisper|allam)/i;
-const MAX_INPUT_CHARS = 5000;
+const MAX_INPUT_CHARS = 15000;
 const MIN_INPUT_CHARS = 15;
 const MAX_BODY_BYTES = 32 * 1024;
 const UPSTREAM_TIMEOUT_MS = 12_000;

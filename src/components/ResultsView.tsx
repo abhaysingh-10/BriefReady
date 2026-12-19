@@ -218,6 +218,9 @@ export function ResultsView({
                   fields={briefFields}
                   findings={analysis.findings}
                   editedKeys={editedBriefKeys}
+                  guard={analysis.guard}
+                  checklistItems={checklistItems}
+                  questions={questions}
                   summaryText={summaryText}
                   summaryStatus={summaryStatus}
                   summaryOrigin={summaryOrigin}

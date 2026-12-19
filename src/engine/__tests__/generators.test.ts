@@ -12,6 +12,7 @@ import {
   updateBriefFieldValue,
 } from "../index";
 import type { BriefFieldKey } from "../types";
+import { getFieldUnclearNote } from "@/lib/briefNotes";
 import { SAMPLE_REQUESTS } from "../samples";
 
 describe("Generators: Brief, Checklist, and Questions", () => {
@@ -131,12 +132,10 @@ describe("Generators: Brief, Checklist, and Questions", () => {
 
     expect(scopeField?.isConfirmed).toBe(false);
     expect(scopeField?.value).toBe("To be confirmed");
-    expect(scopeField?.conflictNote).toContain('"5 page"');
-    expect(scopeField?.conflictNote).toContain('"12 pages"');
+    expect(scopeField?.conflictNote).toBe("2 different page counts: 5 page, 12 pages");
 
     const copiedBrief = formatBriefForCopy(brief);
-    expect(copiedBrief).toContain("Size and scope: To be confirmed");
-    expect(copiedBrief).toContain("Client gave conflicting details");
+    expect(copiedBrief).toContain("Size and scope: To be confirmed (2 different page counts: 5 page, 12 pages)");
 
     const checklist = buildChecklist(res.findings);
     expect(
@@ -255,5 +254,87 @@ describe("Generators: Brief, Checklist, and Questions", () => {
       checked: false,
       isConfirmed: false,
     });
+  });
+
+  it("preserves non-conflicting Confirmed items in Brief and dynamic checklist when another item in the same category conflicts", () => {
+    const res = analyze(
+      "I need a 5 page website with a contact form, no login. Actually make it 12 pages, and users must be able to log in. Budget is ₹45,000, deadline 2027-01-20."
+    );
+    const brief = buildBrief(res.findings);
+
+    const deliverableField = brief.find((f) => f.key === "deliverable");
+    const scopeField = brief.find((f) => f.key === "scope");
+    const featureField = brief.find((f) => f.key === "feature");
+    const budgetField = brief.find((f) => f.key === "budget");
+    const deadlineField = brief.find((f) => f.key === "deadline");
+
+    expect(deliverableField).toMatchObject({ isConfirmed: true, value: "Website" });
+    expect(scopeField?.isConfirmed).toBe(false);
+    expect(scopeField?.value).toBe("To be confirmed");
+    expect(featureField?.isConfirmed).toBe(true);
+    expect(featureField?.value).toBe("Contact form");
+    expect(featureField?.conflictNote).toBe("Conflicting: no login vs. log in");
+    expect(budgetField).toMatchObject({ isConfirmed: true, value: "₹45,000" });
+    expect(deadlineField).toMatchObject({ isConfirmed: true, value: "2027-01-20" });
+
+    const copied = formatBriefForCopy(brief);
+    expect(copied).toContain(
+      "Features: Contact form (Conflicting: no login vs. log in)"
+    );
+
+    const checklist = buildDynamicChecklist(brief, { findings: res.findings });
+    expect(
+      checklist.some(
+        (i) => i.id === "brief-feature" && i.isConfirmed && i.text === "Features --> Contact form"
+      )
+    ).toBe(true);
+    expect(
+      checklist.some(
+        (i) =>
+          i.id.startsWith("brief-feature-unclear-") &&
+          !i.isConfirmed &&
+          i.text.includes("Conflicting: no login vs. log in")
+      )
+    ).toBe(true);
+  });
+
+  it("formats 3-way conflicts directly without story prefixes and never leaks unclear items into confirmed Brief values", () => {
+    const res = analyze(
+      "We need a modern website with about 5 pages. Deadline is 5 jan, wait make it 6 jan, actually 8 jan. Budget around ₹25,000."
+    );
+    const brief = buildBrief(res.findings);
+
+    const deadlineField = brief.find((f) => f.key === "deadline")!;
+    const scopeField = brief.find((f) => f.key === "scope")!;
+    const budgetField = brief.find((f) => f.key === "budget")!;
+    const designField = brief.find((f) => f.key === "design")!;
+
+    // Unclear / conflicting fields never become confirmed
+    expect(deadlineField.isConfirmed).toBe(false);
+    expect(deadlineField.value).toBe("To be confirmed");
+    expect(deadlineField.conflictNote).toBe(
+      "3 different deadline dates: 5 jan, 6 jan, 8 jan"
+    );
+    expect(getFieldUnclearNote(deadlineField, res.findings, false)).toBe(
+      "3 different deadline dates: 5 jan, 6 jan, 8 jan"
+    );
+
+    expect(scopeField.isConfirmed).toBe(false);
+    expect(scopeField.value).toBe("To be confirmed");
+    expect(getFieldUnclearNote(scopeField, res.findings, false)).toBe(
+      "Unclear: about 5 pages"
+    );
+
+    expect(budgetField.isConfirmed).toBe(false);
+    expect(budgetField.value).toBe("To be confirmed");
+    expect(getFieldUnclearNote(budgetField, res.findings, false)).toBe(
+      "Unclear: around ₹25,000"
+    );
+
+    expect(designField.isConfirmed).toBe(false);
+    expect(designField.value).toBe("To be confirmed");
+    expect(getFieldUnclearNote(designField, res.findings, false)).toBe(
+      "Unclear: modern"
+    );
   });
 });

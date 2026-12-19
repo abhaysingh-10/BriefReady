@@ -1,6 +1,21 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type FormEvent,
+} from "react";
+import { FileText, FileUp, Loader2, X } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
+import {
+  ACCEPTED_FILE_EXTENSIONS,
+  extractTextFromFile,
+  formatExtractionMethodBadge,
+  type ExtractionMethod,
+  type FileExtractionProgress,
+} from "@/lib/extractFileText";
 import {
   COUNTER_WARN_RATIO,
   MAX_INPUT_CHARS,
@@ -70,13 +85,33 @@ export function InputView({
   onDismissAnalysisError,
 }: InputViewProps) {
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [isExtractingFile, setIsExtractingFile] = useState(false);
+  const [extractionProgress, setExtractionProgress] =
+    useState<FileExtractionProgress | null>(null);
+  const [attachedFileMeta, setAttachedFileMeta] = useState<{
+    fileName: string;
+    method: ExtractionMethod;
+    pageCount?: number;
+    ocrPageCount?: number;
+  } | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
   const reviewButtonRef = useRef<HTMLButtonElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const extractionAbortRef = useRef<AbortController | null>(null);
   const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    return () => {
+      extractionAbortRef.current?.abort();
+    };
+  }, []);
 
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     const raw = e.target.value;
     setValidationError(null);
+    setFileError(null);
     setConfirmOverwrite(false);
 
     if (raw.length > MAX_INPUT_CHARS) {
@@ -88,8 +123,118 @@ export function InputView({
     }
   };
 
-  const applyPreset = (presetText: string) => {
+  const handleFileProcess = async (file: File) => {
+    extractionAbortRef.current?.abort();
+    const controller = new AbortController();
+    extractionAbortRef.current = controller;
+
     setValidationError(null);
+    setFileError(null);
+    setConfirmOverwrite(false);
+    onDismissAnalysisError?.();
+    setIsExtractingFile(true);
+    setExtractionProgress({
+      stage: "reading-text",
+      message: `Preparing ${file.name}…`,
+    });
+
+    try {
+      const result = await extractTextFromFile(file, {
+        signal: controller.signal,
+        onProgress: (progress) => {
+          if (!controller.signal.aborted) {
+            setExtractionProgress(progress);
+          }
+        },
+      });
+
+      if (controller.signal.aborted) return;
+
+      if (result.text.length > MAX_INPUT_CHARS) {
+        onTextChange(result.text.slice(0, MAX_INPUT_CHARS));
+        onTruncatedChange(true);
+      } else {
+        onTextChange(result.text);
+        onTruncatedChange(false);
+      }
+
+      setAttachedFileMeta({
+        fileName: result.fileName,
+        method: result.method,
+        pageCount: result.pageCount,
+        ocrPageCount: result.ocrPageCount,
+      });
+
+      window.setTimeout(() => reviewButtonRef.current?.focus(), 0);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      setFileError(
+        err instanceof Error
+          ? err.message
+          : `Could not extract text from "${file.name}". Please try another file or paste the text directly.`
+      );
+    } finally {
+      if (extractionAbortRef.current === controller) {
+        extractionAbortRef.current = null;
+        setIsExtractingFile(false);
+        setExtractionProgress(null);
+      }
+    }
+  };
+
+  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) {
+      void handleFileProcess(file);
+    }
+  };
+
+  const handleCancelExtraction = () => {
+    extractionAbortRef.current?.abort();
+    extractionAbortRef.current = null;
+    setIsExtractingFile(false);
+    setExtractionProgress(null);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isAnalyzing && !isExtractingFile) {
+      setIsDraggingFile(true);
+    }
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const nextTarget = e.relatedTarget as Node | null;
+    if (!nextTarget || !e.currentTarget.contains(nextTarget)) {
+      setIsDraggingFile(false);
+    }
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingFile(false);
+    if (isAnalyzing || isExtractingFile) return;
+
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void handleFileProcess(file);
+    }
+  };
+
+  const applyPreset = (presetText: string) => {
+    extractionAbortRef.current?.abort();
+    setIsExtractingFile(false);
+    setExtractionProgress(null);
+    setAttachedFileMeta(null);
+    setValidationError(null);
+    setFileError(null);
     setConfirmOverwrite(false);
     onDismissAnalysisError?.();
     onTruncatedChange(false);
@@ -100,10 +245,11 @@ export function InputView({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (isExtractingFile) return;
     const trimmedLen = text.trim().length;
     if (trimmedLen < MIN_INPUT_CHARS) {
       setValidationError(
-        `Please paste a longer client request (at least ${MIN_INPUT_CHARS} characters) so there is enough context to review.`
+        `Please paste or upload a longer client request (at least ${MIN_INPUT_CHARS} characters) so there is enough context to review.`
       );
       return;
     }
@@ -177,7 +323,7 @@ export function InputView({
             </h1>
 
             <TextGenerateEffect
-              words="Paste raw WhatsApp, email, or Slack messages. BriefReady isolates what the client explicitly confirmed, highlights vague wording, lists missing scope decisions, and drafts clear follow-up questions."
+              words="Paste raw WhatsApp, email, or Slack messages — or upload a PDF, Word (.docx), text file, or screenshot. BriefReady isolates what the client explicitly confirmed, highlights vague wording, lists missing scope decisions, and drafts clear follow-up questions."
               className="max-w-3xl text-sm sm:text-base leading-relaxed text-[#5A3E46] pt-1"
             />
           </div>
@@ -213,21 +359,113 @@ export function InputView({
                   </span>
                 </div>
 
-                <textarea
-                  id="client-request-input"
-                  value={text}
-                  onChange={handleChange}
-                  rows={8}
-                  placeholder="Paste an email, WhatsApp, or Slack message here..."
-                  className="w-full rounded-xl border border-[#DDAEAD] bg-[#F7EEE5]/35 px-4 py-3.5 text-sm leading-relaxed text-[#221216] placeholder:text-[#8E7078] focus:border-[#713B4B] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20 transition-colors"
-                />
+                <div
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className={`rounded-xl border transition-colors ${
+                    isDraggingFile
+                      ? "border-[#713B4B] bg-[#F7EEE5]/60 ring-2 ring-[#713B4B]/20"
+                      : "border-[#DDAEAD] bg-[#F7EEE5]/35 focus-within:border-[#713B4B] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#713B4B]/20"
+                  }`}
+                >
+                  <textarea
+                    id="client-request-input"
+                    value={text}
+                    onChange={handleChange}
+                    disabled={isExtractingFile}
+                    rows={7}
+                    placeholder="Paste an email, WhatsApp, or Slack message here — or drop a PDF, .docx, .txt, or screenshot below..."
+                    className="w-full resize-y bg-transparent px-4 pt-3.5 pb-2 text-sm leading-relaxed text-[#221216] placeholder:text-[#8E7078] focus:outline-none disabled:opacity-60"
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DDAEAD]/60 bg-white/75 px-3 py-2 rounded-b-xl">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept={ACCEPTED_FILE_EXTENSIONS}
+                      onChange={handleFileInputChange}
+                      className="sr-only"
+                      aria-label="Upload PDF, Word (.docx), text file, or image for OCR"
+                    />
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isAnalyzing || isExtractingFile}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDAEAD] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] hover:border-[#713B4B] disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                      >
+                        <FileUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Add file (PDF, DOCX, TXT, Image)</span>
+                      </button>
+                      <span className="text-[11px] text-[#6E5159] hidden sm:inline">
+                        {isDraggingFile
+                          ? "Drop file to extract text"
+                          : "or drag & drop · OCR included"}
+                      </span>
+                    </div>
+
+                    {attachedFileMeta && !isExtractingFile && (
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-[#DDAEAD] bg-[#F7EEE5] px-2.5 py-0.5 text-[11px] font-medium text-[#221216] max-w-full">
+                        <FileText
+                          className="h-3 w-3 shrink-0 text-[#713B4B]"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate max-w-[150px]" title={attachedFileMeta.fileName}>
+                          {attachedFileMeta.fileName}
+                        </span>
+                        <span className="rounded bg-white/90 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-[#713B4B]">
+                          {formatExtractionMethodBadge(attachedFileMeta.method)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setAttachedFileMeta(null)}
+                          aria-label={`Dismiss ${attachedFileMeta.fileName} label`}
+                          className="rounded-full p-0.5 text-[#5A3E46] hover:text-[#221216] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {isExtractingFile && extractionProgress && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DDAEAD] bg-[#F7EEE5] px-4 py-2.5 text-xs font-medium text-[#713B4B]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+                      <span>{extractionProgress.message}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCancelExtraction}
+                      className="rounded-lg border border-[#DDAEAD] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5A3E46] hover:text-[#221216] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+
+                {fileError && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-[#B4232C]/60 bg-[#FDE8E8] px-4 py-2.5 text-xs font-medium text-[#B4232C]"
+                  >
+                    {fileError}
+                  </p>
+                )}
 
                 {wasTruncated && (
                   <p
                     role="status"
                     className="rounded-xl border border-[#E0BE90] bg-[#FBF0E1] px-4 py-2.5 text-xs font-medium text-[#6B4214]"
                   >
-                    Your pasted message exceeded {MAX_INPUT_CHARS.toLocaleString()} characters and was trimmed to fit the limit.
+                    Your input exceeded {MAX_INPUT_CHARS.toLocaleString()} characters and was trimmed to fit the limit.
                   </p>
                 )}
 
@@ -290,8 +528,8 @@ export function InputView({
                   <button
                     ref={reviewButtonRef}
                     type="submit"
-                    disabled={isAnalyzing}
-                    aria-busy={isAnalyzing}
+                    disabled={isAnalyzing || isExtractingFile}
+                    aria-busy={isAnalyzing || isExtractingFile}
                     className="w-full sm:w-auto rounded-lg bg-[#713B4B] hover:bg-[#5B2D3B] disabled:opacity-60 disabled:cursor-wait text-white px-7 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
                   >
                     {isAnalyzing ? "Reviewing…" : "Review"}
@@ -299,7 +537,7 @@ export function InputView({
 
                   <button
                     type="button"
-                    disabled={isAnalyzing}
+                    disabled={isAnalyzing || isExtractingFile}
                     onClick={() => applyPreset(EXAMPLE_REQUEST)}
                     className="w-full sm:w-auto rounded-lg border border-[#A65F70] bg-white hover:bg-[#F7EEE5] disabled:opacity-50 text-[#713B4B] px-5 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
                   >
@@ -309,11 +547,13 @@ export function InputView({
                   {text.length > 0 && (
                     <button
                       type="button"
-                      disabled={isAnalyzing}
+                      disabled={isAnalyzing || isExtractingFile}
                       onClick={() => {
                         onTextChange("");
                         onTruncatedChange(false);
+                        setAttachedFileMeta(null);
                         setValidationError(null);
+                        setFileError(null);
                         setConfirmOverwrite(false);
                       }}
                       className="self-start sm:self-auto sm:ml-auto text-xs font-semibold text-[#713B4B] hover:underline px-2 py-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
@@ -336,8 +576,9 @@ export function InputView({
                     <button
                       key={preset.title}
                       type="button"
+                      disabled={isAnalyzing || isExtractingFile}
                       onClick={() => applyPreset(preset.text)}
-                      className="w-full text-left rounded-xl border border-[#DDAEAD] bg-white/90 hover:bg-white hover:border-[#713B4B] px-3.5 py-2.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                      className="w-full text-left rounded-xl border border-[#DDAEAD] bg-white/90 hover:bg-white hover:border-[#713B4B] disabled:opacity-60 px-3.5 py-2.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
                     >
                       <p className="text-xs font-semibold text-[#221216]">
                         {preset.title}

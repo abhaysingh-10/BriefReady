@@ -313,8 +313,8 @@ export function buildStructuredBriefFields(
       };
     }
 
-    // If an unedited field explicitly carries a conflictNote, treat it as conflict
-    if (field.conflictNote && !isEdited) {
+    // If an unedited unresolved field carries a conflictNote, treat the whole field as conflict
+    if (field.conflictNote && !isEdited && !field.isConfirmed) {
       return {
         key: field.key,
         label: field.label,
@@ -346,6 +346,7 @@ export function buildStructuredBriefFields(
     const qualifications = deduplicateOrdered([
       ...analyzed.qualifications,
       ...extraQualifications,
+      ...(!isEdited && field.conflictNote ? [field.conflictNote] : []),
       ...(checkNote ? [checkNote] : []),
     ]);
 
@@ -359,7 +360,7 @@ export function buildStructuredBriefFields(
       isApproximate: analyzed.isApproximate,
       isConditional: analyzed.isConditional,
       qualifications,
-      ...(field.conflictNote && status === "conflict"
+      ...(field.conflictNote && (status === "conflict" || !isEdited)
         ? { conflictNote: field.conflictNote }
         : {}),
       ...(extraUnclear.length > 0
@@ -767,7 +768,9 @@ export function buildBriefFallbackSummary(
   }
 
   // 6. Conflicts & Checks (never pick a winner)
-  const conflictFields = structuredFields.filter((f) => f.status === "conflict");
+  const conflictFields = structuredFields.filter(
+    (f) => f.status === "conflict" || Boolean(f.conflictNote)
+  );
   if (conflictFields.length > 0) {
     const labels = formatNaturalList(
       conflictFields.map((f) => f.label.toLowerCase())

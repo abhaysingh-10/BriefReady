@@ -1,22 +1,28 @@
 import { useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, FileDown, Loader2 } from "lucide-react";
 import { formatBriefForCopy } from "@/engine/generators";
-import {
-  isContradictionFinding,
-  isPresentFinding,
-  type BriefField,
-  type BriefFieldKey,
-  type Finding,
+import type {
+  BriefField,
+  BriefFieldKey,
+  ChecklistItem,
+  Finding,
+  GuardResult,
 } from "@/engine/types";
 import type { SummaryOrigin, SummaryStatus } from "@/hooks/useSummary";
+import { getFieldUnclearNote } from "@/lib/briefNotes";
+import { exportBriefPdf } from "@/lib/exportBriefPdf";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "./CopyButton";
 import { ProjectSummaryCard } from "./ProjectSummaryCard";
+import type { EditableQuestion } from "./QuestionsTab";
 
 type BriefTabProps = {
   fields: BriefField[];
   findings?: Finding[];
   editedKeys?: ReadonlySet<BriefFieldKey>;
+  guard?: GuardResult;
+  checklistItems?: ChecklistItem[];
+  questions?: EditableQuestion[];
   summaryText: string;
   summaryStatus: SummaryStatus;
   summaryOrigin: SummaryOrigin;
@@ -26,57 +32,13 @@ type BriefTabProps = {
   onUpdateField: (key: BriefField["key"], nextValue: string) => void;
 };
 
-function getInBoxUnclearNote(
-  field: BriefField,
-  findings: Finding[],
-  isEdited: boolean
-): string | null {
-  if (isEdited) return null;
-
-  const notes: string[] = [];
-  const seen = new Set<string>();
-  const addNote = (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    const key = trimmed.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      notes.push(trimmed);
-    }
-  };
-
-  // Include conflict notes under the same unclear-in-box rule
-  if (field.conflictNote) {
-    addNote(field.conflictNote);
-  }
-  for (const hint of field.unclearHints ?? []) {
-    addNote(hint);
-  }
-
-  // Also surface all unclear / check findings from the paragraph for this category,
-  // including categories that also have Confirmed values (e.g. Features).
-  for (const f of findings) {
-    if (f.category !== field.key) continue;
-    if (isContradictionFinding(f)) {
-      if (!field.conflictNote) {
-        addNote(
-          `Client gave conflicting details: "${f.quotes[0].text}" and "${f.quotes[1].text}"`
-        );
-      }
-    } else if (f.label === "check") {
-      addNote(f.reason);
-    } else if (isPresentFinding(f) && f.label === "unclear") {
-      addNote(`Client wrote "${f.quote}"`);
-    }
-  }
-
-  return notes.length > 0 ? notes.join("; ") : null;
-}
-
 export function BriefTab({
   fields,
   findings = [],
   editedKeys,
+  guard,
+  checklistItems = [],
+  questions = [],
   summaryText,
   summaryStatus,
   summaryOrigin,
@@ -86,6 +48,29 @@ export function BriefTab({
   onUpdateField,
 }: BriefTabProps) {
   const [focusedKey, setFocusedKey] = useState<BriefFieldKey | null>(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
+  const handleExportPdf = async () => {
+    if (isExportingPdf) return;
+    setIsExportingPdf(true);
+    setPdfError(null);
+    try {
+      await exportBriefPdf({
+        fields,
+        findings,
+        editedKeys,
+        summaryText,
+        guard,
+        checklistItems,
+        questions,
+      });
+    } catch {
+      setPdfError("Could not export the PDF right now. Please try again.");
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -106,11 +91,36 @@ export function BriefTab({
           </span>{" "}
           until verified.
         </p>
-        <CopyButton
-          label="Copy brief"
-          getText={() => formatBriefForCopy(fields, summaryText)}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <CopyButton
+            label="Copy brief"
+            getText={() => formatBriefForCopy(fields, summaryText)}
+          />
+          <button
+            type="button"
+            disabled={isExportingPdf || fields.length === 0}
+            aria-busy={isExportingPdf}
+            onClick={() => void handleExportPdf()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#713B4B] px-3.5 py-2 text-xs font-semibold text-[#FAF8F6] hover:bg-[#5B2D3B] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+          >
+            {isExportingPdf ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+            ) : (
+              <FileDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>{isExportingPdf ? "Exporting…" : "Export as PDF"}</span>
+          </button>
+        </div>
       </div>
+
+      {pdfError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-[#B4232C]/60 bg-[#FDE8E8] px-4 py-2 text-xs font-medium text-[#B4232C]"
+        >
+          {pdfError}
+        </p>
+      )}
 
       <div className="divide-y divide-[#DDAEAD]/55 rounded-xl border border-[#DDAEAD] bg-white">
         {fields.map((field) => {
@@ -120,7 +130,7 @@ export function BriefTab({
           const inputValue = isPlaceholder ? "" : field.value;
           const isFocused = focusedKey === field.key;
           const isEdited = Boolean(editedKeys?.has(field.key));
-          const unclearNote = getInBoxUnclearNote(field, findings, isEdited);
+          const unclearNote = getFieldUnclearNote(field, findings, isEdited);
           const showYellowInBox = Boolean(unclearNote && !isFocused);
 
           return (
