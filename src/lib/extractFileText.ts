@@ -30,6 +30,7 @@ export type FileExtractionResult = {
 export type ExtractFileOptions = {
   signal?: AbortSignal;
   onProgress?: (progress: FileExtractionProgress) => void;
+  expectedKind?: SupportedFileKind;
 };
 
 export const ACCEPTED_FILE_EXTENSIONS =
@@ -433,6 +434,18 @@ export async function extractTextFromFile(
   }
 
   const kind = detectFileKind(file);
+
+  if (options.expectedKind && kind !== options.expectedKind) {
+    const expectedLabel: Record<SupportedFileKind, string> = {
+      pdf: "PDF (.pdf)",
+      docx: "Word (.docx)",
+      text: "text (.txt, .md, .csv, .log)",
+      image: "image (.png, .jpg, .jpeg, .webp, .bmp)",
+    };
+    throw new Error(
+      `"${file.name}" does not match the selected format. Please choose a ${expectedLabel[options.expectedKind]} file.`
+    );
+  }
 
   switch (kind) {
     case "text":

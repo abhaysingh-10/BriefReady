@@ -74,6 +74,14 @@ export function BriefTab({
 
   return (
     <div className="space-y-4">
+      <p className="text-xs text-[#5A3E46]">
+        Built only from Confirmed statements. Unresolved fields stay{" "}
+        <span className="font-mono font-medium text-[#713B4B] bg-[#F7EEE5] border border-[#DDAEAD] px-1.5 py-0.5 rounded">
+          To be confirmed
+        </span>{" "}
+        until verified.
+      </p>
+
       <ProjectSummaryCard
         summaryText={summaryText}
         summaryStatus={summaryStatus}
@@ -83,34 +91,25 @@ export function BriefTab({
         onRegenerate={onRegenerateSummary}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-[#5A3E46]">
-          Built only from Confirmed statements. Unresolved fields stay{" "}
-          <span className="font-mono font-medium text-[#713B4B] bg-[#F7EEE5] border border-[#DDAEAD] px-1.5 py-0.5 rounded">
-            To be confirmed
-          </span>{" "}
-          until verified.
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <CopyButton
-            label="Copy brief"
-            getText={() => formatBriefForCopy(fields, summaryText)}
-          />
-          <button
-            type="button"
-            disabled={isExportingPdf || fields.length === 0}
-            aria-busy={isExportingPdf}
-            onClick={() => void handleExportPdf()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#713B4B] px-3.5 py-2 text-xs font-semibold text-[#FAF8F6] hover:bg-[#5B2D3B] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-          >
-            {isExportingPdf ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
-            ) : (
-              <FileDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            )}
-            <span>{isExportingPdf ? "Exporting…" : "Export as PDF"}</span>
-          </button>
-        </div>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <CopyButton
+          label="Copy brief"
+          getText={() => formatBriefForCopy(fields, summaryText)}
+        />
+        <button
+          type="button"
+          disabled={isExportingPdf || fields.length === 0}
+          aria-busy={isExportingPdf}
+          onClick={() => void handleExportPdf()}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#713B4B] px-3.5 py-2 text-xs font-semibold text-[#FAF8F6] hover:bg-[#5B2D3B] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+        >
+          {isExportingPdf ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+          ) : (
+            <FileDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          )}
+          <span>{isExportingPdf ? "Exporting…" : "Export as PDF"}</span>
+        </button>
       </div>
 
       {pdfError && (

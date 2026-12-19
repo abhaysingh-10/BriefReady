@@ -6,8 +6,24 @@ import {
   type DragEvent,
   type FormEvent,
 } from "react";
-import { FileText, FileUp, Loader2, X } from "lucide-react";
+import {
+  ArrowRight,
+  FileText,
+  FileUp,
+  Loader2,
+  MessageCircle,
+  Paperclip,
+  X,
+} from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import {
+  DocxFileIcon,
+  EmailIcon,
+  ImageFileIcon,
+  PdfFileIcon,
+  SlackIcon,
+  WhatsAppIcon,
+} from "@/components/SourceIcons";
 import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
 import {
   ACCEPTED_FILE_EXTENSIONS,
@@ -15,6 +31,7 @@ import {
   formatExtractionMethodBadge,
   type ExtractionMethod,
   type FileExtractionProgress,
+  type SupportedFileKind,
 } from "@/lib/extractFileText";
 import {
   COUNTER_WARN_RATIO,
@@ -28,38 +45,152 @@ export { MAX_INPUT_CHARS, MIN_INPUT_CHARS };
 export const EXAMPLE_REQUEST =
   "Hi, we need a modern, clean website for our dental clinic with about 5 pages and a contact form. Maybe an appointment booking option too, no blog needed. Can you launch it by Friday or asap? Budget is around ₹25,000. I'll send all photos and clinic text.";
 
-const PRESET_EXAMPLES: { title: string; summary: string; text: string }[] = [
-  {
-    title: "Contradiction example",
-    summary: "Conflicting page counts, correction wording, and login vs. no login",
-    text: "I need a 5 page website with a contact form, no login. Actually make it 12 pages, and users must be able to log in. Budget is ₹45,000, deadline 2027-01-20.",
-  },
-  {
-    title: "Misread-number example",
-    summary: "Magnitude word budget ('5 hundred' & '2 lakh') without partial-digit guesses",
-    text: "I need 5 pages for a clinic site. The budget is 5 hundred, or we can check 2 lakh options later. Need it by Friday.",
-  },
-  {
-    title: "Multi-feature example",
-    summary: "Multiple features, role-labelled deposit/total budgets, and clear deadline",
-    text: "I need a contact form. Photo gallery would be great. Also a blog section. 5 pages, by 20 January. Need a deposit of ₹10,000 and total budget of ₹50,000.",
-  },
-];
+const HERO_PREFIX = "Turn vague requests into ";
+const HERO_HIGHLIGHT_PREFIX = "clear ";
+const HERO_WORDS = [
+  "briefs",
+  "scope",
+  "action",
+  "plans",
+] as const;
+const HERO_SUFFIX = ".";
+const HERO_LONGEST_WORD = HERO_WORDS.reduce((longest, word) =>
+  word.length > longest.length ? word : longest
+);
+const INITIAL_HIGHLIGHT_FULL = `${HERO_HIGHLIGHT_PREFIX}${HERO_WORDS[0]}`;
+const INITIAL_FULL_TEXT = `${HERO_PREFIX}${INITIAL_HIGHLIGHT_FULL}${HERO_SUFFIX}`;
 
-const CHECKED_CATEGORIES = [
-  "Deliverable",
-  "Size and scope",
-  "Features",
-  "Deadline",
-  "Budget",
-  "Content owner",
-  "Design direction",
-  "Technology",
-  "Hosting and domain",
-  "Revisions",
-  "Definition of done",
-  "Exclusions",
-];
+type HeroAnimState =
+  | { stage: "intro"; count: number }
+  | { stage: "cycling"; wordIndex: number; charCount: number; deleting: boolean };
+
+function TypingHeroHeadline({ reducedMotion }: { reducedMotion: boolean }) {
+  const [anim, setAnim] = useState<HeroAnimState>(() =>
+    reducedMotion
+      ? { stage: "intro", count: INITIAL_FULL_TEXT.length }
+      : { stage: "intro", count: 0 }
+  );
+
+  useEffect(() => {
+    if (reducedMotion) return;
+
+    let delay = 110;
+    let next: HeroAnimState;
+
+    if (anim.stage === "intro") {
+      if (anim.count < INITIAL_FULL_TEXT.length) {
+        delay = 110;
+        next = { stage: "intro", count: anim.count + 1 };
+      } else {
+        delay = 1600;
+        next = {
+          stage: "cycling",
+          wordIndex: 0,
+          charCount: HERO_WORDS[0].length + HERO_SUFFIX.length,
+          deleting: true,
+        };
+      }
+    } else {
+      const activeWord = HERO_WORDS[anim.wordIndex];
+      const fullEndLen = activeWord.length + HERO_SUFFIX.length;
+
+      if (anim.deleting) {
+        if (anim.charCount > 0) {
+          delay = 65;
+          next = {
+            stage: "cycling",
+            wordIndex: anim.wordIndex,
+            charCount: anim.charCount - 1,
+            deleting: true,
+          };
+        } else {
+          delay = 260;
+          next = {
+            stage: "cycling",
+            wordIndex: (anim.wordIndex + 1) % HERO_WORDS.length,
+            charCount: 1,
+            deleting: false,
+          };
+        }
+      } else if (anim.charCount < fullEndLen) {
+        delay = 110;
+        next = {
+          stage: "cycling",
+          wordIndex: anim.wordIndex,
+          charCount: anim.charCount + 1,
+          deleting: false,
+        };
+      } else {
+        delay = 1600;
+        next = {
+          stage: "cycling",
+          wordIndex: anim.wordIndex,
+          charCount: anim.charCount,
+          deleting: true,
+        };
+      }
+    }
+
+    const timerId = window.setTimeout(() => setAnim(next), delay);
+    return () => window.clearTimeout(timerId);
+  }, [anim, reducedMotion]);
+
+  let prefixText = HERO_PREFIX;
+  let highlightText = INITIAL_HIGHLIGHT_FULL;
+  let suffixText = HERO_SUFFIX;
+
+  if (!reducedMotion) {
+    if (anim.stage === "intro") {
+      prefixText = HERO_PREFIX.slice(0, anim.count);
+      highlightText =
+        anim.count > HERO_PREFIX.length
+          ? INITIAL_HIGHLIGHT_FULL.slice(0, anim.count - HERO_PREFIX.length)
+          : "";
+      suffixText =
+        anim.count > HERO_PREFIX.length + INITIAL_HIGHLIGHT_FULL.length
+          ? HERO_SUFFIX
+          : "";
+    } else {
+      const activeWord = HERO_WORDS[anim.wordIndex];
+      const visibleWordChars = Math.min(anim.charCount, activeWord.length);
+      highlightText = `${HERO_HIGHLIGHT_PREFIX}${activeWord.slice(0, visibleWordChars)}`;
+      suffixText = anim.charCount > activeWord.length ? HERO_SUFFIX : "";
+    }
+  }
+
+  return (
+    <h1
+      aria-label={INITIAL_FULL_TEXT}
+      className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-[-0.03em] text-[#221216] leading-[1.08]"
+    >
+      <span className="grid">
+        <span
+          className="col-start-1 row-start-1 invisible select-none"
+          aria-hidden="true"
+        >
+          {HERO_PREFIX}
+          <span className="underline decoration-[#DDAEAD] decoration-3 sm:decoration-4 underline-offset-4 sm:underline-offset-8">
+            {`${HERO_HIGHLIGHT_PREFIX}${HERO_LONGEST_WORD}`}
+          </span>
+          {HERO_SUFFIX}
+        </span>
+
+        <span className="col-start-1 row-start-1" aria-hidden="true">
+          {prefixText}
+          {highlightText && (
+            <span className="text-[#713B4B] underline decoration-[#DDAEAD] decoration-3 sm:decoration-4 underline-offset-4 sm:underline-offset-8">
+              {highlightText}
+            </span>
+          )}
+          {suffixText}
+          {!reducedMotion && (
+            <span className="animate-caret-blink ml-0.5 inline-block h-[0.86em] w-[3px] translate-y-[0.06em] rounded-full bg-[#713B4B] align-baseline" />
+          )}
+        </span>
+      </span>
+    </h1>
+  );
+}
 
 type InputViewProps = {
   text: string;
@@ -84,6 +215,7 @@ export function InputView({
   analysisError,
   onDismissAnalysisError,
 }: InputViewProps) {
+  const [inputMode, setInputMode] = useState<"paste" | "upload">("paste");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [isExtractingFile, setIsExtractingFile] = useState(false);
@@ -99,6 +231,7 @@ export function InputView({
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
   const reviewButtonRef = useRef<HTMLButtonElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingExpectedKindRef = useRef<SupportedFileKind | undefined>(undefined);
   const extractionAbortRef = useRef<AbortController | null>(null);
   const reducedMotion = useReducedMotion();
 
@@ -123,7 +256,10 @@ export function InputView({
     }
   };
 
-  const handleFileProcess = async (file: File) => {
+  const handleFileProcess = async (
+    file: File,
+    expectedKind?: SupportedFileKind
+  ) => {
     extractionAbortRef.current?.abort();
     const controller = new AbortController();
     extractionAbortRef.current = controller;
@@ -141,6 +277,7 @@ export function InputView({
     try {
       const result = await extractTextFromFile(file, {
         signal: controller.signal,
+        expectedKind,
         onProgress: (progress) => {
           if (!controller.signal.aborted) {
             setExtractionProgress(progress);
@@ -164,6 +301,7 @@ export function InputView({
         pageCount: result.pageCount,
         ocrPageCount: result.ocrPageCount,
       });
+      setInputMode("paste");
 
       window.setTimeout(() => reviewButtonRef.current?.focus(), 0);
     } catch (err) {
@@ -186,9 +324,11 @@ export function InputView({
 
   const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    const expectedKind = pendingExpectedKindRef.current;
+    pendingExpectedKindRef.current = undefined;
     e.target.value = "";
     if (file) {
-      void handleFileProcess(file);
+      void handleFileProcess(file, expectedKind);
     }
   };
 
@@ -228,19 +368,27 @@ export function InputView({
     }
   };
 
-  const applyPreset = (presetText: string) => {
-    extractionAbortRef.current?.abort();
-    setIsExtractingFile(false);
-    setExtractionProgress(null);
-    setAttachedFileMeta(null);
-    setValidationError(null);
-    setFileError(null);
-    setConfirmOverwrite(false);
-    onDismissAnalysisError?.();
-    onTruncatedChange(false);
-    onTextChange(presetText);
-    // Move keyboard focus to Review button without auto-running (R3-7)
-    window.setTimeout(() => reviewButtonRef.current?.focus(), 0);
+  const openFilePicker = (expectedKind?: SupportedFileKind) => {
+    const input = fileInputRef.current;
+    if (!input) return;
+
+    pendingExpectedKindRef.current = expectedKind;
+    switch (expectedKind) {
+      case "pdf":
+        input.accept = ".pdf,application/pdf";
+        break;
+      case "docx":
+        input.accept =
+          ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        break;
+      case "image":
+        input.accept = ".png,.jpg,.jpeg,.webp,.bmp,image/*";
+        break;
+      default:
+        input.accept = ACCEPTED_FILE_EXTENSIONS;
+        break;
+    }
+    input.click();
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -309,110 +457,137 @@ export function InputView({
       </header>
 
       <main className="flex-1">
-        <section id="analyzer" className="scroll-mt-24 sm:scroll-mt-20 mx-auto max-w-6xl px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-10 lg:px-8">
-          <div className="max-w-4xl space-y-3">
-            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">
-              Client Brief Verification
-            </p>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[64px] font-bold tracking-[-0.03em] text-[#221216] leading-[1.08] sm:leading-[1.05]">
-              Turn vague requests into{" "}
-              <span className="text-[#713B4B] underline decoration-[#DDAEAD] decoration-3 sm:decoration-4 underline-offset-4 sm:underline-offset-8">
-                clear briefs
-              </span>
-              .
-            </h1>
+        <section id="analyzer" className="scroll-mt-24 sm:scroll-mt-20 mx-auto max-w-5xl px-4 pt-8 pb-8 sm:px-6 sm:pt-12 sm:pb-10 lg:px-8">
+          <div className="space-y-3">
+            <TypingHeroHeadline reducedMotion={reducedMotion} />
 
             <TextGenerateEffect
-              words="Paste raw WhatsApp, email, or Slack messages — or upload a PDF, Word (.docx), text file, or screenshot. BriefReady isolates what the client explicitly confirmed, highlights vague wording, lists missing scope decisions, and drafts clear follow-up questions."
-              className="max-w-3xl text-sm sm:text-base leading-relaxed text-[#5A3E46] pt-1"
+              words="BriefReady instantly isolates confirmed facts, highlights vague wording, and drafts clear follow-up questions."
+              className="max-w-3xl text-sm sm:text-base leading-relaxed text-[#5A3E46] pt-0.5"
             />
           </div>
 
-          <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch">
-            {/* Primary Input Card */}
-            <form
-              onSubmit={handleSubmit}
-              className="lg:col-span-7 min-w-0 rounded-2xl border border-[#DDAEAD] bg-white p-4 sm:p-6 flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <label
-                    htmlFor="client-request-input"
-                    className="text-sm font-semibold text-[#221216]"
-                  >
-                    Client message
-                  </label>
-                  <span
-                    className={`font-mono text-xs font-medium ${
-                      text.length >= MAX_INPUT_CHARS
-                        ? "text-[#B4232C]"
-                        : text.length >= MAX_INPUT_CHARS * COUNTER_WARN_RATIO
-                          ? "text-warning"
-                          : "text-[#713B4B]"
-                    }`}
-                  >
-                    {text.length.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()}
-                    {text.length >= MAX_INPUT_CHARS * COUNTER_WARN_RATIO &&
-                    text.length < MAX_INPUT_CHARS
-                      ? " (Approaching limit)"
-                      : ""}
-                  </span>
-                </div>
+          <form
+            onSubmit={handleSubmit}
+            className="animate-box-blink mt-7 rounded-2xl border border-[#DDAEAD]/80 bg-white p-5 sm:p-6 space-y-4"
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={ACCEPTED_FILE_EXTENSIONS}
+              onChange={handleFileInputChange}
+              className="sr-only"
+              aria-label="Upload PDF, Word (.docx), text file, or image for OCR"
+            />
 
-                <div
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                  className={`rounded-xl border transition-colors ${
-                    isDraggingFile
-                      ? "border-[#713B4B] bg-[#F7EEE5]/60 ring-2 ring-[#713B4B]/20"
-                      : "border-[#DDAEAD] bg-[#F7EEE5]/35 focus-within:border-[#713B4B] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#713B4B]/20"
+            {/* Top bar: mode toggle + char counter */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex items-center rounded-xl border border-[#DDAEAD]/55 bg-[#F7EEE5] p-1 gap-1">
+                <button
+                  type="button"
+                  aria-pressed={inputMode === "paste"}
+                  disabled={isAnalyzing || isExtractingFile}
+                  onClick={() => setInputMode("paste")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] ${
+                    inputMode === "paste"
+                      ? "bg-white font-semibold text-[#221216] shadow-xs"
+                      : "font-medium text-[#5A3E46] hover:text-[#221216]"
                   }`}
                 >
+                  <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Paste message</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={inputMode === "upload"}
+                  disabled={isAnalyzing || isExtractingFile}
+                  onClick={() => setInputMode("upload")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] ${
+                    inputMode === "upload"
+                      ? "bg-white font-semibold text-[#221216] shadow-xs"
+                      : "font-medium text-[#5A3E46] hover:text-[#221216]"
+                  }`}
+                >
+                  <Paperclip className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Upload document / PDF</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {text.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={isAnalyzing || isExtractingFile}
+                    onClick={() => {
+                      onTextChange("");
+                      onTruncatedChange(false);
+                      setAttachedFileMeta(null);
+                      setValidationError(null);
+                      setFileError(null);
+                      setConfirmOverwrite(false);
+                    }}
+                    className="text-xs font-semibold text-[#713B4B] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1"
+                  >
+                    Clear
+                  </button>
+                )}
+
+                <span
+                  className={`font-mono text-xs font-medium ${
+                    text.length >= MAX_INPUT_CHARS
+                      ? "text-[#B4232C]"
+                      : text.length >= MAX_INPUT_CHARS * COUNTER_WARN_RATIO
+                        ? "text-warning"
+                        : "text-[#713B4B]"
+                  }`}
+                >
+                  {text.length.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()}
+                  {text.length >= MAX_INPUT_CHARS * COUNTER_WARN_RATIO &&
+                  text.length < MAX_INPUT_CHARS
+                    ? " (Approaching limit)"
+                    : ""}
+                </span>
+              </div>
+            </div>
+
+            {/* Body: Paste textarea or Upload dropzone (both accept drag & drop) */}
+            <div
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`rounded-xl transition-colors ${
+                isDraggingFile
+                  ? "ring-2 ring-[#713B4B] bg-[#F7EEE5]/50"
+                  : ""
+              }`}
+            >
+              {inputMode === "paste" ? (
+                <div className="space-y-2">
+                  <label htmlFor="client-request-input" className="sr-only">
+                    Client message
+                  </label>
                   <textarea
                     id="client-request-input"
                     value={text}
                     onChange={handleChange}
                     disabled={isExtractingFile}
-                    rows={7}
-                    placeholder="Paste an email, WhatsApp, or Slack message here — or drop a PDF, .docx, .txt, or screenshot below..."
-                    className="w-full resize-y bg-transparent px-4 pt-3.5 pb-2 text-sm leading-relaxed text-[#221216] placeholder:text-[#8E7078] focus:outline-none disabled:opacity-60"
+                    rows={8}
+                    placeholder="Paste messy client messages, emails, or chat threads here..."
+                    className="min-h-[215px] w-full resize-y rounded-xl border border-[#DDAEAD]/75 bg-white px-4 py-3.5 text-sm leading-relaxed text-[#221216] placeholder:text-[#8E7078] focus:border-[#713B4B] focus:outline-none focus:ring-2 focus:ring-[#713B4B]/15 disabled:opacity-60 transition-colors"
                   />
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DDAEAD]/60 bg-white/75 px-3 py-2 rounded-b-xl">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept={ACCEPTED_FILE_EXTENSIONS}
-                      onChange={handleFileInputChange}
-                      className="sr-only"
-                      aria-label="Upload PDF, Word (.docx), text file, or image for OCR"
-                    />
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={isAnalyzing || isExtractingFile}
-                        onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDAEAD] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] hover:border-[#713B4B] disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
-                      >
-                        <FileUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Add file (PDF, DOCX, TXT, Image)</span>
-                      </button>
-                      <span className="text-[11px] text-[#6E5159] hidden sm:inline">
-                        {isDraggingFile
-                          ? "Drop file to extract text"
-                          : "or drag & drop · OCR included"}
-                      </span>
-                    </div>
-
-                    {attachedFileMeta && !isExtractingFile && (
+                  {attachedFileMeta && !isExtractingFile && (
+                    <div className="flex items-center justify-between gap-2">
                       <div className="inline-flex items-center gap-1.5 rounded-full border border-[#DDAEAD] bg-[#F7EEE5] px-2.5 py-0.5 text-[11px] font-medium text-[#221216] max-w-full">
                         <FileText
                           className="h-3 w-3 shrink-0 text-[#713B4B]"
                           aria-hidden="true"
                         />
-                        <span className="truncate max-w-[150px]" title={attachedFileMeta.fileName}>
+                        <span
+                          className="truncate max-w-[200px]"
+                          title={attachedFileMeta.fileName}
+                        >
                           {attachedFileMeta.fileName}
                         </span>
                         <span className="rounded bg-white/90 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-[#713B4B]">
@@ -427,184 +602,202 @@ export function InputView({
                           <X className="h-3 w-3" aria-hidden="true" />
                         </button>
                       </div>
-                    )}
-                  </div>
-                </div>
-
-                {isExtractingFile && extractionProgress && (
-                  <div
-                    role="status"
-                    aria-live="polite"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DDAEAD] bg-[#F7EEE5] px-4 py-2.5 text-xs font-medium text-[#713B4B]"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
-                      <span>{extractionProgress.message}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleCancelExtraction}
-                      className="rounded-lg border border-[#DDAEAD] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5A3E46] hover:text-[#221216] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
-
-                {fileError && (
-                  <p
-                    role="alert"
-                    className="rounded-xl border border-[#B4232C]/60 bg-[#FDE8E8] px-4 py-2.5 text-xs font-medium text-[#B4232C]"
-                  >
-                    {fileError}
-                  </p>
-                )}
-
-                {wasTruncated && (
-                  <p
-                    role="status"
-                    className="rounded-xl border border-[#E0BE90] bg-[#FBF0E1] px-4 py-2.5 text-xs font-medium text-[#6B4214]"
-                  >
-                    Your input exceeded {MAX_INPUT_CHARS.toLocaleString()} characters and was trimmed to fit the limit.
-                  </p>
-                )}
-
-                {validationError && (
-                  <p
-                    role="alert"
-                    className="rounded-xl border border-[#A65F70] bg-[#F7EEE5] px-4 py-2.5 text-xs font-medium text-[#713B4B]"
-                  >
-                    {validationError}
-                  </p>
-                )}
-
-                {analysisError && (
-                  <div
-                    role="alert"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B4232C]/60 bg-[#FDE8E8] px-4 py-2.5 text-xs font-medium text-[#B4232C]"
-                  >
-                    <span>{analysisError}</span>
-                    <button
-                      type="button"
-                      onClick={() => onSubmitReview()}
-                      className="rounded-lg bg-[#713B4B] px-3 py-1 font-semibold text-white hover:bg-[#5B2D3B] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
-                    >
-                      Try again
-                    </button>
-                  </div>
-                )}
-
-                {confirmOverwrite && (
-                  <div
-                    role="alert"
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E0BE90] bg-[#FBF0E1] px-4 py-2.5 text-xs text-[#6B4214]"
-                  >
-                    <span className="font-semibold">Re-running will replace your edits.</span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmOverwrite(false)}
-                        className="rounded-lg border border-[#DDAEAD] bg-white px-3 py-1 font-medium text-[#5A3E46] hover:text-[#221216] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setConfirmOverwrite(false);
-                          onSubmitReview();
-                        }}
-                        className="rounded-lg bg-[#713B4B] px-3 py-1 font-semibold text-[#FAF8F6] hover:bg-[#5B2D3B] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
-                      >
-                        Confirm re-run
-                      </button>
                     </div>
+                  )}
+                </div>
+              ) : (
+                <div className="min-h-[215px] flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#DDAEAD] bg-[#F7EEE5]/25 px-6 py-8 text-center space-y-3">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F7EEE5] text-[#713B4B]">
+                    <FileUp className="h-5 w-5" aria-hidden="true" />
                   </div>
-                )}
-              </div>
-
-              <div className="space-y-3 pt-1">
-                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
-                  <button
-                    ref={reviewButtonRef}
-                    type="submit"
-                    disabled={isAnalyzing || isExtractingFile}
-                    aria-busy={isAnalyzing || isExtractingFile}
-                    className="w-full sm:w-auto rounded-lg bg-[#713B4B] hover:bg-[#5B2D3B] disabled:opacity-60 disabled:cursor-wait text-white px-7 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-                  >
-                    {isAnalyzing ? "Reviewing…" : "Review"}
-                  </button>
-
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-[#221216]">
+                      {isDraggingFile
+                        ? "Drop file to extract text"
+                        : "Drop a PDF, Word (.docx), text file, or screenshot here"}
+                    </p>
+                    <p className="text-xs text-[#5A3E46]">
+                      Extracts text locally in your browser (includes OCR for scanned PDFs &amp; images, up to 20 MB)
+                    </p>
+                  </div>
                   <button
                     type="button"
                     disabled={isAnalyzing || isExtractingFile}
-                    onClick={() => applyPreset(EXAMPLE_REQUEST)}
-                    className="w-full sm:w-auto rounded-lg border border-[#A65F70] bg-white hover:bg-[#F7EEE5] disabled:opacity-50 text-[#713B4B] px-5 py-3 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                    onClick={() => openFilePicker()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#A65F70] bg-white px-4 py-2 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
                   >
-                    Try an example
+                    <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Choose file</span>
                   </button>
+                </div>
+              )}
+            </div>
 
-                  {text.length > 0 && (
-                    <button
-                      type="button"
-                      disabled={isAnalyzing || isExtractingFile}
-                      onClick={() => {
-                        onTextChange("");
-                        onTruncatedChange(false);
-                        setAttachedFileMeta(null);
-                        setValidationError(null);
-                        setFileError(null);
-                        setConfirmOverwrite(false);
-                      }}
-                      className="self-start sm:self-auto sm:ml-auto text-xs font-semibold text-[#713B4B] hover:underline px-2 py-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded"
-                    >
-                      Clear
-                    </button>
-                  )}
+            {isExtractingFile && extractionProgress && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DDAEAD] bg-[#F7EEE5] px-4 py-2.5 text-xs font-medium text-[#713B4B]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+                  <span>{extractionProgress.message}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCancelExtraction}
+                  className="rounded-lg border border-[#DDAEAD] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5A3E46] hover:text-[#221216] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+
+            {fileError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-[#B4232C]/60 bg-[#FDE8E8] px-4 py-2.5 text-xs font-medium text-[#B4232C]"
+              >
+                {fileError}
+              </p>
+            )}
+
+            {wasTruncated && (
+              <p
+                role="status"
+                className="rounded-xl border border-[#E0BE90] bg-[#FBF0E1] px-4 py-2.5 text-xs font-medium text-[#6B4214]"
+              >
+                Your input exceeded {MAX_INPUT_CHARS.toLocaleString()} characters and was trimmed to fit the limit.
+              </p>
+            )}
+
+            {validationError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-[#A65F70] bg-[#F7EEE5] px-4 py-2.5 text-xs font-medium text-[#713B4B]"
+              >
+                {validationError}
+              </p>
+            )}
+
+            {analysisError && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B4232C]/60 bg-[#FDE8E8] px-4 py-2.5 text-xs font-medium text-[#B4232C]"
+              >
+                <span>{analysisError}</span>
+                <button
+                  type="button"
+                  onClick={() => onSubmitReview()}
+                  className="rounded-lg bg-[#713B4B] px-3 py-1 font-semibold text-white hover:bg-[#5B2D3B] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {confirmOverwrite && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E0BE90] bg-[#FBF0E1] px-4 py-2.5 text-xs text-[#6B4214]"
+              >
+                <span className="font-semibold">Re-running will replace your edits.</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmOverwrite(false)}
+                    className="rounded-lg border border-[#DDAEAD] bg-white px-3 py-1 font-medium text-[#5A3E46] hover:text-[#221216] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmOverwrite(false);
+                      onSubmitReview();
+                    }}
+                    className="rounded-lg bg-[#713B4B] px-3 py-1 font-semibold text-[#FAF8F6] hover:bg-[#5B2D3B] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                  >
+                    Confirm re-run
+                  </button>
                 </div>
               </div>
-            </form>
+            )}
 
-            {/* Quick Presets & Scope Coverage Panel */}
-            <aside className="lg:col-span-5 min-w-0 rounded-2xl border border-[#DDAEAD] bg-[#F7EEE5] p-4 sm:p-6 flex flex-col justify-between space-y-5">
-              <div className="space-y-3">
-                <h2 className="font-display text-lg font-bold text-[#713B4B]">
-                  Sample client requests
-                </h2>
-                <div className="space-y-2">
-                  {PRESET_EXAMPLES.map((preset) => (
-                    <button
-                      key={preset.title}
-                      type="button"
-                      disabled={isAnalyzing || isExtractingFile}
-                      onClick={() => applyPreset(preset.text)}
-                      className="w-full text-left rounded-xl border border-[#DDAEAD] bg-white/90 hover:bg-white hover:border-[#713B4B] disabled:opacity-60 px-3.5 py-2.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
-                    >
-                      <p className="text-xs font-semibold text-[#221216]">
-                        {preset.title}
-                      </p>
-                      <p className="text-[11px] text-[#5A3E46] mt-0.5">
-                        {preset.summary}
-                      </p>
-                    </button>
-                  ))}
-                </div>
+            {/* Bottom bar: external message sources & filtered file pickers + Analyze Message CTA */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-[#5A3E46]">
+                <a
+                  href="https://web.whatsapp.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setInputMode("paste")}
+                  className="inline-flex items-center gap-1.5 hover:text-[#221216] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
+                >
+                  <WhatsAppIcon />
+                  <span>WhatsApp</span>
+                </a>
+                <a
+                  href="https://app.slack.com/client"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setInputMode("paste")}
+                  className="inline-flex items-center gap-1.5 hover:text-[#221216] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
+                >
+                  <SlackIcon />
+                  <span>Slack</span>
+                </a>
+                <a
+                  href="mailto:"
+                  onClick={() => setInputMode("paste")}
+                  className="inline-flex items-center gap-1.5 hover:text-[#221216] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
+                >
+                  <EmailIcon />
+                  <span>Email</span>
+                </a>
+                <button
+                  type="button"
+                  disabled={isAnalyzing || isExtractingFile}
+                  onClick={() => openFilePicker("pdf")}
+                  className="inline-flex items-center gap-1.5 hover:text-[#DC2626] disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
+                >
+                  <PdfFileIcon />
+                  <span>PDF</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isAnalyzing || isExtractingFile}
+                  onClick={() => openFilePicker("docx")}
+                  className="inline-flex items-center gap-1.5 hover:text-[#2563EB] disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
+                >
+                  <DocxFileIcon />
+                  <span>Docx</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isAnalyzing || isExtractingFile}
+                  onClick={() => openFilePicker("image")}
+                  className="inline-flex items-center gap-1.5 hover:text-[#059669] disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
+                >
+                  <ImageFileIcon />
+                  <span>Image</span>
+                </button>
               </div>
 
-              <div className="border-t border-[#DDAEAD] pt-4 space-y-2.5">
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#713B4B]">
-                  12 Brief Decisions Checked
-                </h3>
-                <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-[#221216]">
-                  {CHECKED_CATEGORIES.map((cat) => (
-                    <span key={cat} className="truncate font-medium">
-                      {cat}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </aside>
-          </div>
+              <button
+                ref={reviewButtonRef}
+                type="submit"
+                disabled={isAnalyzing || isExtractingFile}
+                aria-busy={isAnalyzing || isExtractingFile}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#713B4B] hover:bg-[#5B2D3B] disabled:opacity-60 disabled:cursor-wait text-white px-6 py-2.5 text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+              >
+                <span>{isAnalyzing ? "Analyzing…" : "Analyze Message"}</span>
+                {!isAnalyzing && (
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </form>
         </section>
 
         {/* Substantive Product Breakdown */}

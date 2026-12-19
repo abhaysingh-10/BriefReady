@@ -1,8 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { formatChecklistForCopy } from "@/engine/generators";
 import type { ChecklistItem } from "@/engine/types";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "./CopyButton";
+
+function isChecklistPlaceholderText(text: string): boolean {
+  return /^to be confirmed(?:\s|$|-->|:)/i.test(text.trim());
+}
 
 type ChecklistTabProps = {
   items: ChecklistItem[];
@@ -20,6 +24,8 @@ export function ChecklistTab({
   onDeleteItem,
 }: ChecklistTabProps) {
   const [newItemText, setNewItemText] = useState("");
+  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
+  const defaultPlaceholderByIdRef = useRef<Map<string, string>>(new Map());
 
   const handleAdd = (e: FormEvent) => {
     e.preventDefault();
@@ -48,55 +54,86 @@ export function ChecklistTab({
             No checklist items yet. Add one below.
           </p>
         ) : (
-          items.map((item) => (
-            <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
-              <input
-                type="checkbox"
-                id={`chk-${item.id}`}
-                checked={item.checked}
-                onChange={() => onToggleItem(item.id)}
-                aria-label={
-                  item.isConfirmed
-                    ? `Toggle confirmed item "${item.text}"`
-                    : `Mark "${item.text}" complete`
-                }
-                className="h-4 w-4 shrink-0 rounded border-[#A65F70] accent-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
-              />
+          items.map((item) => {
+            const isPlaceholder = isChecklistPlaceholderText(item.text);
+            const isFocused = focusedItemId === item.id;
+            const inputValue = isPlaceholder ? "" : item.text;
+            const placeholderText = isFocused
+              ? ""
+              : isPlaceholder
+                ? item.text
+                : "Enter checklist item...";
 
-              <input
-                type="text"
-                value={item.text}
-                aria-label="Checklist item text"
-                onChange={(e) => onUpdateItemText(item.id, e.target.value)}
-                className={cn(
-                  "flex-1 min-w-0 rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 text-sm transition-colors",
-                  "hover:bg-[#F7EEE5]/45 hover:border-[#DDAEAD] focus:bg-white focus:border-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20",
-                  item.isConfirmed
-                    ? item.checked
-                      ? "text-[#221216] font-semibold"
-                      : "text-[#5A3E46]"
-                    : item.checked
-                      ? "line-through text-[#8E7078]"
-                      : "text-[#5A3E46]"
+            return (
+              <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
+                <input
+                  type="checkbox"
+                  id={`chk-${item.id}`}
+                  checked={item.checked}
+                  onChange={() => onToggleItem(item.id)}
+                  aria-label={
+                    item.isConfirmed
+                      ? `Toggle confirmed item "${item.text}"`
+                      : `Mark "${item.text}" complete`
+                  }
+                  className="h-4 w-4 shrink-0 rounded border-[#A65F70] accent-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                />
+
+                <input
+                  type="text"
+                  value={inputValue}
+                  placeholder={placeholderText}
+                  aria-label="Checklist item text"
+                  onFocus={() => {
+                    setFocusedItemId(item.id);
+                    if (isPlaceholder) {
+                      defaultPlaceholderByIdRef.current.set(item.id, item.text);
+                    }
+                  }}
+                  onChange={(e) => onUpdateItemText(item.id, e.target.value)}
+                  onBlur={() => {
+                    setFocusedItemId((prev) => (prev === item.id ? null : prev));
+                    if (item.text.trim() === "") {
+                      const cached = defaultPlaceholderByIdRef.current.get(item.id);
+                      if (cached) {
+                        onUpdateItemText(item.id, cached);
+                      }
+                    }
+                  }}
+                  className={cn(
+                    "flex-1 min-w-0 rounded-lg border border-[#E3B459]/75 bg-[#FFF8E6] px-2.5 py-1.5 text-sm transition-colors",
+                    "placeholder:opacity-100 focus:placeholder:text-transparent",
+                    "hover:bg-[#FFF1D2] hover:border-[#C99238] focus:bg-white focus:border-[#713B4B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]/20",
+                    item.checked
+                      ? "placeholder:line-through placeholder:text-[#8E7078]"
+                      : "placeholder:text-[#5A3E46]",
+                    item.isConfirmed
+                      ? item.checked
+                        ? "text-[#221216] font-semibold"
+                        : "text-[#5A3E46]"
+                      : item.checked
+                        ? "line-through text-[#8E7078]"
+                        : "text-[#221216]"
+                  )}
+                />
+
+                {item.isConfirmed && (
+                  <span className="hidden sm:inline-flex shrink-0 rounded border border-[#A7CBB2] bg-[#E6F1E9] px-1.5 py-0.5 text-[10px] font-semibold text-[#1D472B]">
+                    Confirmed
+                  </span>
                 )}
-              />
 
-              {item.isConfirmed && (
-                <span className="hidden sm:inline-flex shrink-0 rounded border border-[#A7CBB2] bg-[#E6F1E9] px-1.5 py-0.5 text-[10px] font-semibold text-[#1D472B]">
-                  Confirmed
-                </span>
-              )}
-
-              <button
-                type="button"
-                onClick={() => onDeleteItem(item.id)}
-                aria-label={`Remove "${item.text}"`}
-                className="rounded px-2 py-1 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
-              >
-                Remove
-              </button>
-            </div>
-          ))
+                <button
+                  type="button"
+                  onClick={() => onDeleteItem(item.id)}
+                  aria-label={`Remove "${item.text}"`}
+                  className="rounded px-2 py-1 text-xs font-semibold text-[#713B4B] hover:bg-[#F7EEE5] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]"
+                >
+                  Remove
+                </button>
+              </div>
+            );
+          })
         )}
       </div>
 

@@ -264,6 +264,19 @@ describe("extractTextFromFile", () => {
     await expect(extractTextFromFile(zipFile)).rejects.toThrow(
       /Unsupported file format/
     );
+
+    const txtFile = new File(["hello world"], "notes.txt", {
+      type: "text/plain",
+    });
+    await expect(
+      extractTextFromFile(txtFile, { expectedKind: "pdf" })
+    ).rejects.toThrow(/PDF \(\.pdf\)/);
+    await expect(
+      extractTextFromFile(txtFile, { expectedKind: "docx" })
+    ).rejects.toThrow(/Word \(\.docx\)/);
+    await expect(
+      extractTextFromFile(txtFile, { expectedKind: "image" })
+    ).rejects.toThrow(/image/i);
   });
 
   it("formats human-readable method badges", () => {

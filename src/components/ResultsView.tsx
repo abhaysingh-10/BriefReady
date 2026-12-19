@@ -15,7 +15,6 @@ import { FindingsTab, type FindingSelection } from "./FindingsTab";
 import { LanguageNotice } from "./LanguageNotice";
 import { OriginalPanel } from "./OriginalPanel";
 import { QuestionsTab, type EditableQuestion } from "./QuestionsTab";
-import { SummaryBar } from "./SummaryBar";
 
 export type ResultTabId = "findings" | "brief" | "checklist" | "questions";
 
@@ -173,13 +172,6 @@ export function ResultsView({
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 space-y-6">
-        <SummaryBar
-          findings={analysis.findings}
-          guard={analysis.guard}
-          mode={analysis.mode}
-          fallbackReason={analysis.fallbackReason}
-        />
-
         {analysis.languageNotice && <LanguageNotice />}
 
         <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
