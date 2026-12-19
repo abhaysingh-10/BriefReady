@@ -129,6 +129,24 @@ export function FindingsTab({
     const catLabel = CATEGORY_DISPLAY_NAMES[f.category];
     const isSelected = selection?.findingId === f.id;
 
+    const quoteContent =
+      f.quotes && f.quotes.length === 2 ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {f.quotes.map((q, idx) => (
+            <span
+              key={`${q.span.start}-${q.span.end}-${idx}`}
+              className="font-mono text-xs text-[#221216] bg-[#F7EEE5]/50 border border-[#DDAEAD]/60 rounded-lg px-3 py-1.5 inline-block max-w-full break-words"
+            >
+              &ldquo;{q.text}&rdquo;
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-2 font-mono text-xs text-[#221216] bg-[#F7EEE5]/50 border border-[#DDAEAD]/60 rounded-lg px-3 py-1.5 inline-block max-w-full break-words">
+          &ldquo;{f.quote}&rdquo;
+        </p>
+      );
+
     return (
       <CardSpotlight key={f.id} selected={isSelected}>
         <button
@@ -143,48 +161,39 @@ export function FindingsTab({
             f.label === "unclear" ? "rounded-t-xl" : "rounded-xl"
           )}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span
-                className={cn(
-                  "inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold",
-                  status.pillClass
-                )}
-              >
-                {status.label}
-              </span>
-              <span className="text-xs font-semibold text-[#221216]">
-                {catLabel}
-              </span>
-            </div>
-          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold",
+                      status.pillClass
+                    )}
+                  >
+                    {status.label}
+                  </span>
+                  <span className="text-[15px] font-bold text-[#221216]">
+                    {catLabel}
+                  </span>
+                </div>
+              </div>
 
-          {f.quotes && f.quotes.length === 2 ? (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              {f.quotes.map((q, idx) => (
-                <span
-                  key={`${q.span.start}-${q.span.end}-${idx}`}
-                  className="font-mono text-xs text-[#221216] bg-[#F7EEE5]/50 border border-[#DDAEAD]/60 rounded-lg px-3 py-1.5 inline-block max-w-full break-words"
-                >
-                  &ldquo;{q.text}&rdquo;
-                </span>
-              ))}
+              {quoteContent}
+
+              {f.noteIds && f.noteIds.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {f.noteIds.map((nid) => (
+                    <NoteChip key={nid} noteId={nid} />
+                  ))}
+                </div>
+              )}
             </div>
-          ) : (
-            <p className="mt-2 font-mono text-xs text-[#221216] bg-[#F7EEE5]/50 border border-[#DDAEAD]/60 rounded-lg px-3 py-1.5 inline-block max-w-full break-words">
-              &ldquo;{f.quote}&rdquo;
+
+            <p className="text-sm font-medium text-[#5A3E46] sm:max-w-[48%] sm:text-right">
+              {f.note}
             </p>
-          )}
-
-          <p className="mt-1.5 text-xs text-[#5A3E46]">{f.note}</p>
-
-          {f.noteIds && f.noteIds.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {f.noteIds.map((nid) => (
-                <NoteChip key={nid} noteId={nid} />
-              ))}
-            </div>
-          )}
+          </div>
         </button>
 
         {f.label === "unclear" && (
@@ -192,7 +201,7 @@ export function FindingsTab({
             <button
               type="button"
               onClick={() => onJumpToQuestion(f.id)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#713B4B] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#713B4B] px-3 py-1.5 text-xs font-bold text-[#FAF8F6] shadow-xs hover:bg-[#5B2D3B] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
             >
               <span>See question</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -274,10 +283,10 @@ export function FindingsTab({
         )}
 
       {showConfirmed && (
-        <section className="space-y-2.5">
-          <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">
-            Confirmed ({confirmed.length})
-          </h3>
+        <section
+          aria-label={`Confirmed (${confirmed.length})`}
+          className="space-y-2.5"
+        >
           {confirmed.length === 0 ? (
             <p className="rounded-xl border border-[#DDAEAD]/60 bg-white px-4 py-3 text-xs text-[#5A3E46]">
               No explicitly confirmed details found.
@@ -289,10 +298,10 @@ export function FindingsTab({
       )}
 
       {showUnclear && (
-        <section className="space-y-2.5">
-          <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">
-            Unclear ({unclearAndChecks.length})
-          </h3>
+        <section
+          aria-label={`Unclear (${unclearAndChecks.length})`}
+          className="space-y-2.5"
+        >
           {unclearAndChecks.length === 0 ? (
             <p className="rounded-xl border border-[#DDAEAD]/60 bg-white px-4 py-3 text-xs text-[#5A3E46]">
               No vague or hedged phrases flagged.
@@ -355,10 +364,10 @@ export function FindingsTab({
       )}
 
       {showMissing && (
-        <section className="space-y-2.5">
-          <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[#713B4B]">
-            Missing ({missing.length})
-          </h3>
+        <section
+          aria-label={`Missing (${missing.length})`}
+          className="space-y-2.5"
+        >
           {missing.length === 0 ? (
             <p className="rounded-xl border border-[#DDAEAD]/60 bg-white px-4 py-3 text-xs text-[#5A3E46]">
               No missing required decisions.
@@ -371,27 +380,31 @@ export function FindingsTab({
                 return (
                   <div
                     key={f.id}
-                    className="rounded-xl border border-[#DDAEAD]/75 bg-white px-4 py-3 space-y-1"
+                    className="rounded-xl border border-[#DDAEAD]/75 bg-white"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold",
-                          status.pillClass
-                        )}
-                      >
-                        {status.label}
-                      </span>
-                      <span className="text-xs font-semibold text-[#221216]">
-                        {catLabel}
-                      </span>
+                    <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={cn(
+                            "inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold shrink-0",
+                            status.pillClass
+                          )}
+                        >
+                          {status.label}
+                        </span>
+                        <span className="text-[15px] font-bold text-[#221216]">
+                          {catLabel}
+                        </span>
+                      </div>
+                      <p className="text-sm font-medium text-[#5A3E46] sm:max-w-[48%] sm:text-right">
+                        {f.note}
+                      </p>
                     </div>
-                    <p className="text-xs text-[#5A3E46]">{f.note}</p>
-                    <div className="flex flex-wrap items-center justify-end border-t border-[#DDAEAD]/45 pt-2">
+                    <div className="flex flex-wrap items-center justify-end border-t border-[#DDAEAD]/45 px-4 py-2">
                       <button
                         type="button"
                         onClick={() => onJumpToQuestion(f.id)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#713B4B] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#713B4B] px-3 py-1.5 text-xs font-bold text-[#FAF8F6] shadow-xs hover:bg-[#5B2D3B] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
                       >
                         <span>See question</span>
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
