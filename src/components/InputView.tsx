@@ -25,6 +25,19 @@ import {
   WhatsAppIcon,
 } from "@/components/SourceIcons";
 import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
+import { LandingFooter } from "@/components/landing/LandingFooter";
+import {
+  FinalCtaSection,
+  PrivacySection,
+} from "@/components/landing/PrivacyAndCta";
+import {
+  HowItWorksSection,
+  ProblemSection,
+} from "@/components/landing/ProblemAndWorkflow";
+import {
+  ReliabilityMetricsSection,
+  TrustAndEvidenceSection,
+} from "@/components/landing/TrustAndEvidence";
 import {
   ACCEPTED_FILE_EXTENSIONS,
   extractTextFromFile,
@@ -230,10 +243,26 @@ export function InputView({
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
   const reviewButtonRef = useRef<HTMLButtonElement | null>(null);
+  const inputTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pendingExpectedKindRef = useRef<SupportedFileKind | undefined>(undefined);
   const extractionAbortRef = useRef<AbortController | null>(null);
   const reducedMotion = useReducedMotion();
+
+  const handleStartAnalyzing = () => {
+    setInputMode("paste");
+    const analyzerEl = document.getElementById("analyzer");
+    analyzerEl?.scrollIntoView({
+      behavior: reducedMotion ? "auto" : "smooth",
+      block: "start",
+    });
+    window.setTimeout(
+      () => {
+        inputTextareaRef.current?.focus({ preventScroll: true });
+      },
+      reducedMotion ? 0 : 400
+    );
+  };
 
   useEffect(() => {
     return () => {
@@ -568,6 +597,7 @@ export function InputView({
                     Client message
                   </label>
                   <textarea
+                    ref={inputTextareaRef}
                     id="client-request-input"
                     value={text}
                     onChange={handleChange}
@@ -800,114 +830,15 @@ export function InputView({
           </form>
         </section>
 
-        {/* Substantive Product Breakdown */}
-        <section id="how-it-works" className="scroll-mt-24 sm:scroll-mt-20 mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-          <div className="border-t border-[#DDAEAD]/80 pt-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-6">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#221216]">
-                How BriefReady reviews a request
-              </h2>
-              <span className="font-mono text-xs font-medium text-[#713B4B]">
-                Consistent, rule-based review
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="rounded-xl border border-[#DDAEAD] bg-white p-5 space-y-2">
-                <p className="font-mono text-xs font-semibold text-[#A65F70]">Step 01</p>
-                <h3 className="font-display text-lg font-bold text-[#221216]">
-                  Reads the original message
-                </h3>
-                <p className="text-xs text-[#5A3E46] leading-relaxed">
-                  Breaks down raw emails, WhatsApp threads, and Slack notes without rewriting or altering what your client wrote. Every extracted detail stays tied to its exact source quote.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-[#DDAEAD] bg-white p-5 space-y-2">
-                <p className="font-mono text-xs font-semibold text-[#A65F70]">Step 02</p>
-                <h3 className="font-display text-lg font-bold text-[#221216]">
-                  Separates facts from guesses
-                </h3>
-                <p className="text-xs text-[#5A3E46] leading-relaxed">
-                  Flags hedged phrases such as about or maybe, vague adjectives, and relative deadlines like by Friday as Unclear. Explicit exclusions such as no blog are recorded clearly.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-[#DDAEAD] bg-white p-5 space-y-2">
-                <p className="font-mono text-xs font-semibold text-[#A65F70]">Step 03</p>
-                <h3 className="font-display text-lg font-bold text-[#221216]">
-                  Builds your brief and follow-ups
-                </h3>
-                <p className="text-xs text-[#5A3E46] leading-relaxed">
-                  Only confirmed statements enter the 12-field draft brief. Unresolved items remain To be confirmed and generate one polite, priority-ranked client question per topic.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="labels" className="scroll-mt-24 sm:scroll-mt-20 mx-auto max-w-6xl px-4 pb-8 sm:px-6 sm:pb-10 lg:px-8">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="rounded-xl border border-[#A7CBB2] bg-white p-5 border-l-4 border-l-[#3B6B4A] space-y-1.5">
-              <p className="text-sm font-bold text-[#1D472B]">Confirmed</p>
-              <p className="text-xs text-[#221216] leading-relaxed">
-                Explicitly stated by the client with concrete numbers, dates, deliverables, or exclusions, backed by an exact quote.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#E0BE90] bg-white p-5 border-l-4 border-l-[#A86D28] space-y-1.5">
-              <p className="text-sm font-bold text-[#6B4214]">Unclear</p>
-              <p className="text-xs text-[#221216] leading-relaxed">
-                Subjective adjectives, budget ranges, hedged phrases, or relative timeframes whose exact meaning must be verified.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#DDAEAD] bg-white p-5 border-l-4 border-l-[#713B4B] space-y-1.5">
-              <p className="text-sm font-bold text-[#713B4B]">Missing</p>
-              <p className="text-xs text-[#221216] leading-relaxed">
-                Required project decisions absent from the message, surfaced immediately as To be confirmed so nothing slips into a silent assumption.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section id="guard" className="scroll-mt-24 sm:scroll-mt-20 mx-auto max-w-6xl px-4 pb-10 sm:px-6 sm:pb-12 lg:px-8">
-          <div className="rounded-2xl bg-[#713B4B] text-white p-6 sm:p-8 grid gap-6 md:grid-cols-12 md:items-center">
-            <div className="md:col-span-7 space-y-2.5">
-              <p className="font-mono text-xs uppercase tracking-wider text-[#DDAEAD]">
-                Zero-Assumption Guarantee
-              </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                Every confirmed detail is backed by an exact client quote.
-              </h2>
-              <p className="text-sm text-[#F7EEE5] leading-relaxed">
-                Before anything enters your draft brief, the Evidence Guard verifies that the statement matches the client&apos;s original message word for word. Anything implied, guessed, or unverified is withheld so you never commit to unstated scope.
-              </p>
-            </div>
-
-            <div className="md:col-span-5 rounded-xl bg-[#5B2D3B] border border-[#A65F70]/50 p-5 space-y-3.5">
-              <div>
-                <p className="text-xs font-semibold text-white">Verbatim source proof</p>
-                <p className="text-xs text-[#F7EEE5]/85 mt-0.5">
-                  Confirmed items trace directly to the client&apos;s exact words.
-                </p>
-              </div>
-              <div className="border-t border-[#A65F70]/35 pt-3">
-                <p className="text-xs font-semibold text-white">No hidden assumptions</p>
-                <p className="text-xs text-[#F7EEE5]/85 mt-0.5">
-                  Ambiguous or missing terms stay To be confirmed until approved.
-                </p>
-              </div>
-              <div className="border-t border-[#A65F70]/35 pt-3">
-                <p className="text-xs font-semibold text-white">Private by design</p>
-                <p className="text-xs text-[#F7EEE5]/85 mt-0.5">
-                  All checks run locally in your browser with nothing stored or sent.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
+        <ProblemSection />
+        <HowItWorksSection />
+        <TrustAndEvidenceSection />
+        <ReliabilityMetricsSection />
+        <PrivacySection />
+        <FinalCtaSection onStartAnalyzing={handleStartAnalyzing} />
       </main>
+
+      <LandingFooter />
     </div>
   );
 }

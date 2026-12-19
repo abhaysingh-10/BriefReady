@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 85,
+  "moduleCount": 93,
   "modules": [
     {
       "filePath": "api/analyze.ts",
@@ -110,13 +110,14 @@
       ],
       "importedBy": [
         "src/components/InputView.tsx",
-        "src/components/ResultsView.tsx"
+        "src/components/ResultsView.tsx",
+        "src/components/landing/LandingFooter.tsx"
       ]
     },
     {
       "filePath": "src/components/BriefTab.tsx",
       "role": "ui-component",
-      "lines": 218,
+      "lines": 217,
       "exports": [
         "BriefTab"
       ],
@@ -142,7 +143,7 @@
     {
       "filePath": "src/components/ChecklistTab.tsx",
       "role": "ui-component",
-      "lines": 126,
+      "lines": 163,
       "exports": [
         "ChecklistTab"
       ],
@@ -239,7 +240,7 @@
     {
       "filePath": "src/components/FindingsTab.tsx",
       "role": "ui-component",
-      "lines": 298,
+      "lines": 410,
       "exports": [
         "FindingSelection",
         "FindingsTab"
@@ -266,7 +267,7 @@
     {
       "filePath": "src/components/InputView.tsx",
       "role": "ui-component",
-      "lines": 721,
+      "lines": 845,
       "exports": [
         "MAX_INPUT_CHARS",
         "MIN_INPUT_CHARS",
@@ -275,6 +276,11 @@
       ],
       "internalImports": [
         "src/components/BrandLogo.tsx",
+        "src/components/SourceIcons.tsx",
+        "src/components/landing/LandingFooter.tsx",
+        "src/components/landing/PrivacyAndCta.tsx",
+        "src/components/landing/ProblemAndWorkflow.tsx",
+        "src/components/landing/TrustAndEvidence.tsx",
         "src/components/ui/text-generate-effect.tsx",
         "src/config.ts",
         "src/lib/extractFileText.ts",
@@ -286,6 +292,135 @@
       ],
       "importedBy": [
         "src/App.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/landing/LandingFooter.tsx",
+      "role": "ui-component",
+      "lines": 128,
+      "exports": [
+        "LandingFooter"
+      ],
+      "internalImports": [
+        "src/components/BrandLogo.tsx",
+        "src/components/landing/PrivacyPolicyModal.tsx",
+        "src/lib/useReducedMotion.ts"
+      ],
+      "externalImports": [
+        "react"
+      ],
+      "importedBy": [
+        "src/components/InputView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/landing/PrivacyAndCta.tsx",
+      "role": "ui-component",
+      "lines": 81,
+      "exports": [
+        "PrivacySection",
+        "FinalCtaSection"
+      ],
+      "internalImports": [
+        "src/components/landing/Reveal.tsx",
+        "src/components/landing/SectionHeader.tsx"
+      ],
+      "externalImports": [
+        "lucide-react"
+      ],
+      "importedBy": [
+        "src/components/InputView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/landing/PrivacyPolicyModal.tsx",
+      "role": "ui-component",
+      "lines": 131,
+      "exports": [
+        "PrivacyPolicyModal"
+      ],
+      "internalImports": [],
+      "externalImports": [
+        "lucide-react",
+        "react"
+      ],
+      "importedBy": [
+        "src/components/landing/LandingFooter.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/landing/ProblemAndWorkflow.tsx",
+      "role": "ui-component",
+      "lines": 256,
+      "exports": [
+        "ProblemSection",
+        "HowItWorksSection"
+      ],
+      "internalImports": [
+        "src/components/landing/Reveal.tsx",
+        "src/components/landing/SectionHeader.tsx"
+      ],
+      "externalImports": [
+        "lucide-react"
+      ],
+      "importedBy": [
+        "src/components/InputView.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/landing/Reveal.tsx",
+      "role": "ui-component",
+      "lines": 57,
+      "exports": [
+        "Reveal"
+      ],
+      "internalImports": [
+        "src/lib/useReducedMotion.ts",
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [
+        "react"
+      ],
+      "importedBy": [
+        "src/components/landing/PrivacyAndCta.tsx",
+        "src/components/landing/ProblemAndWorkflow.tsx",
+        "src/components/landing/TrustAndEvidence.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/landing/SectionHeader.tsx",
+      "role": "ui-component",
+      "lines": 60,
+      "exports": [
+        "SectionHeader"
+      ],
+      "internalImports": [
+        "src/lib/utils.ts"
+      ],
+      "externalImports": [],
+      "importedBy": [
+        "src/components/landing/PrivacyAndCta.tsx",
+        "src/components/landing/ProblemAndWorkflow.tsx",
+        "src/components/landing/TrustAndEvidence.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/landing/TrustAndEvidence.tsx",
+      "role": "ui-component",
+      "lines": 239,
+      "exports": [
+        "TrustAndEvidenceSection",
+        "ReliabilityMetricsSection"
+      ],
+      "internalImports": [
+        "src/components/landing/Reveal.tsx",
+        "src/components/landing/SectionHeader.tsx"
+      ],
+      "externalImports": [
+        "lucide-react"
+      ],
+      "importedBy": [
+        "src/components/InputView.tsx"
       ]
     },
     {
@@ -405,7 +540,7 @@
     {
       "filePath": "src/components/ResultsView.tsx",
       "role": "ui-component",
-      "lines": 265,
+      "lines": 257,
       "exports": [
         "ResultTabId",
         "ResultsView"
@@ -419,7 +554,6 @@
         "src/components/LanguageNotice.tsx",
         "src/components/OriginalPanel.tsx",
         "src/components/QuestionsTab.tsx",
-        "src/components/SummaryBar.tsx",
         "src/components/ui/animated-tabs.tsx",
         "src/engine/types.ts",
         "src/hooks/useSummary.ts"
@@ -429,6 +563,24 @@
       ],
       "importedBy": [
         "src/App.tsx"
+      ]
+    },
+    {
+      "filePath": "src/components/SourceIcons.tsx",
+      "role": "ui-component",
+      "lines": 143,
+      "exports": [
+        "WhatsAppIcon",
+        "SlackIcon",
+        "EmailIcon",
+        "PdfFileIcon",
+        "DocxFileIcon",
+        "ImageFileIcon"
+      ],
+      "internalImports": [],
+      "externalImports": [],
+      "importedBy": [
+        "src/components/InputView.tsx"
       ]
     },
     {
@@ -467,9 +619,7 @@
       "externalImports": [
         "lucide-react"
       ],
-      "importedBy": [
-        "src/components/ResultsView.tsx"
-      ]
+      "importedBy": []
     },
     {
       "filePath": "src/components/ui/animated-tabs.tsx",
@@ -1730,7 +1880,7 @@
     {
       "filePath": "src/lib/__tests__/extractFileText.test.ts",
       "role": "test",
-      "lines": 277,
+      "lines": 290,
       "exports": [],
       "internalImports": [
         "src/config.ts",
@@ -1793,7 +1943,7 @@
     {
       "filePath": "src/lib/extractFileText.ts",
       "role": "lib",
-      "lines": 456,
+      "lines": 469,
       "exports": [
         "SupportedFileKind",
         "DetectedFileKind",
@@ -1836,6 +1986,8 @@
         "src/components/InputView.tsx",
         "src/components/OriginalPanel.tsx",
         "src/components/QuestionsTab.tsx",
+        "src/components/landing/LandingFooter.tsx",
+        "src/components/landing/Reveal.tsx",
         "src/components/ui/animated-tabs.tsx",
         "src/components/ui/text-generate-effect.tsx"
       ]
@@ -1863,6 +2015,8 @@
         "src/components/OriginalPanel.tsx",
         "src/components/QuestionsTab.tsx",
         "src/components/QuotePair.tsx",
+        "src/components/landing/Reveal.tsx",
+        "src/components/landing/SectionHeader.tsx",
         "src/components/ui/animated-tabs.tsx",
         "src/components/ui/card-spotlight.tsx",
         "src/components/ui/text-generate-effect.tsx"
