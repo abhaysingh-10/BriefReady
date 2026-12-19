@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "moduleCount": 94,
+  "moduleCount": 91,
   "modules": [
     {
       "filePath": "api/analyze.ts",
@@ -922,49 +922,6 @@
       "importedBy": []
     },
     {
-      "filePath": "src/engine/__tests__/phase1-extraction.test.ts",
-      "role": "test",
-      "lines": 463,
-      "exports": [],
-      "internalImports": [
-        "src/engine/analyze.ts",
-        "src/engine/types.ts"
-      ],
-      "externalImports": [
-        "vitest"
-      ],
-      "importedBy": []
-    },
-    {
-      "filePath": "src/engine/__tests__/phase2-domain.test.ts",
-      "role": "test",
-      "lines": 354,
-      "exports": [],
-      "internalImports": [
-        "src/engine/analyze.ts",
-        "src/engine/classify.ts",
-        "src/engine/types.ts"
-      ],
-      "externalImports": [
-        "vitest"
-      ],
-      "importedBy": []
-    },
-    {
-      "filePath": "src/engine/__tests__/phase3-confidence.test.ts",
-      "role": "test",
-      "lines": 408,
-      "exports": [],
-      "internalImports": [
-        "src/engine/analyze.ts",
-        "src/engine/types.ts"
-      ],
-      "externalImports": [
-        "vitest"
-      ],
-      "importedBy": []
-    },
-    {
       "filePath": "src/engine/__tests__/phaseA.test.ts",
       "role": "test",
       "lines": 696,
@@ -1197,7 +1154,7 @@
     {
       "filePath": "src/engine/analyze.ts",
       "role": "engine",
-      "lines": 104,
+      "lines": 102,
       "exports": [
         "detectConflicts",
         "computeCounts",
@@ -1221,9 +1178,6 @@
         "src/engine/__tests__/language.test.ts",
         "src/engine/__tests__/metamorphic.test.ts",
         "src/engine/__tests__/numbers.test.ts",
-        "src/engine/__tests__/phase1-extraction.test.ts",
-        "src/engine/__tests__/phase2-domain.test.ts",
-        "src/engine/__tests__/phase3-confidence.test.ts",
         "src/engine/__tests__/phaseA.test.ts",
         "src/engine/__tests__/phaseC.test.ts",
         "src/engine/__tests__/phaseD.test.ts",
@@ -1287,18 +1241,15 @@
     {
       "filePath": "src/engine/classify.ts",
       "role": "engine",
-      "lines": 587,
+      "lines": 440,
       "exports": [
         "hasClauseNegationAt",
         "shouldFlipToExclusion",
         "resolveOverlaps",
-        "ProjectDomain",
         "ClassifyOutput",
         "normalizeConfirmedDedupeKey",
         "deduplicateConfirmed",
-        "classifyText",
-        "detectProjectDomain",
-        "getIrrelevantCategories"
+        "classifyText"
       ],
       "internalImports": [
         "src/engine/extractors.ts",
@@ -1311,7 +1262,6 @@
       ],
       "externalImports": [],
       "importedBy": [
-        "src/engine/__tests__/phase2-domain.test.ts",
         "src/engine/aiAdapter.ts",
         "src/engine/analyze.ts"
       ]
@@ -1721,7 +1671,7 @@
     {
       "filePath": "src/engine/types.ts",
       "role": "engine",
-      "lines": 198,
+      "lines": 195,
       "exports": [
         "Label",
         "Span",
@@ -1775,9 +1725,6 @@
         "src/engine/__tests__/hostileLlm.test.ts",
         "src/engine/__tests__/metamorphic.test.ts",
         "src/engine/__tests__/numbers.test.ts",
-        "src/engine/__tests__/phase1-extraction.test.ts",
-        "src/engine/__tests__/phase2-domain.test.ts",
-        "src/engine/__tests__/phase3-confidence.test.ts",
         "src/engine/__tests__/phaseA.test.ts",
         "src/engine/__tests__/phaseB.test.ts",
         "src/engine/__tests__/phaseC.test.ts",

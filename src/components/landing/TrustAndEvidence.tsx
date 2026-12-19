@@ -40,7 +40,7 @@ const TRUST_BENEFITS = [
 
 const METRICS = [
   {
-    value: "289/289",
+    value: "189/189",
     label: "Quality checks passed",
     accent: "text-[#1D472B]",
     border: "border-[#A7CBB2]",
