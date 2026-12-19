@@ -30,70 +30,74 @@ export function ConflictCard({
   return (
     <CardSpotlight selected={isSelected}>
       <div role="group" aria-labelledby={titleId}>
-        <button
-          type="button"
-          onClick={onHighlightBoth}
-          aria-pressed={isSelected && selectedQuoteIndex === undefined}
-          className="w-full px-4 pt-3 pb-2 text-left rounded-t-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#713B4B] cursor-pointer"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span
-                className={cn(
-                  "inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold",
-                  status.pillClass
-                )}
-              >
-                {status.label}
-              </span>
-              <span id={titleId} className="text-[13px] font-bold text-[#221216]">
-                {catLabel}
-              </span>
+        <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="min-w-0 flex-1 space-y-2">
+            <button
+              type="button"
+              onClick={onHighlightBoth}
+              aria-pressed={isSelected && selectedQuoteIndex === undefined}
+              className="w-full text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] cursor-pointer"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold",
+                      status.pillClass
+                    )}
+                  >
+                    {status.label}
+                  </span>
+                  <span id={titleId} className="text-[15px] font-bold text-[#221216]">
+                    {catLabel}
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {[q1, q2].map((q, idx) => {
+                const quoteIndex = idx as 0 | 1;
+                const isQuoteFocused = isSelected && selectedQuoteIndex === quoteIndex;
+                return (
+                  <button
+                    key={`${q.span.start}-${q.span.end}-${idx}`}
+                    type="button"
+                    onClick={() => onLocateQuote(quoteIndex)}
+                    aria-pressed={isQuoteFocused}
+                    title="Locate quote in original message"
+                    className={cn(
+                      "font-mono text-xs text-[#221216] bg-[#F7EEE5]/50 border rounded-lg px-3 py-1.5 inline-block max-w-full break-words text-left cursor-pointer transition-colors hover:bg-[#F7EEE5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]",
+                      isQuoteFocused
+                        ? "border-[#713B4B] ring-1 ring-[#713B4B]/25"
+                        : "border-[#DDAEAD]/60"
+                    )}
+                  >
+                    &ldquo;{q.text}&rdquo;
+                  </button>
+                );
+              })}
             </div>
-          </div>
-        </button>
 
-        <div className="px-4 pb-3 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            {[q1, q2].map((q, idx) => {
-              const quoteIndex = idx as 0 | 1;
-              const isQuoteFocused = isSelected && selectedQuoteIndex === quoteIndex;
-              return (
-                <button
-                  key={`${q.span.start}-${q.span.end}-${idx}`}
-                  type="button"
-                  onClick={() => onLocateQuote(quoteIndex)}
-                  aria-pressed={isQuoteFocused}
-                  title="Locate quote in original message"
-                  className={cn(
-                    "font-mono text-xs text-[#221216] bg-[#F7EEE5]/50 border rounded-lg px-3 py-1.5 inline-block max-w-full break-words text-left cursor-pointer transition-colors hover:bg-[#F7EEE5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B]",
-                    isQuoteFocused
-                      ? "border-[#713B4B] ring-1 ring-[#713B4B]/25"
-                      : "border-[#DDAEAD]/60"
-                  )}
-                >
-                  &ldquo;{q.text}&rdquo;
-                </button>
-              );
-            })}
+            {finding.noteIds && finding.noteIds.length > 0 && (
+              <div className="pt-0.5 flex flex-wrap gap-1.5">
+                {finding.noteIds.map((nid) => (
+                  <NoteChip key={nid} noteId={nid} />
+                ))}
+              </div>
+            )}
           </div>
 
-          <p className="text-xs font-bold text-[#4A2B34]">{finding.reason}</p>
-
-          {finding.noteIds && finding.noteIds.length > 0 && (
-            <div className="pt-0.5 flex flex-wrap gap-1.5">
-              {finding.noteIds.map((nid) => (
-                <NoteChip key={nid} noteId={nid} />
-              ))}
-            </div>
-          )}
+          <p className="text-sm font-bold text-[#4A2B34] sm:max-w-[48%] sm:text-right">
+            {finding.reason}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center justify-end border-t border-[#DDAEAD]/45 px-4 py-2">
           <button
             type="button"
             onClick={() => onSeeQuestion(finding.id)}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#713B4B] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] rounded px-1 py-0.5"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#713B4B] px-3 py-1.5 text-xs font-bold text-[#FAF8F6] shadow-xs hover:bg-[#5B2D3B] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#713B4B] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
           >
             <span>See question</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

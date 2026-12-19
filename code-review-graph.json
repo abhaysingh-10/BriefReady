@@ -181,7 +181,7 @@
     {
       "filePath": "src/components/CheckThisCard.tsx",
       "role": "ui-component",
-      "lines": 106,
+      "lines": 110,
       "exports": [
         "CheckThisCard"
       ],
@@ -202,7 +202,7 @@
     {
       "filePath": "src/components/ConflictCard.tsx",
       "role": "ui-component",
-      "lines": 106,
+      "lines": 110,
       "exports": [
         "ConflictCard"
       ],
@@ -258,7 +258,7 @@
     {
       "filePath": "src/components/FindingsTab.tsx",
       "role": "ui-component",
-      "lines": 394,
+      "lines": 407,
       "exports": [
         "FindingSelection",
         "FindingsTab"
